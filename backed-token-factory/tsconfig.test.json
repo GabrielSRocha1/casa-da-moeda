@@ -10,5 +10,5 @@
     "sourceMap": false,
     "declaration": false
   },
-  "include": ["tests/**/*.ts", "target/types/**/*.ts"]
+  "include": ["tests/**/*.ts", "target/types/**/*.ts", "sdk/**/*.ts", "pool-api/**/*.ts"]
 }

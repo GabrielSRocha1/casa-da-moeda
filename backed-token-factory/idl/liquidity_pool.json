@@ -1,0 +1,1695 @@
+{
+  "address": "8s6tidxYJf21N2MNeupmyGEoQpNSMKKimfnTtsX9SQcN",
+  "metadata": {
+    "name": "liquidity_pool",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "Casa da Moeda Master Digital — Pool de Liquidez & Swap Interno (preco = reserva/circulacao)"
+  },
+  "instructions": [
+    {
+      "name": "accept_fee_authority",
+      "discriminator": [
+        109,
+        14,
+        135,
+        142,
+        170,
+        250,
+        189,
+        240
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "buy_tokens",
+      "discriminator": [
+        189,
+        21,
+        230,
+        133,
+        247,
+        2,
+        110,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "locked_token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "buyer_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "buyer"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "buyer_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount_in",
+          "type": "u64"
+        },
+        {
+          "name": "min_tokens_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  215,
+                  130,
+                  188,
+                  159,
+                  148,
+                  163,
+                  243,
+                  129,
+                  190,
+                  35,
+                  246,
+                  214,
+                  228,
+                  240,
+                  79,
+                  177,
+                  54,
+                  115,
+                  115,
+                  84,
+                  174,
+                  97,
+                  85,
+                  218,
+                  203,
+                  155,
+                  9,
+                  155,
+                  98,
+                  25,
+                  103
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "issuer_program",
+          "type": "pubkey"
+        },
+        {
+          "name": "reserve_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_pool",
+      "discriminator": [
+        95,
+        180,
+        10,
+        172,
+        84,
+        174,
+        232,
+        40
+      ],
+      "accounts": [
+        {
+          "name": "issuer_authority",
+          "docs": [
+            "Autorizador: PDA [\"factory\"] do programa emissor (via CPI) ou, sob a",
+            "feature `devnet`, o admin da config. Validado no handler."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Paga o aluguel e fornece o deposito inicial de lastro."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint"
+        },
+        {
+          "name": "reserve_mint"
+        },
+        {
+          "name": "locked_token_vault",
+          "docs": [
+            "Cofre travado (estoque): ATA(token_mint, pool), ja contendo 100% do supply."
+          ],
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "initial_recipient_token_account",
+          "docs": [
+            "Recebe os `tokens_released` iniciais (pode vender de volta — resgate 1:1",
+            "proporcional, nao e rug-pull)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitializePoolArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "inject_liquidity",
+      "discriminator": [
+        37,
+        98,
+        210,
+        119,
+        88,
+        97,
+        95,
+        136
+      ],
+      "accounts": [
+        {
+          "name": "depositor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "depositor_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "reserve_token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount_in",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "propose_fee_authority",
+      "discriminator": [
+        227,
+        159,
+        241,
+        145,
+        209,
+        220,
+        201,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "fee_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "sell_tokens",
+      "discriminator": [
+        114,
+        242,
+        25,
+        12,
+        62,
+        126,
+        92,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "locked_token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "seller_token_account",
+          "writable": true
+        },
+        {
+          "name": "seller_reserve_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "seller"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "token_amount",
+          "type": "u64"
+        },
+        {
+          "name": "min_amount_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_buy_paused",
+      "discriminator": [
+        99,
+        47,
+        117,
+        120,
+        230,
+        177,
+        161,
+        161
+      ],
+      "accounts": [
+        {
+          "name": "pause_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_issuer_program",
+      "discriminator": [
+        72,
+        32,
+        221,
+        122,
+        134,
+        151,
+        208,
+        6
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "issuer_program",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "set_reserve_mints",
+      "discriminator": [
+        103,
+        72,
+        8,
+        1,
+        32,
+        166,
+        198,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "reserve_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "withdraw_fees",
+      "discriminator": [
+        198,
+        212,
+        171,
+        109,
+        144,
+        215,
+        174,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "fee_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "docs": [
+            "So o fee_vault e a origem — NUNCA o reserve_vault."
+          ],
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "recipient",
+          "writable": true
+        },
+        {
+          "name": "reserve_token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "GlobalConfig",
+      "discriminator": [
+        149,
+        8,
+        156,
+        202,
+        160,
+        252,
+        176,
+        217
+      ]
+    },
+    {
+      "name": "PoolState",
+      "discriminator": [
+        247,
+        237,
+        227,
+        245,
+        215,
+        195,
+        222,
+        70
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "BuyPausedChanged",
+      "discriminator": [
+        183,
+        223,
+        50,
+        168,
+        244,
+        140,
+        88,
+        29
+      ]
+    },
+    {
+      "name": "FeesWithdrawn",
+      "discriminator": [
+        234,
+        15,
+        0,
+        119,
+        148,
+        241,
+        40,
+        21
+      ]
+    },
+    {
+      "name": "LiquidityInjected",
+      "discriminator": [
+        32,
+        135,
+        218,
+        153,
+        60,
+        193,
+        236,
+        60
+      ]
+    },
+    {
+      "name": "PoolInitialized",
+      "discriminator": [
+        100,
+        118,
+        173,
+        87,
+        12,
+        198,
+        254,
+        229
+      ]
+    },
+    {
+      "name": "TokensBought",
+      "discriminator": [
+        151,
+        148,
+        173,
+        226,
+        128,
+        30,
+        249,
+        190
+      ]
+    },
+    {
+      "name": "TokensSold",
+      "discriminator": [
+        217,
+        83,
+        68,
+        137,
+        134,
+        225,
+        94,
+        45
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroAmount",
+      "msg": "Valor deve ser maior que zero."
+    },
+    {
+      "code": 6001,
+      "name": "ZeroOutput",
+      "msg": "Operacao resultaria em zero."
+    },
+    {
+      "code": 6002,
+      "name": "MathOverflow",
+      "msg": "Estouro aritmetico."
+    },
+    {
+      "code": 6003,
+      "name": "DivByZero",
+      "msg": "Divisao por zero."
+    },
+    {
+      "code": 6004,
+      "name": "Unauthorized",
+      "msg": "Operacao nao autorizada."
+    },
+    {
+      "code": 6005,
+      "name": "InvalidFeeBps",
+      "msg": "Taxa acima do limite (maximo 5%)."
+    },
+    {
+      "code": 6006,
+      "name": "InvalidDecimals",
+      "msg": "Decimais do token invalidos (maximo 9)."
+    },
+    {
+      "code": 6007,
+      "name": "InvalidPrice",
+      "msg": "Preco inicial invalido."
+    },
+    {
+      "code": 6008,
+      "name": "InvalidDeposit",
+      "msg": "Deposito inicial invalido."
+    },
+    {
+      "code": 6009,
+      "name": "SameMint",
+      "msg": "Token e lastro nao podem ser o mesmo mint."
+    },
+    {
+      "code": 6010,
+      "name": "ReserveMintNotAllowed",
+      "msg": "Moeda de lastro nao esta na allowlist."
+    },
+    {
+      "code": 6011,
+      "name": "AllowlistFull",
+      "msg": "Lista de lastros permitidos cheia (maximo 8)."
+    },
+    {
+      "code": 6012,
+      "name": "InvalidIssuer",
+      "msg": "Emissor (issuer) invalido: assinatura da Casa da Moeda ausente."
+    },
+    {
+      "code": 6013,
+      "name": "MintAuthorityNotBurned",
+      "msg": "A mint authority do token nao foi queimada."
+    },
+    {
+      "code": 6014,
+      "name": "FreezeAuthorityPresent",
+      "msg": "O token possui freeze authority."
+    },
+    {
+      "code": 6015,
+      "name": "SupplyMismatch",
+      "msg": "Supply cunhado difere do cofre travado (100% deve estar no cofre)."
+    },
+    {
+      "code": 6016,
+      "name": "InvalidReleased",
+      "msg": "Tokens liberados invalidos (0 < liberados <= supply)."
+    },
+    {
+      "code": 6017,
+      "name": "ForbiddenTokenExtension",
+      "msg": "Extensao Token-2022 proibida (so MetadataPointer/TokenMetadata sao permitidas)."
+    },
+    {
+      "code": 6018,
+      "name": "SlippageExceeded",
+      "msg": "Slippage excedido."
+    },
+    {
+      "code": 6019,
+      "name": "BuyPaused",
+      "msg": "Compras e injecoes estao pausadas."
+    },
+    {
+      "code": 6020,
+      "name": "NoCirculatingSupply",
+      "msg": "Sem circulante: injecao bloqueada para evitar fundos orfaos."
+    },
+    {
+      "code": 6021,
+      "name": "InsufficientReserve",
+      "msg": "Reserva de lastro insuficiente."
+    },
+    {
+      "code": 6022,
+      "name": "InsufficientInventory",
+      "msg": "Estoque de tokens no cofre insuficiente."
+    },
+    {
+      "code": 6023,
+      "name": "NotPendingFeeAuthority",
+      "msg": "Nao ha rotacao de fee_authority pendente para esta conta."
+    },
+    {
+      "code": 6024,
+      "name": "AccountingMismatch",
+      "msg": "Contabilidade interna divergente do saldo do cofre."
+    }
+  ],
+  "types": [
+    {
+      "name": "BuyPausedChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeesWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GlobalConfig",
+      "docs": [
+        "Configuracao global (PDA [\"config\"])."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Admin (pode atualizar a allowlist; no modo devnet, assina initialize_pool direto)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer_program",
+            "docs": [
+              "Programa emissor autorizado (a \"Casa da Moeda\" / backed_token_factory).",
+              "So a PDA [\"factory\"] deste programa pode criar pools (fora do modo devnet)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mints",
+            "docs": [
+              "Lastros permitidos (USDC/USDT...). Preenchidos ate `reserve_mint_count`."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                8
+              ]
+            }
+          },
+          {
+            "name": "reserve_mint_count",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializePoolArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "initial_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_released",
+            "type": "u64"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityInjected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_in",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolState",
+      "docs": [
+        "Estado do pool (PDA [\"pool\", token_mint, reserve_mint]).",
+        "",
+        "Nenhum campo, instrucao ou autoridade retira lastro do `reserve_vault` exceto",
+        "`sell_tokens`. A pausa cobre apenas compra/injecao; a venda nunca e pausavel."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "total_supply",
+            "docs": [
+              "Supply total (imutavel). Invariante I4: locked_token_vault.amount + circulating == total."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "docs": [
+              "Tokens fora do cofre (em poder do publico)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "docs": [
+              "Contabilidade interna do lastro (I3: == reserve_vault.amount sem doacoes diretas)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_balance",
+            "docs": [
+              "Contabilidade interna das taxas acumuladas (== fee_vault.amount)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Preco inicial: unidades minimas do lastro por 1 token inteiro (imutavel)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "docs": [
+              "Taxa de compra em bps, imutavel (<= 500)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "buy_paused",
+            "docs": [
+              "Pausa de compra/injecao. A venda NUNCA e pausada."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "pause_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "fee_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokensBought",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_in",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_out",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokensSold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "tokens_in",
+            "type": "u64"
+          },
+          {
+            "name": "amount_out",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

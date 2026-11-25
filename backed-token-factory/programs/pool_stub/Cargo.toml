@@ -1,0 +1,27 @@
+[package]
+name = "pool_stub"
+version = "1.0.0"
+description = "DUBLE DE TESTE do Contrato do Criador de Pool — mesma assinatura de initialize_pool. NAO usar em producao."
+edition = "2021"
+rust-version = "1.84"
+license = "UNLICENSED"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "pool_stub"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+anchor-debug = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=0.31.1" }
+anchor-spl = { version = "=0.31.1", features = ["token_2022"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }

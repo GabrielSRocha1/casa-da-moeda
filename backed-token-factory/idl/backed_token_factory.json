@@ -1,0 +1,716 @@
+{
+  "address": "2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz",
+  "metadata": {
+    "name": "backed_token_factory",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "Casa da Moeda Master Digital — Fabrica de tokens SPL Token-2022 de oferta fixa e lastro garantido"
+  },
+  "instructions": [
+    {
+      "name": "create_backed_token",
+      "docs": [
+        "Cria, cunha, trava e inicializa o Pool — tudo atomico."
+      ],
+      "discriminator": [
+        8,
+        77,
+        176,
+        27,
+        148,
+        236,
+        118,
+        153
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Criador: paga o aluguel e aporta o lastro."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "factory_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  99,
+                  116,
+                  111,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_program"
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "Novo mint (Keypair) criado dentro desta instrucao."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint_authority",
+          "docs": [
+            "queimada ao final."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": [
+            "Inicializada pela CPI (pool_stub); aqui so derivamos o endereco."
+          ],
+          "writable": true
+        },
+        {
+          "name": "locked_token_vault",
+          "docs": [
+            "depois que o mint existe (as constraints de conta rodam antes do corpo).",
+            "Endereco validado como a ATA canonica esperada."
+          ],
+          "writable": true
+        },
+        {
+          "name": "quote_mint",
+          "docs": [
+            "Moeda de lastro (USDC/USDT): deve estar na lista da config."
+          ]
+        },
+        {
+          "name": "creator_quote_ata",
+          "docs": [
+            "ATA de lastro do criador (origem do aporte)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "quote_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool_quote_vault",
+          "docs": [
+            "a conta e criada pela CPI (pool_stub)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Programa de token do MINT emitido: obrigatoriamente Token-2022."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "quote_token_program",
+          "docs": [
+            "Programa de token do LASTRO: pode ser Token classico ou Token-2022."
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateBackedTokenArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_config",
+      "docs": [
+        "Inicializa a configuracao global. So o upgrade authority do programa."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "BPF Loader Upgradeable; dela extraimos o upgrade authority."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  23,
+                  100,
+                  182,
+                  196,
+                  60,
+                  197,
+                  146,
+                  255,
+                  137,
+                  177,
+                  146,
+                  74,
+                  211,
+                  31,
+                  95,
+                  90,
+                  187,
+                  160,
+                  171,
+                  172,
+                  84,
+                  196,
+                  104,
+                  41,
+                  53,
+                  29,
+                  187,
+                  48,
+                  188,
+                  132,
+                  210,
+                  183
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pool_program",
+          "type": "pubkey"
+        },
+        {
+          "name": "quote_mints",
+          "type": {
+            "array": [
+              "pubkey",
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Atualiza a configuracao. So o admin."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "pool_program",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "quote_mints",
+          "type": {
+            "option": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          }
+        },
+        {
+          "name": "new_admin",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "TokenMintedAndLockedEvent",
+      "discriminator": [
+        99,
+        86,
+        162,
+        91,
+        158,
+        125,
+        35,
+        36
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroTotalSupply",
+      "msg": "O supply total nao pode ser zero."
+    },
+    {
+      "code": 6001,
+      "name": "UnsupportedTotalSupply",
+      "msg": "Supply total invalido: use exatamente 25.000.000, 50.000.000 ou 100.000.000."
+    },
+    {
+      "code": 6002,
+      "name": "ZeroInitialPrice",
+      "msg": "O preco inicial nao pode ser zero."
+    },
+    {
+      "code": 6003,
+      "name": "ZeroInitialDeposit",
+      "msg": "O aporte inicial de lastro nao pode ser zero."
+    },
+    {
+      "code": 6004,
+      "name": "InvalidDecimals",
+      "msg": "Casas decimais invalidas: maximo de 9."
+    },
+    {
+      "code": 6005,
+      "name": "InvalidName",
+      "msg": "Nome invalido: maximo de 32 bytes (UTF-8)."
+    },
+    {
+      "code": 6006,
+      "name": "InvalidSymbol",
+      "msg": "Simbolo invalido: maximo de 10 bytes (UTF-8)."
+    },
+    {
+      "code": 6007,
+      "name": "InvalidUri",
+      "msg": "URI invalida: maximo de 200 bytes (UTF-8)."
+    },
+    {
+      "code": 6008,
+      "name": "MathOverflow",
+      "msg": "Estouro aritmetico no calculo dos montantes."
+    },
+    {
+      "code": 6009,
+      "name": "ZeroTokensReleased",
+      "msg": "Resultaria em zero tokens liberados; aumente o aporte ou reduza o preco."
+    },
+    {
+      "code": 6010,
+      "name": "ReleasedExceedsSupply",
+      "msg": "Tokens liberados excedem o supply total travado."
+    },
+    {
+      "code": 6011,
+      "name": "QuoteMintNotAllowed",
+      "msg": "Moeda de lastro (quote mint) nao autorizada na configuracao."
+    },
+    {
+      "code": 6012,
+      "name": "InvalidPoolProgram",
+      "msg": "Programa de Pool diferente do registrado na configuracao."
+    },
+    {
+      "code": 6013,
+      "name": "InvalidPoolQuoteVault",
+      "msg": "Cofre de lastro do Pool nao e a ATA esperada (quote, pool)."
+    },
+    {
+      "code": 6014,
+      "name": "Unauthorized",
+      "msg": "Operacao nao autorizada."
+    },
+    {
+      "code": 6015,
+      "name": "MintAuthorityNotBurned",
+      "msg": "A autoridade de cunhagem (MintTokens) nao foi queimada."
+    },
+    {
+      "code": 6016,
+      "name": "FreezeAuthorityPresent",
+      "msg": "O mint possui freeze authority; deveria nascer sem nenhuma."
+    },
+    {
+      "code": 6017,
+      "name": "SupplyMismatch",
+      "msg": "Supply cunhado diferente do supply total esperado."
+    },
+    {
+      "code": 6018,
+      "name": "VaultNotFullyFunded",
+      "msg": "O cofre travado nao recebeu 100% do supply."
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "docs": [
+        "Configuracao global da fabrica (PDA unica, seeds [\"config\"])."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Admin que pode atualizar a configuracao (via update_config)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pool_program",
+            "docs": [
+              "Programa do Pool registrado; unico autorizado a receber a CPI initialize_pool."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mints",
+            "docs": [
+              "Moedas de lastro permitidas. Convencao: [0] = USDC, [1] = USDT."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "Bump da PDA de config."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateBackedTokenArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "total_supply",
+            "docs": [
+              "Supply total em tokens INTEIROS (25M / 50M / 100M)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Unidades minimas do lastro por 1 token INTEIRO."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_deposit",
+            "docs": [
+              "Unidades minimas do lastro aportadas na criacao."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenMintedAndLockedEvent",
+      "docs": [
+        "Emitido ao final de um `create_backed_token` bem-sucedido."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply_locked",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_released",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "initial_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}

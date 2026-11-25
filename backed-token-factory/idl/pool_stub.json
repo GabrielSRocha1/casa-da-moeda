@@ -1,0 +1,328 @@
+{
+  "address": "4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2",
+  "metadata": {
+    "name": "pool_stub",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "DUBLE DE TESTE do Contrato do Criador de Pool — mesma assinatura de initialize_pool. NAO usar em producao."
+  },
+  "instructions": [
+    {
+      "name": "initialize_pool",
+      "docs": [
+        "Mesma assinatura esperada do Pool real. Criado SOMENTE por CPI da fabrica."
+      ],
+      "discriminator": [
+        95,
+        180,
+        10,
+        172,
+        84,
+        174,
+        232,
+        40
+      ],
+      "accounts": [
+        {
+          "name": "factory_authority",
+          "docs": [
+            "PDA [\"factory\"] da fabrica autorizada; deve assinar (via CPI) e casar o endereco."
+          ],
+          "signer": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  99,
+                  116,
+                  111,
+                  114,
+                  121
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                23,
+                100,
+                182,
+                196,
+                60,
+                197,
+                146,
+                255,
+                137,
+                177,
+                146,
+                74,
+                211,
+                31,
+                95,
+                90,
+                187,
+                160,
+                171,
+                172,
+                84,
+                196,
+                104,
+                41,
+                53,
+                29,
+                187,
+                48,
+                188,
+                132,
+                210,
+                183
+              ]
+            }
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Paga o aluguel (pool + cofre de lastro) e aporta o lastro. E o criador."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "locked_token_vault"
+        },
+        {
+          "name": "quote_mint"
+        },
+        {
+          "name": "pool_quote_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "pool"
+              },
+              {
+                "kind": "account",
+                "path": "quote_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "creator_quote_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Programa de token do MINT (Token-2022). Mantido por paridade de assinatura."
+          ]
+        },
+        {
+          "name": "quote_token_program",
+          "docs": [
+            "Programa de token do LASTRO (classico ou Token-2022)."
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "initial_deposit",
+          "type": "u64"
+        },
+        {
+          "name": "initial_price",
+          "type": "u64"
+        },
+        {
+          "name": "tokens_released",
+          "type": "u64"
+        },
+        {
+          "name": "total_supply_locked",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "PoolState",
+      "discriminator": [
+        247,
+        237,
+        227,
+        245,
+        215,
+        195,
+        222,
+        70
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "MintAuthorityPresent",
+      "msg": "[pool_stub] mint ainda possui mint authority."
+    },
+    {
+      "code": 6001,
+      "name": "FreezeAuthorityPresent",
+      "msg": "[pool_stub] mint possui freeze authority."
+    },
+    {
+      "code": 6002,
+      "name": "SupplyMismatch",
+      "msg": "[pool_stub] supply diferente do total travado esperado."
+    },
+    {
+      "code": 6003,
+      "name": "VaultOwnerMismatch",
+      "msg": "[pool_stub] cofre travado nao pertence ao Pool."
+    },
+    {
+      "code": 6004,
+      "name": "VaultMintMismatch",
+      "msg": "[pool_stub] cofre travado tem mint diferente."
+    },
+    {
+      "code": 6005,
+      "name": "VaultNotFullyFunded",
+      "msg": "[pool_stub] cofre travado nao recebeu 100% do supply."
+    },
+    {
+      "code": 6006,
+      "name": "InvalidReleased",
+      "msg": "[pool_stub] tokens liberados invalidos."
+    }
+  ],
+  "types": [
+    {
+      "name": "PoolState",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool_quote_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_released",
+            "type": "u64"
+          },
+          {
+            "name": "total_supply_locked",
+            "type": "u64"
+          },
+          {
+            "name": "initial_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

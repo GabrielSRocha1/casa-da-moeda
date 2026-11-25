@@ -1,0 +1,4 @@
+# Permite resolver dependencias mesmo quando um crate declara um rust-version
+# mais novo que a toolchain SBF (fallback para versao compativel).
+[resolver]
+incompatible-rust-versions = "fallback"

@@ -1,0 +1,28 @@
+[toolchain]
+anchor_version = "0.31.1"
+solana_version = "2.3.13"
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+backed_token_factory = "2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz"
+pool_stub = "4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2"
+liquidity_pool = "8s6tidxYJf21N2MNeupmyGEoQpNSMKKimfnTtsX9SQcN"
+
+[programs.devnet]
+backed_token_factory = "2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz"
+pool_stub = "4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2"
+liquidity_pool = "8s6tidxYJf21N2MNeupmyGEoQpNSMKKimfnTtsX9SQcN"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "./node_modules/.bin/tsc -p tsconfig.test.json && ./node_modules/.bin/mocha -t 1000000 '.test-dist/tests/**/*.js'"

@@ -231,6 +231,39 @@ svg{max-width:100%;height:auto}
 .bmcard .g{display:flex;justify-content:space-between;margin-top:7px;color:#8fa6b0}
 .bmcard .g b{color:#eaf7fa;font-family:var(--mono)}
 .bmcard .close{position:absolute;top:6px;right:9px;background:0;border:0;color:#6b8a94;cursor:pointer;font-size:14px}
+
+/* ===== Cunhagem (create_backed_token) — adicoes ===== */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font:600 13px var(--display);cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent-press)}
+.mintcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.mintcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
+.mintcard b{display:block;font:600 13px var(--display);margin-bottom:3px;color:var(--accent-deep)}
+.mintcard span{font-size:12px;color:var(--muted);line-height:1.5}
+.adv{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.adv>summary{cursor:pointer;padding:11px 14px;font:600 13px var(--display);background:var(--soft);list-style:none}
+.adv>summary::-webkit-details-marker{display:none}
+.adv>summary::before{content:"▸ ";color:var(--muted)}
+.adv[open]>summary::before{content:"▾ "}
+.adv .advbody{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45}
+.chk input{margin-top:2px}
+.livecalc{background:var(--accent-wash);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.livecalc b{font:700 22px var(--display);color:var(--accent-deep)}
+.livecalc span{font-size:12px;color:var(--muted)}
+.ferr{color:var(--bad);font-size:11.5px;min-height:0}
+.legal{font-size:11.5px;color:var(--faint);line-height:1.55;border-top:1px dashed var(--line);padding-top:10px}
+.subhead{font:600 13px var(--display);color:var(--muted);margin-top:2px}
+.netband{display:flex;align-items:center;gap:8px;justify-content:center;font:700 12.5px var(--display);border-radius:10px;padding:8px 12px;border:1px solid var(--line)}
+.netband.sim{background:#FBF3E0;color:#8a6d1f;border-color:#E6C86b}
+.netband.dev{background:var(--accent-wash);color:var(--accent-deep);border-color:var(--accent)}
+.netband b{font-weight:800}
+.sellbtn{background:var(--bad)}
+.sellbtn:active{filter:brightness(.95)}
+.quoteprev{font-size:12px;color:var(--muted);line-height:1.6;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.quoteprev .r{display:flex;justify-content:space-between}
+.quoteprev b{color:var(--text);font-family:var(--mono)}
+.sellopen{align-self:flex-start;font:700 11px var(--display);background:var(--accent-wash);color:var(--accent-deep);border:1px solid var(--accent);border-radius:99px;padding:3px 10px}
 </style>
 </head>
 <body>
@@ -241,21 +274,25 @@ svg{max-width:100%;height:auto}
       <span class="net" id="net">Solana · devnet</span>
       <div class="modesw" role="group" aria-label="Modo">
         <button id="mode-sim" aria-pressed="true">Simulação</button>
-        <button id="mode-real" aria-pressed="false">Devnet real</button>
+        <button id="mode-real" aria-pressed="false">Devnet</button>
       </div>
+      <button class="iconbtn" id="connectWalletBtn" title="Conectar carteira Solana (Verum / Phantom / Solflare)">🔗 Conectar carteira</button>
       <button class="iconbtn" id="openCfg" title="Configurar API e chave">⚙︎</button>
     </div>
   </div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="pool_vaults" aria-selected="true">Pool de Liquidez</button>
-    <button role="tab" data-tab="chart_txns" aria-selected="false">Perpétuos</button>
+    <button role="tab" data-tab="history" aria-selected="false">Histórico</button>
+    <button role="tab" data-tab="chart_txns" id="tab-perps" aria-selected="false" hidden>Perpétuos</button>
     <button role="tab" data-tab="holders_map" aria-selected="false">Mapa de Holders</button>
     <button role="tab" data-tab="admin_create" aria-selected="false">Admin / Criar</button>
+    <button role="tab" data-tab="mint_create" aria-selected="false">Cunhagem</button>
   </nav>
 </header>
 
 <main class="wrap">
   <div class="msg" id="globalMsg" role="status"></div>
+  <div class="netband sim" id="netband">⚠️ Modo <b>SIMULAÇÃO (DEMO)</b> — nada é enviado à blockchain.</div>
 
   <!-- Config (API + chave) -->
   <div class="card" id="cfgCard" style="display:none">
@@ -281,15 +318,40 @@ svg{max-width:100%;height:auto}
       <span class="badge p1" id="phaseBadge">—</span>
       <div class="grid">
         <div><b id="s-price">—</b><span>Preço atual (US$/token)</span></div>
-        <div><b id="s-reserve">—</b><span>Cofre de compra · reserva (US$)</span></div>
-        <div><b id="s-inventory">—</b><span>Cofre de venda · estoque (tokens)</span></div>
+        <div><b id="s-reserve">—</b><span>Cofre de lastro · reserva (US$)</span></div>
+        <div><b id="s-inventory">—</b><span>Estoque no cofre (tokens)</span></div>
         <div><b id="s-circ">—</b><span>Em circulação</span></div>
       </div>
-      <div class="bar" title="cunhado / teto"><i class="a" id="s-progress" style="width:0%"></i></div>
-      <div class="row"><span>Cunhado / teto</span><span id="s-minted">—</span></div>
+      <div class="bar" title="liberado ao mercado / total"><i class="a" id="s-progress" style="width:0%"></i></div>
+      <div class="row"><span>Liberado ao mercado</span><span id="s-minted">—</span></div>
       <div class="row"><span>Taxas (compra / venda)</span><span id="s-fees">—</span></div>
       <div class="row"><span>Mint / Pool</span><span id="s-ids">—</span></div>
       <div class="row"><span>Status</span><span id="s-status">—</span></div>
+    </div>
+
+    <!-- Negociação não-custodial (modo Devnet) -->
+    <div class="card" id="tradeCard">
+      <h2>Comprar / Vender <span class="sellopen">Venda sempre aberta</span></h2>
+      <div class="inrow">
+        <div class="field"><label for="tvMint">Mint do token</label><input id="tvMint" class="mono" placeholder="cole o mint (ou use o carregado acima)"></div>
+        <div class="field" style="max-width:150px"><label for="tvSlip">Slippage (%)</label><input id="tvSlip" inputmode="decimal" value="0.5"></div>
+      </div>
+      <div class="inrow">
+        <div class="field"><label for="tvBuy">Comprar: aporte (USDC)</label><input id="tvBuy" inputmode="decimal" placeholder="0,00"><small class="lots">Saldo USDC: <span id="tvBalUsdc">—</span></small></div>
+        <div class="acts"><button class="btn" id="tvBuyBtn">Comprar</button></div>
+      </div>
+      <div class="inrow">
+        <div class="field"><label for="tvSell">Vender: tokens</label><input id="tvSell" inputmode="decimal" placeholder="0,00"><small class="lots">Saldo token: <span id="tvBalTok">—</span> · <a href="#" id="tvMax">Máx</a></small></div>
+        <div class="acts"><button class="btn sellbtn" id="tvSellBtn">Vender</button></div>
+      </div>
+      <div class="inrow">
+        <div class="field"><label for="tvInject">Injetar lastro (USDC)</label><input id="tvInject" inputmode="decimal" placeholder="0,00"></div>
+        <div class="acts"><button class="btn sec" id="tvInjectBtn">Injetar</button></div>
+      </div>
+      <div class="quoteprev" id="tvPreview" style="display:none"></div>
+      <div class="msg" id="tvMsg" role="status"></div>
+      <p class="hint" id="tvInjectWarn" style="display:none;color:var(--bad)"><b>Injeção é irreversível.</b> O valor passa a lastrear todos os holders. Você não recebe tokens nem direito de resgate.</p>
+      <p class="hint">No modo <b>Devnet</b>, cada ação monta a transação na API (<span class="num">/build-tx</span>), você <b>assina localmente</b> na sua carteira e envia. Nunca pedimos sua chave. A venda nunca é pausada.</p>
     </div>
   </section>
 
@@ -412,12 +474,26 @@ svg{max-width:100%;height:auto}
     </div>
   </section>
 
+  <!-- TAB: Histórico (eventos on-chain) -->
+  <section class="panel" data-panel="history">
+    <div class="card">
+      <h2>Histórico do pool</h2>
+      <div class="inrow">
+        <div class="field"><label for="h2Mint">Mint do token</label><input id="h2Mint" class="mono" placeholder="endereço base58 do token"></div>
+        <button class="btn sec" id="h2Load">Carregar</button>
+      </div>
+      <div id="h2Chart"></div>
+      <div class="log" id="h2Log"><div>Preço muda apenas em injeções de lastro. Carregue um mint no modo Devnet.</div></div>
+      <p class="hint">Gráfico em degraus do preço (muda só em injeções), reserva e volume — derivado dos eventos on-chain (sem dados fictícios).</p>
+    </div>
+  </section>
+
   <!-- TAB: Mapa de Holders -->
   <section class="panel" data-panel="holders_map">
     <div class="card hcard">
       <div class="htabs" role="tablist">
         <button data-htab="holders" aria-selected="true">Holders (<span id="hCount">—</span>)</button>
-        <button data-htab="lp" aria-selected="false">Liquidity Providers (<span id="lpCount">0</span>)</button>
+        <button data-htab="lp" aria-selected="false">Injeções (<span id="lpCount">0</span>)</button>
       </div>
       <div class="hload">
         <input id="hMint" class="mono" placeholder="mint do token (cole um mint p/ holders reais)">
@@ -462,7 +538,7 @@ svg{max-width:100%;height:auto}
       <h2>Criar pool (<span class="num">initialize_pool</span>)</h2>
       <div class="grid">
         <div class="field"><label for="c-dec">Decimais</label><input id="c-dec" inputmode="numeric" value="9"></div>
-        <div class="field"><label for="c-max">Supply máx. (tokens)</label><input id="c-max" inputmode="numeric" value="1000000"></div>
+        <div class="field"><label for="c-max">Supply total (tokens)</label><select id="c-max"><option value="25000000">25.000.000</option><option value="50000000">50.000.000</option><option value="100000000">100.000.000</option></select></div>
         <div class="field"><label for="c-price">Preço inicial (US$)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
         <div class="field"><label for="c-buyfee">Taxa compra (%)</label><input id="c-buyfee" inputmode="decimal" value="1"></div>
         <div class="field"><label for="c-sellfee">Taxa venda (%)</label><input id="c-sellfee" inputmode="decimal" value="1"></div>
@@ -480,12 +556,135 @@ svg{max-width:100%;height:auto}
       <p class="hint">A venda nunca é pausável. O preço e as taxas são imutáveis após a criação (não há edição de preço neste modelo, diferente de um pool com preço administrado).</p>
     </div>
   </section>
+
+  <!-- TAB: Cunhagem (create_backed_token) -->
+  <section class="panel" data-panel="mint_create">
+    <div class="card">
+      <h2>Cunhagem de token lastreado</h2>
+      <div class="inrow">
+        <div class="field" style="max-width:220px">
+          <label for="mkCluster">Rede (cluster)</label>
+          <select id="mkCluster"><option value="devnet">Devnet</option><option value="mainnet">Mainnet-beta</option></select>
+        </div>
+        <div class="field"><label for="mkProgram">Programa (fábrica)</label><input id="mkProgram" class="mono" readonly></div>
+      </div>
+      <div class="grid">
+        <div><b id="mk-st-prog">—</b><span>Programa implantado</span></div>
+        <div><b id="mk-st-cluster">—</b><span>Cluster</span></div>
+        <div><b id="mk-st-quote">—</b><span>Lastro aceito</span></div>
+        <div><b id="mk-st-created">0</b><span>Tokens criados (sessão)</span></div>
+      </div>
+      <p class="hint">Oferta fixa: 100% do supply é cunhado na criação e travado no cofre do Pool. Sem vesting. Mint Authority e Freeze Authority são queimadas; nome, símbolo e imagem ficam imutáveis.</p>
+    </div>
+
+    <div class="card">
+      <h3>Identidade do token</h3>
+      <div class="inrow">
+        <div class="field"><label for="mkName">Nome (≤ 32 bytes)</label><input id="mkName" placeholder="Casa da Moeda Token"><small id="mkNameLen" class="lots">0/32 bytes</small></div>
+        <div class="field" style="max-width:170px"><label for="mkSymbol">Símbolo (≤ 10)</label><input id="mkSymbol" placeholder="CMT"><small id="mkSymbolLen" class="lots">0/10 bytes</small></div>
+      </div>
+      <div class="field"><label for="mkDesc">Descrição</label><input id="mkDesc" placeholder="Utility token lastreado…"></div>
+      <div class="inrow">
+        <div class="field"><label for="mkImage">Imagem (URL)</label><input id="mkImage" class="mono" placeholder="https://… .png"></div>
+        <div class="field"><label for="mkBanner">Banner (URL)</label><input id="mkBanner" class="mono" placeholder="https://… .png"></div>
+      </div>
+      <div class="inrow">
+        <div class="field"><label for="mkSite">Site</label><input id="mkSite" class="mono" placeholder="https://…"></div>
+        <div class="field"><label for="mkTg">Telegram</label><input id="mkTg" class="mono" placeholder="https://t.me/…"></div>
+        <div class="field"><label for="mkX">X</label><input id="mkX" class="mono" placeholder="https://x.com/…"></div>
+      </div>
+      <div class="field"><label for="mkUri">URI do JSON de metadados on-chain (≤ 200 bytes)</label><input id="mkUri" class="mono" placeholder="https://…/metadata.json"><small id="mkUriLen" class="lots">0/200 bytes</small></div>
+      <div class="inrow">
+        <button class="btn sec" id="mkBuildJson" type="button">Gerar JSON de metadados</button>
+        <button class="btn sec" id="mkUpload" type="button">Enviar p/ armazenamento</button>
+      </div>
+      <p class="hint">Padrão Metaplex (name, symbol, description, image, external_url, extensions). Só a <b>URI</b> vai on-chain. A imagem e o JSON vão para armazenamento permanente; sem serviço configurado, hospede o JSON e cole a URI acima.</p>
+    </div>
+
+    <div class="card">
+      <h3>Dados da entidade <span class="badge p1">off-chain · LGPD</span></h3>
+      <div class="grid">
+        <div class="field"><label for="enId">ID da entidade</label><input id="enId"></div>
+        <div class="field"><label for="enContrato">Nº do contrato</label><input id="enContrato"></div>
+        <div class="field"><label for="enRazao">Razão social</label><input id="enRazao"></div>
+        <div class="field"><label for="enEndereco">Endereço</label><input id="enEndereco"></div>
+        <div class="field"><label for="enTel">Telefone</label><input id="enTel"></div>
+        <div class="field"><label for="enPais">País</label><input id="enPais"></div>
+        <div class="field"><label for="enDiretores">Diretores</label><input id="enDiretores"></div>
+        <div class="field"><label for="enPagador">Pagador</label><input id="enPagador"></div>
+      </div>
+      <p class="hint">Salvos no Supabase (tabela <span class="num">entidades</span>) e <b>nunca</b> on-chain (LGPD). Não entram em <span class="num">create_backed_token</span>.</p>
+    </div>
+
+    <div class="card">
+      <h3>Parâmetros on-chain</h3>
+      <div class="field"><label>Supply total (Hard Cap)</label>
+        <div class="seg" id="mkSupplySeg">
+          <button type="button" data-supply="25000000" aria-pressed="true">25.000.000</button>
+          <button type="button" data-supply="50000000" aria-pressed="false">50.000.000</button>
+          <button type="button" data-supply="100000000" aria-pressed="false">100.000.000</button>
+        </div>
+      </div>
+      <div class="inrow">
+        <div class="field" style="max-width:150px"><label for="mkDecimals">Decimais (≤ 9)</label><input id="mkDecimals" inputmode="numeric" value="6"></div>
+        <div class="field"><label for="mkPrice">Preço inicial (USDC)</label><input id="mkPrice" inputmode="decimal" value="1.00"><small class="lots">6 casas. Ex.: 1,00 USDC por token.</small></div>
+        <div class="field"><label for="mkDeposit">Aporte inicial (USDC)</label><input id="mkDeposit" inputmode="decimal" value="100"></div>
+        <div class="field" style="max-width:160px"><label for="mkQuote">Lastro</label><select id="mkQuote"><option value="0">USDC</option><option value="1">USDT</option></select></div>
+      </div>
+      <div class="livecalc">
+        <b id="mkTokensOut">—</b>
+        <span>Tokens liberados = aporte ÷ preço (100 USDC a 1,00 = 100 tokens). Disponíveis para compra = 100% do Hard Cap.</span>
+      </div>
+      <div class="ferr" id="mkErr"></div>
+    </div>
+
+    <div class="card">
+      <h3>Garantias do modelo</h3>
+      <div class="mintcards">
+        <div class="mintcard"><b>Supply fixo</b><span>100% cunhado na criação, Mint Authority queimada.</span></div>
+        <div class="mintcard"><b>Identidade imutável</b><span>Nome, símbolo e imagem não mudam após a criação.</span></div>
+        <div class="mintcard"><b>Sem congelamento</b><span>Freeze Authority nunca existe (nasce None).</span></div>
+      </div>
+    </div>
+
+    <details class="adv">
+      <summary>Opções avançadas — configuração do Pool (não entram em create_backed_token)</summary>
+      <div class="advbody">
+        <div class="inrow">
+          <div class="field" style="max-width:170px"><label for="advFee">Taxa Masster (%)</label><input id="advFee" inputmode="decimal" value="1.19"></div>
+          <div class="field"><label for="advWallet">Carteira de lucros</label><input id="advWallet" class="mono" placeholder="endereço base58"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="advFeeInject" checked> Cobrar taxa nas injeções de lucro</label>
+        <div class="inrow">
+          <div class="field"><label for="advWhaleWallet">Limite por carteira (% do supply)</label><input id="advWhaleWallet" inputmode="decimal" value="5"></div>
+          <div class="field"><label for="advWhaleBuy">Compra máx. por tx (USDC, 0 = sem limite)</label><input id="advWhaleBuy" inputmode="decimal" value="0"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="advPause"> Habilitar pausa de emergência</label>
+        <p class="hint">Padrões aplicados. Estas opções configuram o Pool depois — não a criação do token.</p>
+      </div>
+    </details>
+
+    <div class="card">
+      <h3>Resumo</h3>
+      <div class="row"><span>Supply (Hard Cap)</span><span id="sumSupply">—</span></div>
+      <div class="row"><span>Disponíveis para compra</span><span id="sumAvail">100% do Hard Cap</span></div>
+      <div class="row"><span>Tokens liberados agora</span><span id="sumReleased">—</span></div>
+      <div class="row"><span>Trava</span><span>100% do supply travado no cofre do Pool</span></div>
+      <div class="row"><span>Você aporta</span><span id="sumDeposit">—</span></div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="mkPermanent"> Entendo que a operação é <b>permanente e irreversível</b>: supply fixo, autoridades queimadas, identidade imutável.</label>
+      <button class="btn" id="mkCreateBtn" style="margin-top:4px">🔗 Conectar carteira</button>
+      <div class="msg" id="mkMsg" role="status"></div>
+      <pre class="num" id="mkOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
+      <p class="legal">Aviso legal: os tokens emitidos são <b>utility tokens</b> de uso dentro do ecossistema, sem garantia de lucro e sem caráter de valor mobiliário. Esta ferramenta não constitui oferta pública nem recomendação de investimento.</p>
+    </div>
+  </section>
 </main>
 
 <!-- Barra fixa de compra rápida -->
 <div class="qbar">
   <div class="wrap">
     <div class="field"><label for="q-mint">Mint</label><input id="q-mint" class="mono" placeholder="token (opcional no modo simulação)"></div>
+    <div class="field"><label for="q-to">Destinatário</label><input id="q-to" class="mono" placeholder="conecte a carteira ou cole o endereço"></div>
     <div class="field" style="max-width:150px"><label for="q-amt">Valor (US$)</label><input id="q-amt" inputmode="decimal" value="50"></div>
     <div class="acts">
       <div class="qstat"><span>Cunhado total</span><b id="q-minted">—</b></div>
@@ -496,6 +695,7 @@ svg{max-width:100%;height:auto}
 </div>
 
 <script src="assets/env.js"></script>
+<script src="assets/mint-logic.js"></script>
 <script>
 // ===================== matemática (espelho de math.rs) =====================
 const PRICE_SCALE = 1_000_000_000n, BPS = 10_000n, QD = 6; // USDC 6 casas
@@ -670,7 +870,8 @@ const SAMPLE_HOLDERS={count:367, supply:'603500000', decimals:0, holders:[
   {address:'7Zhabc1111111111111111111111113K8g', amount:'25000000', pct:4.15},
   {address:'B1tabc111111111111111111111111dTuh', amount:'25000000', pct:4.14},
 ]};
-let HPRICE=0.01333, LASTH=SAMPLE_HOLDERS;
+const EMPTY_HOLDERS={count:0, supply:'0', decimals:0, holders:[]};
+let HPRICE=0.01333, LASTH=EMPTY_HOLDERS;
 const fmtCompact=(n)=>{ const a=Math.abs(n); if(a>=1e9)return (n/1e9).toFixed(1)+'B'; if(a>=1e6)return (n/1e6).toFixed(1)+'M'; if(a>=1e3)return (n/1e3).toFixed(1)+'K'; return n.toFixed(a>0&&a<1?4:0); };
 const fmtMoney=(n)=>{ if(n>=1e6)return '$'+(n/1e6).toFixed(1)+'M'; if(n>=1e3)return '$'+(n/1e3).toFixed(1)+'K'; return '$'+n.toFixed(2); };
 const shortAddr=(a)=> a&&a.length>10 ? a.slice(0,3)+'...'+a.slice(-4) : a;
@@ -804,15 +1005,17 @@ function showCard(n,sx,sy){
 function hideCard(){ const c=$('bmCard'); if(c)c.hidden=true; }
 async function loadHolders(){
   const mint=($('hMint').value||'').trim(); HPRICE=Number($('hPrice').value||HPRICE)||HPRICE;
-  if(!mint){ renderHoldersTable(SAMPLE_HOLDERS); $('hAgo').textContent='exemplo'; gmsg('Sem mint: exemplo. Cole um mint para holders reais.',true); return; }
+  if(!mint){ renderHoldersTable(EMPTY_HOLDERS); $('hAgo').textContent='vazio'; gmsg('Cole um mint para ver os holders reais (sem dados fictícios).',true); return; }
+  // Modo Devnet: holders reais via pool-api (exclui PDAs/cofres do pool), % sobre o circulante.
+  if(MODE==='real' && window.PoolV2){ try{ const d=await window.PoolV2.holders(mint); renderHoldersTable(d); $('hAgo').textContent='on-chain agora'; gmsg('Holders reais ('+d.holders.length+').',true); return; }catch(e){ gmsg('Holders: '+e.message,false); renderHoldersTable(EMPTY_HOLDERS); return; } }
   $('bmLoading').hidden=false;
   try{
     const d=await apiGet('/api/factory/holders/'+mint);
     $('bmLoading').hidden=true;
-    if(d.rateLimited){ renderHoldersTable(SAMPLE_HOLDERS); $('hAgo').textContent='exemplo (RPC limitou)'; gmsg('RPC público limitou (429). Mostrando exemplo — um RPC dedicado traz os holders reais.',false); return; }
+    if(d.rateLimited){ renderHoldersTable(EMPTY_HOLDERS); $('hAgo').textContent='RPC limitou'; gmsg('RPC público limitou (429). Use um RPC dedicado para holders reais.',false); return; }
     if(!d.holders||!d.holders.length) throw new Error('sem holders para este mint');
     renderHoldersTable(d); $('hAgo').textContent='on-chain agora'; gmsg('Holders reais carregados ('+d.holders.length+').',true);
-  }catch(e){ $('bmLoading').hidden=true; gmsg('Holders: '+e.message+' — exemplo.',false); renderHoldersTable(SAMPLE_HOLDERS); $('hAgo').textContent='exemplo'; }
+  }catch(e){ $('bmLoading').hidden=true; gmsg('Holders: '+e.message,false); renderHoldersTable(EMPTY_HOLDERS); $('hAgo').textContent='vazio'; }
 }
 
 function selectCoin(sym){ COIN=COINS.find(c=>c.sym===sym)||COINS[0];
@@ -855,17 +1058,24 @@ async function loadMarkets(){
 function amt(){ const n=Number($('q-amt').value||'0'); if(!(n>0)) throw new Error('Informe um valor > 0'); return n; }
 function qmint(){ return ($('q-mint').value||$('mint').value||'').trim(); }
 
+function qto(){
+  const to=($('q-to').value||'').trim();
+  if(to && !isSolAddr(to)) throw new Error('Destinatário inválido (endereço Solana base58).');
+  return to;
+}
 async function doBuy(){
   try{
     const raw=amt();
+    const to=qto();
     if(MODE==='sim'){
       const q=quoteBuy(SIM, BigInt(Math.round(raw*10**QD)));
       SIM.mintedTotal+=q.toMint; SIM.supply+=q.toMint; SIM.inventory-=q.fromInv; SIM.reserve+=q.charged; if(q.completes)SIM.completed=true;
-      VIEW=SIM; render(); pushTx(`<b>[sim] Cunhagem</b> US$ ${fmt(q.charged,QD,2)} → ${fmt(q.tokens,SIM.td,0)} tokens${q.completes?' · <b>100% → Fase 2</b>':''}`);
-      gmsg('Cunhagem simulada.',true);
+      VIEW=SIM; render(); pushTx(`<b>[sim] Cunhagem</b> US$ ${fmt(q.charged,QD,2)} → ${fmt(q.tokens,SIM.td,0)} tokens${to?` → ${short(to)}`:''}${q.completes?' · <b>100% → Fase 2</b>':''}`);
+      gmsg('Cunhagem simulada'+(to?' · destino '+short(to):'')+'.',true);
     } else {
-      const r=await apiPost('/api/factory/buy',{tokenMint:mustMint(),quoteIn:String(Math.round(raw*10**QD))});
-      pushTx(`<b>Cunhagem</b> US$ ${raw} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Cunhagem enviada on-chain.',true); await reload();
+      const body={tokenMint:mustMint(),quoteIn:String(Math.round(raw*10**QD))}; if(to) body.recipient=to;
+      const r=await apiPost('/api/factory/buy',body);
+      pushTx(`<b>Cunhagem</b> US$ ${raw}${to?` → ${short(to)}`:''} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Cunhagem enviada on-chain.',true); await reload();
     }
   }catch(e){ gmsg('Cunhar: '+e.message,false); }
 }
@@ -931,12 +1141,64 @@ document.querySelectorAll('.tabs button').forEach(b=> b.addEventListener('click'
 }));
 function setMode(m){
   MODE=m; $('mode-sim').setAttribute('aria-pressed',String(m==='sim')); $('mode-real').setAttribute('aria-pressed',String(m==='real'));
-  if(m==='sim'){ VIEW=SIM; render(); gmsg('Modo simulação: nada é enviado à blockchain.',true); }
-  else { gmsg('Modo Devnet real: ações assinam on-chain via backend (precisa da chave de operador).',true); reload().catch(()=>{}); }
+  const band=$('netband');
+  if(m==='sim'){ VIEW=SIM; render(); band.className='netband sim'; band.innerHTML='⚠️ Modo <b>SIMULAÇÃO (DEMO)</b> — nada é enviado à blockchain.'; gmsg('Modo simulação (DEMO): nada é enviado à blockchain.',true); }
+  else { band.className='netband dev'; band.innerHTML='🟢 Rede ativa: <b>Solana · Devnet</b> — você assina localmente na sua carteira (não-custodial).'; gmsg('Modo Devnet: as ações são assinadas localmente na sua carteira.',true); if(window.PoolV2) window.PoolV2.refresh(); }
 }
 $('mode-sim').addEventListener('click',()=>setMode('sim'));
 $('mode-real').addEventListener('click',()=>setMode('real'));
 $('openCfg').addEventListener('click',()=>{ const c=$('cfgCard'); c.style.display=c.style.display==='none'?'flex':'none'; });
+
+// Conexão da carteira Solana (Verum / Phantom / Solflare) — lê só a chave pública.
+let WALLET = null;
+function isSolAddr(a){ return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test((a||'').trim()); }
+function getSolanaProvider(){
+  return window.verum
+    || window.verumWallet
+    || (window.solana && window.solana.isVerum ? window.solana : null)
+    || (window.phantom && window.phantom.solana)
+    || window.solflare
+    || (window.solana && window.solana.isPhantom ? window.solana : null)
+    || window.solana || null;
+}
+async function connectWallet(){
+  const provider = getSolanaProvider();
+  const btn = $('connectWalletBtn');
+  // Já conectado → desconecta (toggle).
+  if(WALLET){
+    try{ provider && provider.disconnect && await provider.disconnect(); }catch(_){ }
+    WALLET = null;
+    btn.textContent = '🔗 Conectar carteira';
+    btn.title = 'Conectar carteira Solana (Verum / Phantom / Solflare)';
+    // Limpa o destinatário só se ele ainda apontava para a carteira que desconectou.
+    const to = $('q-to'); if(to && to.value.trim() === (to.dataset.fromWallet || '')) { to.value=''; to.dataset.fromWallet=''; }
+    gmsg('Carteira desconectada.', true);
+    return;
+  }
+  if(!provider || typeof provider.connect !== 'function'){
+    gmsg('Nenhuma carteira Solana encontrada. Instale a Verum, Phantom ou Solflare.', false);
+    return;
+  }
+  btn.disabled = true;
+  try{
+    const res = await provider.connect();
+    const pk = (res && res.publicKey) || provider.publicKey;
+    const address = pk ? pk.toString() : '';
+    if(!isSolAddr(address)){ gmsg('Não foi possível ler o endereço da carteira.', false); return; }
+    WALLET = address;
+    btn.textContent = '🟢 ' + address.slice(0,4) + '…' + address.slice(-4);
+    btn.title = 'Carteira conectada: ' + address + ' (clique para desconectar)';
+    // Preenche o destinatário da cunhagem com a carteira conectada (se vazio ou se já veio de outra carteira).
+    const to = $('q-to');
+    if(to && (!to.value.trim() || to.dataset.fromWallet)){ to.value = address; to.dataset.fromWallet = address; }
+    gmsg('Carteira conectada: ' + address, true);
+  }catch(e){
+    gmsg('Conexão com a carteira cancelada.', false);
+  }finally{
+    btn.disabled = false;
+  }
+}
+$('connectWalletBtn').addEventListener('click', connectWallet);
 $('saveCfg').addEventListener('click',()=>{ API.base=($('apiBase').value||API.base).trim(); API.key=$('opKey').value||''; localStorage.setItem('cmmd_api',API.base); localStorage.setItem('cmmd_key',API.key); gmsg('Configuração salva.',true); });
 $('loadBtn').addEventListener('click',async()=>{ try{ const m=($('mint').value||'').trim(); if(!m)throw new Error('Informe o mint'); if(MODE!=='real'){gmsg('Troque para "Devnet real" para carregar dados on-chain.',false);return;} const p=await apiGet('/api/factory/pool/'+m); VIEW=viewFromPool(p); $('q-mint').value=m; render(); gmsg('Pool carregado.',true);}catch(e){gmsg('Carregar: '+e.message,false);} });
 $('q-buy').addEventListener('click',doBuy); $('q-inject').addEventListener('click',doInject);
@@ -977,7 +1239,7 @@ $('bmReset').addEventListener('click', ()=>{ bmSetData(LASTH); $('hAgo').textCon
 $('hRows').addEventListener('click', e=>{ const row=e.target.closest('.hrow'); if(!row||!row.dataset.addr)return; const n=byId(row.dataset.addr); if(!n)return; $('hMapBtn').click(); BM.sel=n; BM.cam.x=BM.W/2-n.x*BM.cam.k; BM.cam.y=BM.H/2-n.y*BM.cam.k; bmReheat(); });
 document.querySelectorAll('.htabs button').forEach(b=> b.addEventListener('click',()=>{
   document.querySelectorAll('.htabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  if(b.dataset.htab==='lp'){ $('hRows').innerHTML='<div class="hrow"><span class="addr" style="color:var(--muted)">Sem provedores de liquidez neste modelo</span><span></span><span></span><span></span></div>'; }
+  if(b.dataset.htab==='lp'){ $('hRows').innerHTML='<div class="hrow"><span class="addr" style="color:var(--muted)">Injeções de lastro aparecem no Histórico (eventos on-chain). Não há cotas de LP.</span><span></span><span></span><span></span></div>'; }
   else { renderHoldersTable(LASTH); }
 }));
 window.addEventListener('resize', ()=>{ if(BM.running) bmResize(); });
@@ -985,8 +1247,410 @@ window.addEventListener('resize', ()=>{ if(BM.running) bmResize(); });
 // init
 API.base=localStorage.getItem('cmmd_api')||API.base; API.key=localStorage.getItem('cmmd_key')||'';
 $('apiBase').value=API.base; $('opKey').value=API.key;
-$('hPrice').value=HPRICE; bmInit(); renderHoldersTable(SAMPLE_HOLDERS);
+$('hPrice').value=HPRICE; bmInit(); renderHoldersTable(EMPTY_HOLDERS);
 VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
+
+// ===================== Pool v2 — negociação não-custodial via pool-api =====================
+(function(){
+  const E = (window.CMMD_ENV||{});
+  const API = (E.POOL_API_URL || 'http://localhost:3334').replace(/\/$/,'');
+  const RPC = E.RPC_DEVNET || 'https://api.devnet.solana.com';
+  const WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
+  const EXP = '?cluster=devnet';
+  let w3=null;
+  const b64ToBytes = (b)=> Uint8Array.from(atob(b), c=>c.charCodeAt(0));
+  async function loadW3(){ if(!w3) w3 = await import(/* @vite-ignore */ WEB3_URL); return w3; }
+  async function api(path, opts){ const r=await fetch(API+path, opts); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.message||('HTTP '+r.status)); return j; }
+  function tvmsg(t, ok){ const m=$('tvMsg'); if(!m) return; m.textContent=t; m.className='msg on '+(ok?'ok':'bad'); }
+  function currentMint(){ return ($('tvMint').value||$('mint').value||$('q-mint').value||'').trim(); }
+  const toAtomUsdc = (s)=>{ const v=Number(String(s).replace(',','.')); return BigInt(Math.round((isFinite(v)?v:0)*1e6)); };
+  const fmtUsd6 = (atom)=> (Number(atom)/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
+  const fmtTok = (atom,dec)=> (Number(atom)/10**dec).toLocaleString('pt-BR',{maximumFractionDigits:4});
+
+  async function getPoolView(mint){ return api('/api/v1/pool/'+mint); }
+
+  async function refresh(){
+    if(MODE!=='real') return;
+    const mint=currentMint(); if(!mint) return;
+    try{
+      const v=await getPoolView(mint);
+      const rdec=v.reserveDecimals, tdec=v.tokenDecimals;
+      const priceUsd = Number(BigInt(v.price)) / 1e9 / 10**rdec;
+      $('s-price').textContent = priceUsd.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:6});
+      $('s-reserve').textContent = fmtUsd6(v.reserveBalance);
+      $('s-inventory').textContent = fmtTok(v.stockTokens, tdec);
+      $('s-circ').textContent = fmtTok(v.circulatingSupply, tdec);
+      const relPct = Number(v.releasedPct)/100; // bps→%
+      $('s-progress').style.width = relPct+'%';
+      $('s-minted').textContent = fmtTok(v.circulatingSupply,tdec)+' / '+fmtTok(v.totalSupply,tdec)+'  ('+relPct.toFixed(2)+'%)';
+      $('s-fees').textContent = (v.feeBps/100)+'% (só compra)';
+      $('s-ids').textContent = short(v.tokenMint)+'  ·  '+short(v.pool);
+      $('s-status').textContent = v.buyPaused?'Compra pausada (venda sempre aberta)':'Ativo';
+      const badge=$('phaseBadge'); badge.textContent = v.buyPaused?'Compra pausada':'Ativo'; badge.className='badge '+(v.buyPaused?'paused':'p2');
+      $('tvBalUsdc').textContent = '—'; $('tvBalTok').textContent='—';
+    }catch(e){ gmsg('Pool: '+e.message,false); }
+  }
+
+  async function preview(mint, side, amountAtom, slipBps){
+    try{ const q=await api('/api/v1/pool/'+mint+'/quote?side='+side+'&amount='+amountAtom+'&slippageBps='+slipBps);
+      const box=$('tvPreview'); box.style.display='block';
+      if(side==='buy'){ const v=await getPoolView(mint);
+        box.innerHTML = `<div class="r"><span>Recebe (tokens)</span><b>${fmtTok(q.tokensOut,v.tokenDecimals)}</b></div>`+
+          `<div class="r"><span>Taxa</span><b>${fmtUsd6(q.fee)} USDC</b></div>`+
+          `<div class="r"><span>Líquido ao lastro</span><b>${fmtUsd6(q.net)} USDC</b></div>`+
+          `<div class="r"><span>Mínimo aceito</span><b>${fmtTok(q.minOut,v.tokenDecimals)}</b></div>`;
+      } else { box.innerHTML = `<div class="r"><span>Recebe (USDC)</span><b>${fmtUsd6(q.amountOut)}</b></div>`+
+          `<div class="r"><span>Mínimo aceito</span><b>${fmtUsd6(q.minOut)} USDC</b></div>`; }
+      return q;
+    }catch(e){ tvmsg('Cotação: '+e.message,false); throw e; }
+  }
+
+  async function doAction(action){
+    try{
+      if(MODE!=='real'){ tvmsg('Troque para o modo Devnet para operar on-chain.',false); return; }
+      const mint=currentMint(); if(!mint) throw new Error('Informe o mint do token.');
+      if(!WALLET) { await connectWallet(); if(!WALLET) return; }
+      const provider=getSolanaProvider(); if(!provider||typeof provider.signTransaction!=='function') throw new Error('Carteira não suporta assinatura.');
+      const slipBps=Math.max(0,Math.round(Number(($('tvSlip').value||'0.5').replace(',','.'))*100));
+      let amountAtom, side;
+      if(action==='buy'){ amountAtom=toAtomUsdc($('tvBuy').value).toString(); side='buy'; }
+      else if(action==='sell'){ const v=await getPoolView(mint); amountAtom=BigInt(Math.round(Number(($('tvSell').value||'0').replace(',','.'))*10**v.tokenDecimals)).toString(); side='sell'; }
+      else { amountAtom=toAtomUsdc($('tvInject').value).toString(); side='inject'; }
+      if(BigInt(amountAtom)<=0n) throw new Error('Valor deve ser maior que zero.');
+      if(action!=='inject') await preview(mint, side, amountAtom, slipBps);
+      tvmsg('Montando transação…', true);
+      const r=await api('/api/v1/pool/'+mint+'/build-tx', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action, user:WALLET, amount:amountAtom, slippageBps:slipBps})});
+      if(r.simulation && r.simulation.ok===false) throw new Error(r.simulation.error||'Simulação falhou.');
+      await loadW3();
+      const tx=w3.VersionedTransaction.deserialize(b64ToBytes(r.tx));
+      const signed=await provider.signTransaction(tx);
+      const conn=new w3.Connection(RPC,'confirmed');
+      tvmsg('Enviando…', true);
+      const sig=await conn.sendRawTransaction(signed.serialize());
+      await conn.confirmTransaction({signature:sig, blockhash:r.blockhash, lastValidBlockHeight:r.lastValidBlockHeight},'confirmed');
+      tvmsg((action==='buy'?'Compra':action==='sell'?'Venda':'Injeção')+' confirmada.', true);
+      pushTx(`<b>${action}</b> ${short(mint)} · <a href="https://explorer.solana.com/tx/${sig}${EXP}" target="_blank">tx</a>`);
+      refresh();
+    }catch(e){ tvmsg((action)+': '+(e.message||e), false); }
+  }
+
+  async function holders(mint){
+    const v=await getPoolView(mint);
+    const d=await api('/api/v1/pool/'+mint+'/holders');
+    return { count:d.holders.length, supply:v.circulatingSupply, decimals:v.tokenDecimals,
+      holders:d.holders.map(h=>({address:h.owner, amount:h.amount, pct:Number(h.pct)/100})) };
+  }
+
+  async function loadHistory(){
+    const mint=($('h2Mint').value||currentMint()||'').trim(); if(!mint){ gmsg('Informe um mint.',false); return; }
+    try{
+      const d=await api('/api/v1/pool/'+mint+'/history');
+      const box=$('h2Log'); if(!d.events.length){ box.innerHTML='<div>Sem eventos ainda.</div>'; return; }
+      box.innerHTML = d.events.map(e=>{
+        const p = e.priceAfter? (Number(BigInt(e.priceAfter))/1e9/1e6).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:6}) : '—';
+        const kind = {poolInitialized:'Pool criado',tokensBought:'Compra',tokensSold:'Venda',liquidityInjected:'Injeção'}[e.kind]||e.kind;
+        return `<div><b>${kind}</b> · preço US$ ${p} · <a href="https://explorer.solana.com/tx/${e.signature}${EXP}" target="_blank">tx</a></div>`;
+      }).join('');
+    }catch(e){ gmsg('Histórico: '+e.message,false); }
+  }
+
+  // wiring
+  function wire(){
+    if($('tvBuyBtn')) $('tvBuyBtn').addEventListener('click', ()=>doAction('buy'));
+    if($('tvSellBtn')) $('tvSellBtn').addEventListener('click', ()=>doAction('sell'));
+    if($('tvInjectBtn')) $('tvInjectBtn').addEventListener('click', ()=>doAction('inject'));
+    if($('tvInject')) $('tvInject').addEventListener('input', ()=>{ $('tvInjectWarn').style.display = $('tvInject').value?'block':'none'; });
+    if($('h2Load')) $('h2Load').addEventListener('click', loadHistory);
+    // oculta Perpétuos salvo se perps=true explícito
+    const perpsOn = (E.PERPS==='true') || /[?&]perps=true/.test(location.search);
+    const tp=$('tab-perps'); if(tp) tp.hidden = !perpsOn;
+  }
+  window.PoolV2 = { refresh, holders, doAction };
+  wire();
+})();
+
+// ===================== Cunhagem (create_backed_token) =====================
+(function(){
+  const ML = window.MINT_LOGIC;
+  if(!ML){ console.warn('mint-logic.js não carregou'); return; }
+  const E = (window.CMMD_ENV||{});
+  const WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
+  const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+  const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+  const SYS = '11111111111111111111111111111111';
+  const NET = {
+    devnet:{ rpc: E.RPC_DEVNET || 'https://api.devnet.solana.com',
+      factory: E.FACTORY_DEVNET || '2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz',
+      poolProgram: E.POOL_DEVNET || '4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2', suffix:'?cluster=devnet' },
+    mainnet:{ rpc: E.RPC_MAINNET || 'https://api.mainnet-beta.solana.com',
+      factory: E.FACTORY_MAINNET || '', poolProgram: E.POOL_MAINNET || '', suffix:'' },
+  };
+  // ErrorCode (ordem do errors.rs) — para traduzir falhas de simulação/envio.
+  const ERR_ORDER = ['ZeroTotalSupply','UnsupportedTotalSupply','ZeroInitialPrice','ZeroInitialDeposit','InvalidDecimals','InvalidName','InvalidSymbol','InvalidUri','MathOverflow','ZeroTokensReleased','ReleasedExceedsSupply','QuoteMintNotAllowed','InvalidPoolProgram','InvalidPoolQuoteVault','Unauthorized','MintAuthorityNotBurned','FreezeAuthorityPresent','SupplyMismatch','VaultNotFullyFunded'];
+  const ERR = {
+    ZeroTotalSupply:'O supply total não pode ser zero.',
+    UnsupportedTotalSupply:'Supply inválido: use 25M, 50M ou 100M.',
+    ZeroInitialPrice:'O preço inicial não pode ser zero.',
+    ZeroInitialDeposit:'O aporte inicial não pode ser zero.',
+    InvalidDecimals:'Casas decimais inválidas (máx. 9).',
+    InvalidName:'Nome inválido (máx. 32 bytes UTF-8).',
+    InvalidSymbol:'Símbolo inválido (máx. 10 bytes).',
+    InvalidUri:'URI inválida (máx. 200 bytes).',
+    MathOverflow:'Estouro aritmético no cálculo dos montantes.',
+    ZeroTokensReleased:'Resultaria em zero tokens; aumente o aporte ou reduza o preço.',
+    ReleasedExceedsSupply:'Tokens liberados excedem o supply total.',
+    QuoteMintNotAllowed:'Moeda de lastro (quote) não autorizada na configuração.',
+    InvalidPoolProgram:'Programa de Pool diferente do registrado.',
+    InvalidPoolQuoteVault:'Cofre de lastro do Pool não é a ATA esperada.',
+    Unauthorized:'Operação não autorizada.',
+    MintAuthorityNotBurned:'A Mint Authority não foi queimada.',
+    FreezeAuthorityPresent:'O mint possui freeze authority.',
+    SupplyMismatch:'Supply cunhado diferente do esperado.',
+    VaultNotFullyFunded:'O cofre não recebeu 100% do supply.',
+  };
+
+  let cluster = 'devnet';
+  let w3 = null, conn = null, CFG = null, createdCount = null;
+
+  async function loadW3(){
+    if(w3) return w3;
+    w3 = await import(/* @vite-ignore */ WEB3_URL);
+    return w3;
+  }
+  function net(){ return NET[cluster]; }
+  function rpcConn(){ if(!conn || conn._ep!==net().rpc){ conn = new w3.Connection(net().rpc, 'confirmed'); conn._ep=net().rpc; } return conn; }
+  const pk = (s)=> new w3.PublicKey(s);
+  const seedsPda = (seeds, prog)=> w3.PublicKey.findProgramAddressSync(seeds, prog)[0];
+  const strSeed = (s)=> new TextEncoder().encode(s);
+  const ata = (owner, mint, tokenProg)=> w3.PublicKey.findProgramAddressSync(
+    [owner.toBytes(), tokenProg.toBytes(), mint.toBytes()], pk(ATA_PROGRAM))[0];
+
+  function mkmsg(text, ok){ const m=$('mkMsg'); m.textContent=text; m.className='msg on '+(ok?'ok':'bad'); }
+
+  // ---------- cálculo ao vivo + validações ----------
+  function selectedSupply(){ const b=document.querySelector('#mkSupplySeg button[aria-pressed="true"]'); return b? BigInt(b.dataset.supply) : 25000000n; }
+  function fmtInt(b){ return b.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+  function fmtTokens(base, dec){ const scale=ML.pow10(dec); const ip=base/scale, fp=base%scale;
+    let f=''; if(fp>0n){ let s=fp.toString().padStart(dec,'0').replace(/0+$/,''); f = s? ','+s.slice(0,4):''; }
+    return fmtInt(ip)+f; }
+  function readForm(){
+    return {
+      name:$('mkName').value, symbol:$('mkSymbol').value, uri:$('mkUri').value,
+      decimals: Math.max(0, Math.min(99, parseInt($('mkDecimals').value||'0',10)||0)),
+      totalSupply: selectedSupply(),
+      priceMinor: ML.parseUsdc($('mkPrice').value),
+      depositMinor: ML.parseUsdc($('mkDeposit').value),
+    };
+  }
+  function refreshCalc(){
+    // contadores de bytes
+    const nL=ML.byteLen($('mkName').value), sL=ML.byteLen($('mkSymbol').value), uL=ML.byteLen($('mkUri').value);
+    $('mkNameLen').textContent=nL+'/32 bytes'; $('mkNameLen').style.color=nL>32?'var(--bad)':'';
+    $('mkSymbolLen').textContent=sL+'/10 bytes'; $('mkSymbolLen').style.color=sL>10?'var(--bad)':'';
+    $('mkUriLen').textContent=uL+'/200 bytes'; $('mkUriLen').style.color=uL>200?'var(--bad)':'';
+    const f=readForm();
+    const sup=f.totalSupply;
+    $('sumSupply').textContent=fmtInt(sup)+' tokens';
+    $('sumDeposit').textContent=($('mkDeposit').value||'0')+' USDC + taxas de rede';
+    if(f.priceMinor<0n||f.depositMinor<0n){ $('mkTokensOut').textContent='—'; $('sumReleased').textContent='—'; $('mkErr').textContent='Preço/aporte em formato inválido.'; return null; }
+    const v=ML.validateCreate(f);
+    if(v.ok){
+      const t=fmtTokens(v.tokens.tokensBase, f.decimals);
+      $('mkTokensOut').textContent=t+' tokens';
+      $('sumReleased').textContent=t+' tokens';
+      $('mkErr').textContent='';
+    } else {
+      $('mkTokensOut').textContent='—'; $('sumReleased').textContent='—';
+      $('mkErr').textContent = ERR[v.errors[0].code] || v.errors[0].code;
+    }
+    return v;
+  }
+
+  // ---------- metadados (Metaplex JSON) ----------
+  function buildMetadataObj(){
+    const ext={}; const site=$('mkSite').value.trim(), tg=$('mkTg').value.trim(), x=$('mkX').value.trim();
+    if(tg) ext.telegram=tg; if(x) ext.x=x;
+    return {
+      name:$('mkName').value.trim(), symbol:$('mkSymbol').value.trim(),
+      description:$('mkDesc').value.trim(), image:$('mkImage').value.trim(),
+      external_url:site, extensions: Object.assign({ website:site||undefined, banner:$('mkBanner').value.trim()||undefined }, ext),
+    };
+  }
+  function onBuildJson(){
+    const json=JSON.stringify(buildMetadataObj(), (k,v)=>v===''?undefined:v, 2);
+    $('mkOut').style.display='block'; $('mkOut').textContent=json;
+    if(navigator.clipboard) navigator.clipboard.writeText(json).catch(()=>{});
+    gmsg('JSON de metadados gerado (copiado). Hospede-o e cole a URI.', true);
+  }
+  async function onUpload(){
+    const url = E.STORAGE_URL;
+    if(!url){ gmsg('Sem serviço de armazenamento configurado (CMMD_ENV.STORAGE_URL). Hospede o JSON e cole a URI.', false); return; }
+    try{
+      const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metadata:buildMetadataObj(), image:$('mkImage').value.trim()})});
+      const j=await r.json(); if(!r.ok||!j.uri) throw new Error(j.message||('HTTP '+r.status));
+      $('mkUri').value=j.uri; refreshCalc(); gmsg('Metadados enviados. URI preenchida.', true);
+    }catch(e){ gmsg('Upload: '+e.message, false); }
+  }
+
+  // ---------- estado do contrato (leitura real) ----------
+  async function loadEstado(){
+    const n=net(); $('mkProgram').value=n.factory||'(não implantado)';
+    $('mk-st-cluster').textContent = cluster==='devnet'?'Devnet':'Mainnet-beta';
+    $('net').textContent = 'Solana · '+cluster;
+    if(!n.factory){ $('mk-st-prog').textContent='não nesta rede'; $('mk-st-quote').textContent='—'; $('mk-st-created').textContent='—'; CFG=null; return; }
+    try{
+      await loadW3(); const c=rpcConn();
+      const info=await c.getAccountInfo(pk(n.factory));
+      $('mk-st-prog').textContent = info? 'sim' : 'não';
+      // config
+      const cfgPda=seedsPda([strSeed('config')], pk(n.factory));
+      const ci=await c.getAccountInfo(cfgPda);
+      if(ci && ci.data && ci.data.length>=137){
+        const d=ci.data; const rd=(o)=> new w3.PublicKey(d.slice(o,o+32));
+        CFG={ admin:rd(8), poolProgram:rd(40), quoteMints:[rd(72), rd(104)] };
+        $('mk-st-quote').textContent='USDC / USDT';
+      } else { CFG=null; $('mk-st-quote').textContent='config ausente'; }
+      // tokens criados = nº de pools (PoolState = 201 bytes) no programa do Pool
+      try{
+        const accs=await c.getProgramAccounts(pk(n.poolProgram), {dataSlice:{offset:0,length:0}, filters:[{dataSize:201}]});
+        createdCount=accs.length; $('mk-st-created').textContent=String(createdCount);
+      }catch(_){ $('mk-st-created').textContent='—'; }
+    }catch(e){ $('mk-st-prog').textContent='erro RPC'; }
+  }
+
+  // ---------- Anchor instruction (discriminator + borsh) ----------
+  async function disc(name){ const h=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('global:'+name)); return new Uint8Array(h).slice(0,8); }
+  function u8(v){ return new Uint8Array([v&0xff]); }
+  function u64(v){ const a=new Uint8Array(8); new DataView(a.buffer).setBigUint64(0, BigInt(v), true); return a; }
+  function str(s){ const b=new TextEncoder().encode(s); const len=new Uint8Array(4); new DataView(len.buffer).setUint32(0,b.length,true); return cat(len,b); }
+  function cat(){ let n=0; for(const a of arguments) n+=a.length; const out=new Uint8Array(n); let o=0; for(const a of arguments){ out.set(a,o); o+=a.length; } return out; }
+
+  // ---------- criar token ----------
+  function syncBtn(){ const b=$('mkCreateBtn'); if(!b) return; b.textContent = WALLET? 'Criar token' : '🔗 Conectar carteira'; }
+
+  async function doCreateToken(){
+    const btn=$('mkCreateBtn');
+    try{
+      const v=refreshCalc();
+      if(!v || !v.ok) throw new Error('Corrija os campos: '+(v&&v.errors[0]?(ERR[v.errors[0].code]||v.errors[0].code):'dados inválidos'));
+      if(!$('mkPermanent').checked) throw new Error('Marque a confirmação de permanência.');
+      const uri=$('mkUri').value.trim();
+      if(!uri) throw new Error('Informe a URI do JSON de metadados (ou gere e hospede o JSON).');
+      const n=net(); if(!n.factory) throw new Error('Programa não implantado nesta rede.');
+      if(!WALLET) throw new Error('Conecte a carteira primeiro.');
+      const provider=getSolanaProvider();
+      if(!provider || typeof provider.signTransaction!=='function') throw new Error('A carteira não suporta assinatura de transação.');
+
+      btn.disabled=true; mkmsg('Preparando transação…', true);
+      await loadW3(); const c=rpcConn();
+      if(!CFG) await loadEstado();
+      if(!CFG) throw new Error('Configuração on-chain não encontrada nesta rede.');
+
+      const f=readForm();
+      const creator=pk(WALLET);
+      const factory=pk(n.factory), poolProgram=pk(n.poolProgram);
+      const quoteMint=CFG.quoteMints[parseInt($('mkQuote').value,10)||0];
+      // programa de token do lastro (clássico ou Token-2022): lê o owner do mint
+      const qInfo=await c.getAccountInfo(quoteMint); if(!qInfo) throw new Error('Mint de lastro não encontrado on-chain.');
+      const quoteTokenProgram=new w3.PublicKey(qInfo.owner);
+      const token2022=pk(TOKEN_2022);
+
+      // novo mint (Keypair) que co-assina
+      const mintKp=w3.Keypair.generate(); const mint=mintKp.publicKey;
+      // PDAs
+      const config=seedsPda([strSeed('config')], factory);
+      const factoryAuthority=seedsPda([strSeed('factory')], factory);
+      const mintAuthority=seedsPda([strSeed('mint_authority'), mint.toBytes()], factory);
+      const pool=seedsPda([strSeed('pool'), mint.toBytes()], poolProgram);
+      const lockedVault=ata(pool, mint, token2022);
+      const poolQuoteVault=ata(pool, quoteMint, quoteTokenProgram);
+      const creatorQuoteAta=ata(creator, quoteMint, quoteTokenProgram);
+
+      // dados da instrução
+      const d=await disc('create_backed_token');
+      const data=cat(d, str(f.name), str(f.symbol), str(uri), u8(f.decimals), u64(f.totalSupply), u64(f.priceMinor), u64(f.depositMinor));
+      const keys=[
+        {pubkey:creator,isSigner:true,isWritable:true},
+        {pubkey:config,isSigner:false,isWritable:false},
+        {pubkey:factoryAuthority,isSigner:false,isWritable:false},
+        {pubkey:poolProgram,isSigner:false,isWritable:false},
+        {pubkey:mint,isSigner:true,isWritable:true},
+        {pubkey:mintAuthority,isSigner:false,isWritable:false},
+        {pubkey:pool,isSigner:false,isWritable:true},
+        {pubkey:lockedVault,isSigner:false,isWritable:true},
+        {pubkey:quoteMint,isSigner:false,isWritable:false},
+        {pubkey:creatorQuoteAta,isSigner:false,isWritable:true},
+        {pubkey:poolQuoteVault,isSigner:false,isWritable:true},
+        {pubkey:token2022,isSigner:false,isWritable:false},
+        {pubkey:quoteTokenProgram,isSigner:false,isWritable:false},
+        {pubkey:pk(ATA_PROGRAM),isSigner:false,isWritable:false},
+        {pubkey:pk(SYS),isSigner:false,isWritable:false},
+      ];
+      const createIx=new w3.TransactionInstruction({programId:factory, keys, data});
+      const cbIx=w3.ComputeBudgetProgram.setComputeUnitLimit({units:600000});
+
+      const tx=new w3.Transaction().add(cbIx, createIx);
+      tx.feePayer=creator;
+      tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
+      tx.partialSign(mintKp);                 // o mint co-assina
+      const signed=await provider.signTransaction(tx);
+
+      mkmsg('Simulando antes de enviar…', true);
+      const sim=await c.simulateTransaction(signed);
+      if(sim.value.err){ throw new Error(translate(sim.value.logs, sim.value.err)); }
+
+      mkmsg('Enviando transação…', true);
+      const sig=await c.sendRawTransaction(signed.serialize(), {skipPreflight:false});
+      await c.confirmTransaction(sig,'confirmed');
+
+      const s=n.suffix;
+      $('mkOut').style.display='block';
+      $('mkOut').textContent =
+        'Supply 100% travado. Mint Authority: nenhuma.\n\n'+
+        'mint:  '+mint.toBase58()+'\n'+
+        'cofre: '+lockedVault.toBase58()+'\n'+
+        'pool:  '+pool.toBase58()+'\n'+
+        'tx:    '+sig+'\n\n'+
+        'Explorer:\n'+
+        '  mint  https://explorer.solana.com/address/'+mint.toBase58()+s+'\n'+
+        '  cofre https://explorer.solana.com/address/'+lockedVault.toBase58()+s+'\n'+
+        '  tx    https://explorer.solana.com/tx/'+sig+s;
+      mkmsg('Token criado! Supply 100% travado no cofre do Pool. Mint Authority: nenhuma.', true);
+      loadEstado().catch(()=>{});
+    }catch(e){
+      mkmsg('Criar token: '+(e.message||e), false);
+    }finally{ btn.disabled=false; }
+  }
+  function translate(logs, err){
+    const txt=(logs||[]).join('\n');
+    let m=txt.match(/Error Code:\s*(\w+)/); if(m && ERR[m[1]]) return ERR[m[1]];
+    m=txt.match(/custom program error:\s*0x([0-9a-fA-F]+)/) || (typeof err==='object'&&JSON.stringify(err).match(/"Custom":\s*(\d+)/));
+    if(m){ const code=m[1].length>3?parseInt(m[1],16):parseInt(m[1],10); const idx=code-6000; if(ERR_ORDER[idx]) return ERR[ERR_ORDER[idx]]; return 'Erro on-chain (código '+code+').'; }
+    return 'Falha na simulação. Verifique saldo de lastro e a rede. '+(txt.slice(-180));
+  }
+
+  // ---------- wiring ----------
+  function wire(){
+    ['mkName','mkSymbol','mkUri','mkDecimals','mkPrice','mkDeposit'].forEach(id=> $(id) && $(id).addEventListener('input', refreshCalc));
+    document.querySelectorAll('#mkSupplySeg button').forEach(b=> b.addEventListener('click', ()=>{
+      document.querySelectorAll('#mkSupplySeg button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); refreshCalc();
+    }));
+    $('mkBuildJson').addEventListener('click', onBuildJson);
+    $('mkUpload').addEventListener('click', onUpload);
+    $('mkCluster').addEventListener('change', e=>{ cluster=e.target.value; conn=null; CFG=null; loadEstado().catch(()=>{}); });
+    $('mkCreateBtn').addEventListener('click', async ()=>{
+      if(!WALLET){ await connectWallet(); syncBtn(); return; }
+      await doCreateToken();
+    });
+    // mantém o rótulo do botão em sincronia com a conexão feita pelo header
+    $('connectWalletBtn').addEventListener('click', ()=> setTimeout(syncBtn, 400));
+    // ao abrir a aba, carrega estado real
+    const tabBtn=document.querySelector('.tabs button[data-tab="mint_create"]');
+    if(tabBtn) tabBtn.addEventListener('click', ()=>{ syncBtn(); loadEstado().catch(()=>{}); });
+    syncBtn(); refreshCalc();
+  }
+  wire();
+})();
 </script>
 </body>
 </html>

@@ -8,3 +8,5 @@ test-ledger
 dist
 deploy-keys
 .keys
+scripts/devnet/.state.json
+.env

@@ -83,7 +83,7 @@
     'falhou': { es: 'falló', en: 'failed' },
 
     /* ---- Mesa OTC (formulário) ---- */
-    'Mesa OTC — compre ativo': { es: 'Mesa OTC — compra activo', en: 'OTC Desk — buy asset' },
+    'Comprar Crypto — Mesa OTC': { es: 'Comprar Crypto — Mesa OTC', en: 'Buy Crypto — OTC Desk' },
     'Receba direto na sua Verum Wallet': { es: 'Recibe directo en tu Verum Wallet', en: 'Receive directly in your Verum Wallet' },
     'Ativo': { es: 'Activo', en: 'Asset' },
     'Qual cripto você deseja?': { es: '¿Qué cripto deseas?', en: 'Which crypto do you want?' },

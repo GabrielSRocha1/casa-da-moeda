@@ -4,6 +4,11 @@
   "private": true,
   "description": "Casa da Moeda Master Digital — site, API e banco Supabase",
   "workspaces": ["frontend", "backend"],
+  "overrides": {
+    "rpc-websockets": {
+      "uuid": "^9.0.1"
+    }
+  },
   "scripts": {
     "vercel-build": "npm run build --workspace cmmd-backend && npm run build:css --workspace cmmd-frontend && node frontend/scripts/env.mjs && node scripts/vercel-static.mjs",
     "setup": "npm install --include=dev && npm --prefix supabase install",

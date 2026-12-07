@@ -2188,14 +2188,28 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     return null;
   }
   // Extrai os bytes prontos para enviar a partir do que a carteira devolveu.
-  // `tx` já traz a assinatura parcial dos signers extras (ex.: o mint).
-  function _rawFromSigned(signed, tx){
-    if(signed && typeof signed.serialize==='function'){ try{ return signed.serialize(); }catch(_){ } }
-    // tx completa serializada (vários nomes de campo usados por carteiras)
+  // IMPORTANTE: muitas carteiras (ex.: Verum) DESCARTAM a assinatura parcial dos
+  // signers extras (o mint). Como o mint é um keypair nosso, re-assinamos a mesma
+  // mensagem depois da carteira — assim a assinatura do mint volta sem invalidar a
+  // da carteira (partialSign mexe só no slot do mint).
+  function _rawFromSigned(signed, tx, extraSigners){
+    const reSign=(t)=>{ try{ if(extraSigners && extraSigners.length) t.partialSign(...extraSigners); }catch(_){ } return t; };
+    // serializa sem verificação local (deixa o RPC validar) p/ não lançar à toa
+    const ser=(t)=>{ try{ return t.serialize({ requireAllSignatures:false, verifySignatures:false }); }catch(_){ return null; } };
+
+    // 1) Objeto Transaction (ex.: Phantom): re-assina o mint e serializa.
+    if(signed && typeof signed.serialize==='function'){ const r=ser(reSign(signed)); if(r) return r; }
+
+    // 2) Transação inteira já serializada (ex.: Verum → Uint8Array): reconstrói,
+    //    re-aplica a assinatura do mint e serializa.
     const asBytes = _toU8(signed) || _toU8(signed&&signed.data) || _toU8(signed&&signed.signedTransaction)
       || _toU8(signed&&signed.transaction) || _toU8(signed&&signed.serializedTransaction) || _toU8(signed&&signed.signedTx);
-    if(asBytes){ try{ return w3.Transaction.from(asBytes).serialize(); }catch(_){ return asBytes; } }
-    // A carteira devolveu só a(s) assinatura(s): aplica na nossa tx (que já tem a do mint).
+    if(asBytes){
+      try{ const parsed=w3.Transaction.from(asBytes); const r=ser(reSign(parsed)); if(r) return r; }catch(_){ }
+      return asBytes; // último recurso: manda como veio
+    }
+
+    // 3) A carteira devolveu só a(s) assinatura(s): aplica na nossa tx (que já tem a do mint).
     let sigs=null;
     if(signed && Array.isArray(signed.signatures)) sigs=signed.signatures;
     else if(signed && signed.signature!=null) sigs=[{ publicKey: tx.feePayer, signature: signed.signature }];
@@ -2205,9 +2219,9 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
           const sg=_toU8(s.signature!=null?s.signature:s); if(!sg) return;
           let p=s.publicKey!=null?s.publicKey:tx.feePayer;
           if(p && !p.toBytes) { try{ p=pk(p.toString?p.toString():p); }catch(_){ p=tx.feePayer; } }
-          tx.addSignature(p, sg.length>64? sg.slice(0,64) : (sg.length===64? sg : null) || sg);
+          tx.addSignature(p, sg.length>=64? sg.slice(0,64) : sg);
         });
-        return tx.serialize();
+        return ser(tx);
       }catch(_){ }
     }
     return null;
@@ -2225,7 +2239,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
     // Caminho principal: a carteira ASSINA (não envia). Combinamos a assinatura dela
     // com a do mint (já aplicada acima) e NÓS enviamos — assim nunca se perde o co-signer.
-    const SENDTX_VER='v7-b58';
+    const SENDTX_VER='v8-resign';
     const signed=await provider.signTransaction(tx);
     let shape='?';
     try{
@@ -2238,7 +2252,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
            +(typeof signed.serialize==='function'?' hasSerialize':''))));
       console.log('[sendTx] retorno da carteira →', shape, signed);
     }catch(_){ }
-    const raw=_rawFromSigned(signed, tx);
+    const raw=_rawFromSigned(signed, tx, extraSigners);
     if(raw){
       try{
         const sig=await c.sendRawTransaction(raw, {skipPreflight:false});

@@ -53,6 +53,54 @@ pub enum PoolError {
     NotPendingFeeAuthority,
     #[msg("Contabilidade interna divergente do saldo do cofre.")]
     AccountingMismatch,
+
+    // ---- Lastro bancario off-chain (PROMPT_MESTRE v6, secao 10) ----
+    #[msg("Operacao pausada.")]
+    Paused,
+    #[msg("Limite diario de liberacao excedido.")]
+    DailyLimitExceeded,
+    #[msg("Limite por liberacao excedido.")]
+    PerReleaseLimitExceeded,
+    #[msg("Reserva bancaria reconhecida insuficiente.")]
+    InsufficientBankReserve,
+    #[msg("Tokens bloqueados no cofre insuficientes.")]
+    NotEnoughLockedTokens,
+    #[msg("Relatorio de reserva vencido (idade ou validade).")]
+    ReserveStale,
+    #[msg("Reserva/credencial revogada.")]
+    ReserveRevoked,
+    #[msg("Relatorio de reserva invalido.")]
+    ReserveInvalid,
+    #[msg("Contrato sub-lastreado: novas liberacoes bloqueadas.")]
+    SubCollateralized,
+    #[msg("Conjunto de assinaturas invalido.")]
+    InvalidSignatureSet,
+    #[msg("Numero de assinaturas abaixo do threshold M-de-N.")]
+    ThresholdNotMet,
+    #[msg("Replay detectado (sequence/timestamp nao crescente).")]
+    ReplayDetected,
+    #[msg("Timestamp do relatorio esta no futuro.")]
+    TimestampInFuture,
+    #[msg("Circuit breaker acionado: variacao acima do permitido.")]
+    CircuitBreakerTripped,
+    #[msg("Esta conta bancaria ja esta registrada em outro contrato.")]
+    AccountAlreadyRegistered,
+    #[msg("Este contrato ja possui uma conta bancaria.")]
+    ContractAlreadyHasAccount,
+    #[msg("Titular divergente do CNPJ fixado no contrato.")]
+    HolderMismatch,
+    #[msg("Credenciais revogadas.")]
+    CredentialsRevoked,
+    #[msg("Versao da credencial diverge da registrada on-chain.")]
+    CredentialsVersionMismatch,
+    #[msg("Carencia de credencial ativa: exige atestacao nova apos a troca.")]
+    CredentialCooldownActive,
+    #[msg("Troca de conta de contrato ja lastreado exige governanca.")]
+    AccountChangeRequiresGovernance,
+    #[msg("Configuracao de lastro bancario invalida.")]
+    InvalidBankConfig,
+    #[msg("Ainda nao ha atestacao valida para este contrato.")]
+    ReservePending,
 }
 
 impl From<MathError> for PoolError {

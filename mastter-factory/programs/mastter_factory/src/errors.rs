@@ -34,6 +34,10 @@ pub enum CasaError {
     NotPendingAuthority,
     #[msg("Endereço inválido")]
     InvalidAddress,
+    #[msg("Modo de taxa inválido")]
+    InvalidFeeMode,
+    #[msg("Carteira da Casa da Moeda obrigatória")]
+    CasaRecipientRequired,
 }
 
 impl From<MathError> for CasaError {

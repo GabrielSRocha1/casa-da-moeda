@@ -18,6 +18,14 @@ import { SimulatedTokenDispatcher, type TokenDispatcher } from './modules/p2p/cu
 import { SolanaTokenDispatcher } from './modules/p2p/custody/solana-dispatcher.js';
 import { FactoryClient } from './modules/factory/factory-client.js';
 import { factoryRoutes } from './modules/factory/factory.routes.js';
+import { BankReserveClient } from './modules/bank-reserve/bank-reserve-client.js';
+import { BankReserveService } from './modules/bank-reserve/bank-reserve.service.js';
+import { bankReserveRoutes } from './modules/bank-reserve/bank-reserve.routes.js';
+import { OracleSet } from './modules/bank-reserve/oracle.js';
+import { TokenConfigService } from './modules/token-config/token-config.service.js';
+import { tokenConfigRoutes } from './modules/token-config/token-config.routes.js';
+import { CofreFeesService } from './modules/cofre-fees/cofre-fees.service.js';
+import { cofreFeesRoutes } from './modules/cofre-fees/cofre-fees.routes.js';
 import { p2pRoutes } from './modules/p2p/p2p.routes.js';
 import { P2PService } from './modules/p2p/p2p.service.js';
 import { SimulatedPixProvider, type PaymentProvider } from './modules/p2p/payments/payment-provider.js';
@@ -84,6 +92,8 @@ export function createApp(deps: AppDeps): AppContainer {
       : new ConsolePhoneVerifier(logger, env.VERIFY_CODE_TTL_MINUTES));
   const verification = new VerificationService(db, env, emailSender, phoneVerifier, logger);
   const auth = new AuthService(db, wallet, logger);
+  const tokenConfig = new TokenConfigService(db);
+  const cofreFees = new CofreFeesService(db);
 
   // ---------------------------------------------------------------- Middlewares globais
   const app = express();
@@ -112,6 +122,11 @@ export function createApp(deps: AppDeps): AppContainer {
       name: 'Casa da Moeda Master Digital API',
       version: '1.0.0',
       endpoints: [
+        'POST   /api/token-configs',
+        'GET    /api/token-configs/:id',
+        'PATCH  /api/token-configs/:id',
+        'GET    /api/cofre-fees/:mint',
+        'POST   /api/cofre-fees                (x-webhook-secret)',
         'GET    /api/tokens',
         'GET    /api/tokens/:symbol',
         'GET    /api/tokens/:symbol/activity',
@@ -151,6 +166,14 @@ export function createApp(deps: AppDeps): AppContainer {
     logger.info({ programId: factory.programId.toBase58(), signer: factory.signerAddress }, 'mastter_factory: cliente on-chain ativo (/api/factory)');
   }
 
+  const bank = buildBankReserve(env, logger);
+  if (bank) {
+    app.use('/api/bank-reserve', bankReserveRoutes(bank.service, bank.tokenDecimals, { write: guards.write }));
+    logger.info({ programId: bank.programId, signer: bank.signer }, 'lastro bancário: ativo (/api/bank-reserve)');
+  }
+
+  app.use('/api/token-configs', tokenConfigRoutes(tokenConfig, { write: guards.write }));
+  app.use('/api/cofre-fees', cofreFeesRoutes(cofreFees, { webhook: guards.webhook, write: guards.write }));
   app.use('/api/tokens', tokensRoutes(tokens));
   app.use('/api/wallet', walletRoutes(wallet));
   app.use('/api/p2p', p2pRoutes(p2p, guards));
@@ -207,6 +230,64 @@ function buildDispatcher(env: Env, logger: Logger): TokenDispatcher {
 }
 
 /**
+ * Monta o módulo de lastro bancário se houver pool-alvo, admin e operadores do
+ * oráculo configurados. Retorna null caso contrário (rotas /api/bank-reserve não montadas).
+ */
+function buildBankReserve(
+  env: Env,
+  logger: Logger,
+): { service: BankReserveService; tokenDecimals: number; programId: string; signer: string } | null {
+  const tokenMint = env.BANK_DEMO_TOKEN_MINT;
+  const reserveMint = env.BANK_DEMO_RESERVE_MINT;
+  const adminKeypairPath = env.BANK_ADMIN_KEYPAIR_PATH ?? env.SOLANA_TREASURY_KEYPAIR_PATH;
+  const adminSecretKey = env.BANK_ADMIN_SECRET_KEY ?? env.SOLANA_TREASURY_SECRET_KEY;
+  const operators = env.BANK_ORACLE_KEYS;
+
+  if (!tokenMint || !reserveMint) {
+    logger.info('lastro bancário: pool-alvo não definido (BANK_DEMO_TOKEN_MINT/RESERVE_MINT) — rotas desativadas');
+    return null;
+  }
+  if ((!adminKeypairPath && !adminSecretKey) || operators.length === 0) {
+    logger.info('lastro bancário: admin ou operadores do oráculo ausentes — rotas desativadas');
+    return null;
+  }
+
+  try {
+    const oracle = new OracleSet({ operators, threshold: env.BANK_ORACLE_THRESHOLD || operators.length });
+    const client = new BankReserveClient({
+      rpcUrl: env.BANK_RESERVE_RPC_URL,
+      cluster: 'localnet',
+      clusterId: env.BANK_RESERVE_CLUSTER_ID,
+      adminKeypairPath,
+      adminSecretKey,
+      oracle,
+      logger,
+    });
+    const service = new BankReserveService(
+      client,
+      {
+        tokenMint,
+        reserveMint,
+        demoAccount: {
+          institution: 'ACME-INVEST',
+          agency: '0001',
+          account: '000123456',
+          currency: 'USD',
+          salt: env.BANK_FINGERPRINT_SALT,
+        },
+        credentialsVersion: env.BANK_CREDENTIALS_VERSION,
+        reserveDecimals: env.BANK_DEMO_RESERVE_DECIMALS,
+      },
+      logger,
+    );
+    return { service, tokenDecimals: env.BANK_DEMO_TOKEN_DECIMALS, programId: client.programId.toBase58(), signer: client.signerAddress };
+  } catch (err) {
+    logger.error({ err }, 'Falha ao montar o módulo de lastro bancário; rotas desativadas');
+    return null;
+  }
+}
+
+/**
  * Monta o cliente Anchor do mastter_factory se houver keypair de comprador (a tesouraria, por padrão).
  * Retorna null quando não configurado — nesse caso as rotas /api/factory não são montadas.
  */
@@ -222,6 +303,7 @@ function buildFactoryClient(env: Env, logger: Logger): FactoryClient | null {
       buyerKeypairPath,
       buyerSecretKey,
       quoteMint: env.FACTORY_QUOTE_MINT,
+      casaRecipient: env.FACTORY_CASA_RECIPIENT,
       logger,
     });
   } catch (err) {

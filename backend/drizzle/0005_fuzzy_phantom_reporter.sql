@@ -1,0 +1,1 @@
+ALTER TABLE "token_configs" ADD COLUMN "anti_whale_exempt" jsonb DEFAULT '[]'::jsonb NOT NULL;

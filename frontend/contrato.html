@@ -39,7 +39,8 @@ button,input,select{font:inherit;color:inherit}
 .modesw button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .iconbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:600 13px var(--display);cursor:pointer}
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
 .tabs button{border:0;background:transparent;padding:12px 14px;font:600 13.5px var(--display);color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
 
@@ -87,7 +88,8 @@ main{padding:18px 0 24px;display:flex;flex-direction:column;gap:16px}
 .log b{color:var(--text)} .log a{color:var(--accent-deep)}
 svg{max-width:100%;height:auto}
 
-.qbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px -18px rgba(32,40,32,.4);z-index:10}
+.qbar{display:none !important} /* rodapé fixo (barra de compra rápida) removido */
+.qbar-off{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 24px -18px rgba(32,40,32,.4);z-index:10}
 .qbar .wrap{display:flex;gap:8px;align-items:flex-end;padding:10px 16px;flex-wrap:wrap}
 .qbar .field{flex:1;min-width:120px}
 .qbar .acts{display:flex;gap:6px;align-items:flex-end}
@@ -264,6 +266,49 @@ svg{max-width:100%;height:auto}
 .quoteprev .r{display:flex;justify-content:space-between}
 .quoteprev b{color:var(--text);font-family:var(--mono)}
 .sellopen{align-self:flex-start;font:700 11px var(--display);background:var(--accent-wash);color:var(--accent-deep);border:1px solid var(--accent);border-radius:99px;padding:3px 10px}
+
+/* ===== Token customizavel (frontend+backend) — adicoes ===== */
+.std-dim{opacity:.45;transition:opacity .15s}
+.feestair{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;padding:6px 0 2px}
+.feestair .st{flex:1 0 46px;text-align:center}
+.feestair .st .top{font:700 11px var(--display);color:var(--muted);margin-bottom:3px;white-space:nowrap}
+.feestair .st .bar{background:var(--soft);border:1px solid var(--line);border-radius:6px 6px 0 0}
+.feestair .st .bot{font:600 9.5px var(--display);color:var(--faint);margin-top:4px;border-top:1px solid var(--line);padding-top:4px}
+.feestair .st.done .bar{background:var(--accent-wash);border-color:var(--accent)}
+.feestair .st.cur .bar{background:var(--accent);border-color:var(--accent-press)}
+.feestair .st.cur .top{color:var(--accent-deep)}
+.feestair .st.locked .bar{background:#C8382F;border-color:#9e2b24}
+.feestair .st.locked .top{color:#C8382F}
+.feebk{display:grid;gap:6px;margin-top:10px}
+.feebk .r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.feebk .r b{font-family:var(--mono)}
+.evoladder{display:flex;gap:4px;flex-wrap:wrap}
+.evoladder span{font:600 11px var(--display);padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+.evoladder span.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent-press)}
+.lockbadge{display:inline-flex;align-items:center;gap:5px;font:700 11px var(--display);background:var(--accent-wash);color:var(--accent-deep);border:1px solid var(--accent);border-radius:99px;padding:3px 10px}
+.imgwrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.imgprev{width:72px;height:72px;border-radius:12px;border:1px dashed var(--line);background:var(--soft);object-fit:cover;flex:0 0 auto}
+.imgprev.empty{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11px;text-align:center}
+.catrow{display:flex;gap:18px;flex-wrap:wrap}
+.need2022{display:inline-block;font:700 10.5px var(--display);background:#eef4ff;color:#2b4a86;border:1px solid #c7d6f2;border-radius:99px;padding:2px 8px;margin-left:6px}
+.feefield{display:flex;gap:8px;align-items:flex-end}
+.feefield .field{flex:1}
+.feerow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.feerow input.mono{flex:1}
+.feerow input.pct{max-width:92px}
+.feerow button{border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--bad);font-weight:700;padding:6px 10px}
+.feebar{display:flex;height:16px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin-top:4px}
+.feebar i{display:block;height:100%}
+.feebar .f-fee{background:var(--accent)}
+.feebar .f-burn{background:#C8382F}
+.feebar .f-refl{background:#2ebd85}
+.feebar .f-free{background:var(--soft)}
+.feelegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.feelegend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.feelegend .l-fee::before{background:var(--accent)}
+.feelegend .l-burn::before{background:#C8382F}
+.feelegend .l-refl::before{background:#2ebd85}
+.feelegend .l-free::before{background:var(--line)}
 </style>
 </head>
 <body>
@@ -352,6 +397,40 @@ svg{max-width:100%;height:auto}
       <div class="msg" id="tvMsg" role="status"></div>
       <p class="hint" id="tvInjectWarn" style="display:none;color:var(--bad)"><b>Injeção é irreversível.</b> O valor passa a lastrear todos os holders. Você não recebe tokens nem direito de resgate.</p>
       <p class="hint">No modo <b>Devnet</b>, cada ação monta a transação na API (<span class="num">/build-tx</span>), você <b>assina localmente</b> na sua carteira e envia. Nunca pedimos sua chave. A venda nunca é pausada.</p>
+    </div>
+
+    <!-- Detalhes e taxas da transação: modelo fixo 2% -->
+    <div class="card" id="feeStairCard">
+      <h2>Taxas da transação <span class="badge p1">2% fixo</span></h2>
+      <p class="hint">Taxa <b>fixa de 2%</b> na <b>compra e na venda</b>, imutável: <b>1%</b> para a Casa da Moeda + <b>1%</b> rateado entre até <b>2 carteiras</b> de taxa definidas na criação do pool. Não há escada nem variação por volume.</p>
+      <p class="hint" style="margin-top:4px"><b>Quem paga:</b> apenas o cliente (comprador/vendedor). O cofre nunca paga taxa. As taxas <b>saem do cofre</b> para as carteiras; a valorização dos tokens vem do <b>aporte de lastro</b> (injeção de USDC), não das taxas.</p>
+    </div>
+
+    <!-- Lastro Bancário: dólares em conta liberam tokens já bloqueados (off-chain) -->
+    <div class="card" id="bankCard">
+      <h2>Lastro Bancário <span class="badge p1" id="bk-status">—</span></h2>
+      <p class="hint">Uma conta de investimento em dólares (titular fixo <b id="bk-cnpj">—</b>) vira liquidez real do token: o saldo validado <b>libera tokens já cunhados e bloqueados</b>, somado ao pool USDT/USDC. O saldo é atestado por um oráculo <b id="bk-oracle">—</b> (Ed25519) e o titular é conferido on-chain contra uma constante imutável do contrato.</p>
+      <div class="grid">
+        <div><b id="bk-saldo">—</b><span>Saldo na conta (US$)</span></div>
+        <div><b id="bk-reserva">—</b><span>Reserva reconhecida (US$)</span></div>
+        <div><b id="bk-liberado">—</b><span>Liberado pelo banco (tokens)</span></div>
+        <div><b id="bk-total">—</b><span>Liquidez total (pool + banco)</span></div>
+      </div>
+      <div class="row"><span>Credenciais Pluggy</span><span id="bk-cred">—</span></div>
+
+      <div class="inrow" style="margin-top:12px">
+        <div class="field" style="max-width:200px"><label for="bk-deposit">Depositar na conta (US$) — simulado</label><input id="bk-deposit" inputmode="decimal" value="1000"></div>
+        <div class="acts"><button class="btn sec" id="bk-setbal">Atualizar saldo</button></div>
+        <div class="acts"><button class="btn sec" id="bk-withdraw">Sacar tudo</button></div>
+      </div>
+      <div class="inrow">
+        <div class="acts"><button class="btn" id="bk-attest">1) Puxar saldo e atestar (oráculo M-de-N)</button></div>
+        <div class="field" style="max-width:160px"><label for="bk-amount">Liberar (tokens)</label><input id="bk-amount" inputmode="decimal" value="100"></div>
+        <div class="acts"><button class="btn" id="bk-release">2) Liberar tokens</button></div>
+        <div class="acts"><button class="btn sec" id="bk-refresh">Reavaliar status</button></div>
+      </div>
+      <div class="msg" id="bk-msg" role="status"></div>
+      <p class="hint">Fluxo: <b>depositar</b> → <b>atestar</b> (os operadores assinam o relatório de saldo; o contrato confere titular, versão de credencial, prazo e o conjunto de assinaturas) → <b>liberar</b> (move tokens do cofre, contabilizado separadamente do pool, sem drenar o lastro USDT/USDC). No modo de demonstração o saldo vem de um provedor simulado; em produção vem do Pluggy/Open Finance.</p>
     </div>
   </section>
 
@@ -538,11 +617,15 @@ svg{max-width:100%;height:auto}
       <h2>Criar pool (<span class="num">initialize_pool</span>)</h2>
       <div class="grid">
         <div class="field"><label for="c-dec">Decimais</label><input id="c-dec" inputmode="numeric" value="9"></div>
-        <div class="field"><label for="c-max">Supply total (tokens)</label><select id="c-max"><option value="25000000">25.000.000</option><option value="50000000">50.000.000</option><option value="100000000">100.000.000</option></select></div>
+        <div class="field"><label for="c-max">Supply total (tokens)</label><input id="c-max" inputmode="numeric" value="25.000.000" placeholder="ex.: 25.000.000"></div>
         <div class="field"><label for="c-price">Preço inicial (US$)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
-        <div class="field"><label for="c-buyfee">Taxa compra (%)</label><input id="c-buyfee" inputmode="decimal" value="1"></div>
-        <div class="field"><label for="c-sellfee">Taxa venda (%)</label><input id="c-sellfee" inputmode="decimal" value="1"></div>
+        <div class="field"><label>Carteira da Casa (recebe 1%)</label><input class="mono" value="definida automaticamente pelo backend" disabled></div>
+        <div class="field"><label for="c-fee1">Carteira de taxa 1 (base58)</label><input id="c-fee1" class="mono" placeholder="vazio = carteira da Casa"></div>
+        <div class="field"><label for="c-fee1pct">% da carteira 1</label><input id="c-fee1pct" inputmode="decimal" value="1"></div>
+        <div class="field"><label for="c-fee2">Carteira de taxa 2 (opcional)</label><input id="c-fee2" class="mono" placeholder="base58 · vazio = nenhuma"></div>
+        <div class="field"><label for="c-fee2pct">% da carteira 2</label><input id="c-fee2pct" inputmode="decimal" value="0"></div>
       </div>
+      <small class="hint">A taxa total é <b>fixa em 2%</b> (compra e venda), <b>imutável</b> on-chain: <b>1% da Casa</b> + <b>1%</b> rateado entre as carteiras de taxa (os % das carteiras 1 e 2 devem somar <b>1%</b>). Deixe a carteira da Casa vazia para usar o signer do backend (devnet).</small>
       <button class="btn" id="createBtn">Criar pool</button>
       <pre class="num" id="createOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
     </div>
@@ -560,21 +643,8 @@ svg{max-width:100%;height:auto}
   <!-- TAB: Cunhagem (create_backed_token) -->
   <section class="panel" data-panel="mint_create">
     <div class="card">
-      <h2>Cunhagem de token lastreado</h2>
-      <div class="inrow">
-        <div class="field" style="max-width:220px">
-          <label for="mkCluster">Rede (cluster)</label>
-          <select id="mkCluster"><option value="devnet">Devnet</option><option value="mainnet">Mainnet-beta</option></select>
-        </div>
-        <div class="field"><label for="mkProgram">Programa (fábrica)</label><input id="mkProgram" class="mono" readonly></div>
-      </div>
-      <div class="grid">
-        <div><b id="mk-st-prog">—</b><span>Programa implantado</span></div>
-        <div><b id="mk-st-cluster">—</b><span>Cluster</span></div>
-        <div><b id="mk-st-quote">—</b><span>Lastro aceito</span></div>
-        <div><b id="mk-st-created">0</b><span>Tokens criados (sessão)</span></div>
-      </div>
-      <p class="hint">Oferta fixa: 100% do supply é cunhado na criação e travado no cofre do Pool. Sem vesting. Mint Authority e Freeze Authority são queimadas; nome, símbolo e imagem ficam imutáveis.</p>
+      <h2>Criar token Solana</h2>
+      <p class="hint">Crie um token <b>SPL</b> ou <b>Token-2022</b> com identidade imutável, categoria, revogação opcional de autoridades, taxa de transação, deflação, reflexão e limites de negociação (anti-baleia com isentos, anti-bot e lista negra). Preencha abaixo e use <b>Criar token</b> no final.</p>
     </div>
 
     <div class="card">
@@ -599,82 +669,159 @@ svg{max-width:100%;height:auto}
         <button class="btn sec" id="mkUpload" type="button">Enviar p/ armazenamento</button>
       </div>
       <p class="hint">Padrão Metaplex (name, symbol, description, image, external_url, extensions). Só a <b>URI</b> vai on-chain. A imagem e o JSON vão para armazenamento permanente; sem serviço configurado, hospede o JSON e cole a URI acima.</p>
-    </div>
 
-    <div class="card">
-      <h3>Dados da entidade <span class="badge p1">off-chain · LGPD</span></h3>
-      <div class="grid">
-        <div class="field"><label for="enId">ID da entidade</label><input id="enId"></div>
-        <div class="field"><label for="enContrato">Nº do contrato</label><input id="enContrato"></div>
-        <div class="field"><label for="enRazao">Razão social</label><input id="enRazao"></div>
-        <div class="field"><label for="enEndereco">Endereço</label><input id="enEndereco"></div>
-        <div class="field"><label for="enTel">Telefone</label><input id="enTel"></div>
-        <div class="field"><label for="enPais">País</label><input id="enPais"></div>
-        <div class="field"><label for="enDiretores">Diretores</label><input id="enDiretores"></div>
-        <div class="field"><label for="enPagador">Pagador</label><input id="enPagador"></div>
+      <!-- Imagem imutável do token (reaproveita #mkImage como URL canônica) -->
+      <div class="field" style="margin-top:4px">
+        <label>Imagem do token <span class="lockbadge" title="A imagem não pode ser alterada após a criação">🔒 Imutável</span></label>
+        <div class="imgwrap">
+          <img id="mkImagePrev" class="imgprev empty" alt="pré-visualização da imagem do token" />
+          <div class="field" style="flex:1;min-width:220px">
+            <input type="file" id="mkImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+            <small class="hint" style="margin-top:6px">Pré-visualiza localmente e preenche a <b>Imagem (URL)</b> acima quando houver serviço de armazenamento. <b>Após criar/fixar o token, esta imagem não muda mais.</b></small>
+          </div>
+        </div>
+        <div class="ferr" id="mkImageErr"></div>
       </div>
-      <p class="hint">Salvos no Supabase (tabela <span class="num">entidades</span>) e <b>nunca</b> on-chain (LGPD). Não entram em <span class="num">create_backed_token</span>.</p>
+
+      <!-- Categoria do token (checkboxes, seleção exclusiva) -->
+      <div class="field">
+        <label>Categoria do token</label>
+        <div class="catrow">
+          <label class="chk"><input type="checkbox" id="catCrypto"> Cripto moeda</label>
+          <label class="chk"><input type="checkbox" id="catUtility" checked> Utility token</label>
+        </div>
+        <small class="hint">Selecione uma categoria. O padrão é <b>Utility token</b>, alinhado ao caráter de utilidade dos tokens da plataforma.</small>
+        <div class="ferr" id="catErr"></div>
+      </div>
     </div>
 
+    <!-- =============================================================
+         LOGO ABAIXO de "Identidade do token" — modo customizável
+         (o token lastreado atual permanece 100% intacto).
+    ============================================================= -->
     <div class="card">
-      <h3>Parâmetros on-chain</h3>
-      <div class="field"><label>Supply total (Hard Cap)</label>
-        <div class="seg" id="mkSupplySeg">
-          <button type="button" data-supply="25000000" aria-pressed="true">25.000.000</button>
-          <button type="button" data-supply="50000000" aria-pressed="false">50.000.000</button>
-          <button type="button" data-supply="100000000" aria-pressed="false">100.000.000</button>
+      <h3>Padrão de emissão (Solana)</h3>
+      <div class="field">
+        <label>Tipo de token</label>
+        <div class="seg" id="tokStdSeg">
+          <button type="button" data-std="spl" aria-pressed="false">SPL Token</button>
+          <button type="button" data-std="token-2022" aria-pressed="true">Token-2022</button>
+        </div>
+        <small class="hint" id="tokStdHint">Padrão clássico. Recursos como <b>Taxa de transação</b>, <b>Deflação</b> e <b>Reflexão</b> exigem <b>Token-2022</b>.</small>
+      </div>
+    </div>
+
+    <div class="card mode-custom">
+      <h3>Revogar autoridades (Solana) <span class="badge p1">opcional</span></h3>
+      <div class="advbody" style="padding:0;gap:12px">
+        <label class="chk"><input type="checkbox" id="revFreeze"> <span><b>Revoke Freeze</b> — impede congelar contas de holders. <span class="num" id="revFreezeFee">+0,1 SOL</span></span></label>
+        <label class="chk"><input type="checkbox" id="revMint"> <span><b>Revoke Mint</b> — impede cunhar/criar novos tokens (supply fixo).</span></label>
+        <label class="chk"><input type="checkbox" id="revUpdate"> <span><b>Revoke Update</b> — impede alterar os metadados do token.</span></label>
+      </div>
+      <div class="livecalc" style="margin-top:12px">
+        <b id="revFeeTotal">0,0 SOL</b>
+        <span>Taxa adicional estimada das revogações selecionadas.</span>
+      </div>
+    </div>
+
+    <div class="card mode-custom" id="cardLimites">
+      <h3>Limites de negociação <span class="need2022">aplicado on-chain via Transfer Hook (Token-2022)</span></h3>
+      <label class="chk"><input type="checkbox" id="awEnable"> <span><b>Anti-baleia</b> — limita concentração/movimentação por carteira.</span></label>
+      <div id="awFields" style="display:none">
+        <div class="inrow">
+          <div class="field"><label for="awMaxWallet">Máx. por carteira (% do supply)</label><input id="awMaxWallet" inputmode="decimal" value="2"></div>
+          <div class="field"><label for="awMaxTx">Máx. por transação (% do supply)</label><input id="awMaxTx" inputmode="decimal" value="1"></div>
+        </div>
+        <div class="field" style="margin-top:8px">
+          <label for="awExempt">Carteiras isentas do anti-baleia (um por linha, base58)</label>
+          <textarea id="awExempt" class="mono" rows="3" placeholder="endereço base58 por linha (máx. 3)"></textarea>
+          <small class="hint" id="awExemptCount">0/3 — <b>só estas carteiras</b> podem ultrapassar os limites (o criador já é isento).</small>
         </div>
       </div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="abEnable"> <span><b>Anti-bot</b> — limita operações por janela/bloco após o lançamento.</span></label>
+      <div class="inrow" id="abFields" style="display:none">
+        <div class="field" style="max-width:220px"><label for="abWindow">Janela anti-bot (blocos)</label><input id="abWindow" inputmode="numeric" value="3"></div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>Lista negra</label>
+        <div><span class="lockbadge">🛡️ Anti lista negra — este token NÃO bloqueia carteiras</span></div>
+        <small class="hint">Por design, este token <b>não possui lista negra nem allowlist</b>: nenhuma carteira pode ser bloqueada, impedida de comprar ou ter compras canceladas. O programa de hook não tem esse mecanismo. (Anti-baleia e anti-bot são limites de <b>quantidade/tempo</b>, iguais para todos — não bloqueiam carteiras específicas.)</small>
+      </div>
+      <div class="ferr" id="limErr"></div>
+    </div>
+
+    <div class="card mode-custom" id="cardTaxa">
+      <h3>Taxas de Transação</h3>
+      <small class="hint">A taxa depende do <b>tipo do token</b> (acima): <b>Token-2022</b> tem taxa de transferência (1% Casa + a sua); <b>SPL clássico</b> usa a taxa do cofre no pool.</small>
+
+      <!-- Token-2022: taxa de transferência (Casa 1% automático + sua taxa 0–9%) -->
+      <div class="feegrp" data-grp="manual" style="display:none">
+        <p class="hint">🔒 <b>1%</b> vai sempre para a <b>Casa da Moeda</b> (automático, on-chain). Abaixo você define a <b>sua taxa</b> (0–9%) e como dividi-la entre até 4 carteiras. <b>Taxa total = 1% + a sua.</b></p>
+        <div class="field" style="max-width:260px"><label for="feePct">Sua taxa de transação (%) <span class="need2022">Token-2022</span></label><input id="feePct" inputmode="decimal" value="0"><small class="hint">Máx. 9%. 0 = só o 1% da Casa.</small></div>
+        <div class="field">
+          <label>Suas carteiras recebedoras (até 4)</label>
+          <div id="feeWallets"></div>
+          <button class="btn sec" id="feeAddWallet" type="button" style="margin-top:8px">+ Adicionar carteira</button>
+          <small class="hint">A soma dos percentuais deve fechar <b>100% da SUA taxa</b>. Até 4 carteiras.</small>
+          <div class="ferr" id="feeWalletErr"></div>
+        </div>
+        <div class="ferr" id="feeErr"></div>
+      </div>
+
+      <!-- SPL clássico: taxa do cofre (definida ao criar o pool) -->
+      <div class="feegrp" data-grp="cofre" style="display:none">
+        <div class="livecalc">
+          <b>Taxa do cofre — 2%</b>
+          <span>Tokens <b>SPL clássicos</b> não têm taxa no próprio token. A taxa (1% Casa + 1% carteiras) é a do <b>cofre/pool</b>, definida ao criar o pool.</span>
+        </div>
+        <p class="hint">Configure as carteiras do cofre na aba <b>Criar pool</b>. Para ter taxa no próprio token, escolha o tipo <b>Token-2022</b> acima.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Parâmetros do token</h3>
       <div class="inrow">
-        <div class="field" style="max-width:150px"><label for="mkDecimals">Decimais (≤ 9)</label><input id="mkDecimals" inputmode="numeric" value="6"></div>
-        <div class="field"><label for="mkPrice">Preço inicial (USDC)</label><input id="mkPrice" inputmode="decimal" value="1.00"><small class="lots">6 casas. Ex.: 1,00 USDC por token.</small></div>
-        <div class="field"><label for="mkDeposit">Aporte inicial (USDC)</label><input id="mkDeposit" inputmode="decimal" value="100"></div>
-        <div class="field" style="max-width:160px"><label for="mkQuote">Lastro</label><select id="mkQuote"><option value="0">USDC</option><option value="1">USDT</option></select></div>
+        <div class="field" style="max-width:150px"><label for="cfgDecimals">Decimais (≤ 9)</label><input id="cfgDecimals" inputmode="numeric" value="9"></div>
+        <div class="field"><label for="cfgSupply">Supply inicial (tokens inteiros)</label><input id="cfgSupply" inputmode="numeric" value="1.000.000"></div>
       </div>
-      <div class="livecalc">
-        <b id="mkTokensOut">—</b>
-        <span>Tokens liberados = aporte ÷ preço (100 USDC a 1,00 = 100 tokens). Disponíveis para compra = 100% do Hard Cap.</span>
+      <small class="hint">100% do supply é cunhado para a sua carteira na criação. Mantenha a Mint Authority (cunhar depois) ou marque <b>Revoke Mint</b> acima para supply fixo.</small>
+      <div class="ferr" id="cfgParamErr"></div>
+    </div>
+
+    <!-- Liquidez inicial (lastro) da moeda -->
+    <div class="card" id="liqCard">
+      <h3>Liquidez inicial (lastro) <span class="badge p1">cofre</span></h3>
+      <p class="hint">Preço inicial e <b>aporte em stablecoin</b> que lastreia o pool da moeda. O <b>aporte</b> entra na reserva e <b>valoriza a moeda para todos</b> (Fase 2). A taxa de 2% (1% Casa + 1% carteiras) sai do cofre para as carteiras.</p>
+      <div class="inrow">
+        <div class="field" style="max-width:220px"><label for="liqPrice">Preço inicial (US$/token)</label><input id="liqPrice" inputmode="decimal" value="0.001"></div>
+        <div class="field"><label for="liqDeposit">Aporte inicial (USDC)</label><input id="liqDeposit" inputmode="decimal" value="1000"></div>
+        <div class="field" style="max-width:170px"><label for="liqQuote">Moeda de lastro</label>
+          <select id="liqQuote"><option value="USDC">USDC</option><option value="USDT">USDT</option></select>
+        </div>
       </div>
-      <div class="ferr" id="mkErr"></div>
+      <div style="margin-top:10px">
+        <div class="row"><span>Supply</span><b id="liqSupply">—</b></div>
+        <div class="row"><span>Aporte</span><b id="liqAporte">—</b></div>
+        <div class="row"><span>Tokens liberados pelo aporte</span><b id="liqReleased">—</b></div>
+      </div>
+      <div class="ferr" id="liqErr"></div>
+      <p class="hint">O aporte lastreia a moeda e é <b>irreversível</b>: passa a lastrear todos os holders, sem direito de resgate. Aportes adicionais depois: use <b>Injetar lastro</b> no Pool de Liquidez.</p>
     </div>
 
     <div class="card">
-      <h3>Garantias do modelo</h3>
-      <div class="mintcards">
-        <div class="mintcard"><b>Supply fixo</b><span>100% cunhado na criação, Mint Authority queimada.</span></div>
-        <div class="mintcard"><b>Identidade imutável</b><span>Nome, símbolo e imagem não mudam após a criação.</span></div>
-        <div class="mintcard"><b>Sem congelamento</b><span>Freeze Authority nunca existe (nasce None).</span></div>
-      </div>
-    </div>
-
-    <details class="adv">
-      <summary>Opções avançadas — configuração do Pool (não entram em create_backed_token)</summary>
-      <div class="advbody">
-        <div class="inrow">
-          <div class="field" style="max-width:170px"><label for="advFee">Taxa Masster (%)</label><input id="advFee" inputmode="decimal" value="1.19"></div>
-          <div class="field"><label for="advWallet">Carteira de lucros</label><input id="advWallet" class="mono" placeholder="endereço base58"></div>
+      <h3>Criar token</h3>
+      <div class="inrow" style="align-items:flex-end">
+        <div class="field" style="max-width:220px">
+          <label for="cfgCluster">Rede (cluster)</label>
+          <select id="cfgCluster"><option value="devnet">Devnet</option><option value="mainnet">Mainnet-beta</option></select>
         </div>
-        <label class="chk"><input type="checkbox" id="advFeeInject" checked> Cobrar taxa nas injeções de lucro</label>
-        <div class="inrow">
-          <div class="field"><label for="advWhaleWallet">Limite por carteira (% do supply)</label><input id="advWhaleWallet" inputmode="decimal" value="5"></div>
-          <div class="field"><label for="advWhaleBuy">Compra máx. por tx (USDC, 0 = sem limite)</label><input id="advWhaleBuy" inputmode="decimal" value="0"></div>
-        </div>
-        <label class="chk"><input type="checkbox" id="advPause"> Habilitar pausa de emergência</label>
-        <p class="hint">Padrões aplicados. Estas opções configuram o Pool depois — não a criação do token.</p>
+        <div class="field"><label for="cfgProgram">Programa (fábrica)</label><input id="cfgProgram" class="mono" readonly></div>
       </div>
-    </details>
-
-    <div class="card">
-      <h3>Resumo</h3>
-      <div class="row"><span>Supply (Hard Cap)</span><span id="sumSupply">—</span></div>
-      <div class="row"><span>Disponíveis para compra</span><span id="sumAvail">100% do Hard Cap</span></div>
-      <div class="row"><span>Tokens liberados agora</span><span id="sumReleased">—</span></div>
-      <div class="row"><span>Trava</span><span>100% do supply travado no cofre do Pool</span></div>
-      <div class="row"><span>Você aporta</span><span id="sumDeposit">—</span></div>
-      <label class="chk" style="margin-top:6px"><input type="checkbox" id="mkPermanent"> Entendo que a operação é <b>permanente e irreversível</b>: supply fixo, autoridades queimadas, identidade imutável.</label>
-      <button class="btn" id="mkCreateBtn" style="margin-top:4px">🔗 Conectar carteira</button>
-      <div class="msg" id="mkMsg" role="status"></div>
-      <pre class="num" id="mkOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
+      <p class="hint">Cria o token on-chain via <b>custom_token_factory</b> (SPL ou Token-2022), aplica as revogações e a taxa, e — havendo limites/blacklist — anexa o <b>Transfer Hook</b> e inicializa a política. A configuração também é salva no backend.</p>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="cfgConfirm"> Entendo que <b>imagem, categoria e tipo são imutáveis</b> e que as revogações marcadas são <b>permanentes</b>.</label>
+      <button class="btn" id="cfgCreateBtn" type="button" style="margin-top:4px">🔗 Conectar carteira</button>
+      <div class="msg" id="cfgMsg" role="status"></div>
+      <pre class="num" id="cfgOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
       <p class="legal">Aviso legal: os tokens emitidos são <b>utility tokens</b> de uso dentro do ecossistema, sem garantia de lucro e sem caráter de valor mobiliário. Esta ferramenta não constitui oferta pública nem recomendação de investimento.</p>
     </div>
   </section>
@@ -747,7 +894,7 @@ const $ = (id)=>document.getElementById(id);
 const txs = [];
 
 // view unificada do pool (BigInt)
-function emptyView(){ return { td:9, qd:QD, initialPrice:1000n*PRICE_SCALE, maxSupply:1_000_000n*pow10(9), mintedTotal:0n, reserve:0n, inventory:0n, supply:0n, circulating:0n, buyBps:100, sellBps:100, completed:false, paused:false, tokenMint:'(simulação)', pool:'—' }; }
+function emptyView(){ return { td:9, qd:QD, initialPrice:1000n*PRICE_SCALE, maxSupply:1_000_000n*pow10(9), mintedTotal:0n, reserve:0n, inventory:0n, supply:0n, circulating:0n, buyBps:200, sellBps:200, completed:false, paused:false, tokenMint:'(simulação)', pool:'—' }; }
 let SIM = emptyView();       // estado do modo simulação (evolui)
 let VIEW = emptyView();      // view atual exibida
 
@@ -755,6 +902,26 @@ const fmt=(v,dec,frac=2)=>{ let n=v<0n; if(n)v=-v; const b=pow10(dec); const i=v
 const short=(s)=> s && s.length>12 ? s.slice(0,4)+'…'+s.slice(-4) : s;
 function gmsg(text, ok){ const m=$('globalMsg'); m.textContent=text; m.className='msg on '+(ok?'ok':'bad'); setTimeout(()=>{ if(m.textContent===text) m.className='msg'; }, 6000); }
 function pushTx(html){ txs.unshift(html); const box=$('txlog'); box.innerHTML = txs.length? txs.map(t=>`<div>${t}</div>`).join('') : '<div>Nenhuma operação ainda nesta sessão.</div>'; }
+
+// ===== Formatação de milhar (pt-BR) para campos de supply (inteiros) =====
+// 1000000 -> "1.000.000". onlyDigits() é o parser canônico (ignora a pontuação).
+function onlyDigits(s){ return (String(s==null?'':s).match(/\d/g)||[]).join(''); }
+function fmtThousands(s){ const d=onlyDigits(s).replace(/^0+(?=\d)/,''); return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g,'.') : d; }
+// Reformata o input a cada digitação preservando a posição do cursor.
+function attachThousands(el){
+  if(!el || el.dataset.thousands) return; el.dataset.thousands='1';
+  const run=()=>{
+    const start=(el.selectionStart==null)?el.value.length:el.selectionStart;
+    const digitsBefore=onlyDigits(el.value.slice(0,start)).length;
+    el.value=fmtThousands(el.value);
+    let seen=0,pos=(digitsBefore===0?0:el.value.length);
+    if(digitsBefore>0){ for(let i=0;i<el.value.length;i++){ if(el.value[i]>='0'&&el.value[i]<='9'){ seen++; if(seen>=digitsBefore){ pos=i+1; break; } } } }
+    try{ el.setSelectionRange(pos,pos); }catch(_){ }
+  };
+  el.addEventListener('input', run);
+  run(); // formata o valor inicial do HTML
+}
+document.addEventListener('DOMContentLoaded', ()=>{ attachThousands($('c-max')); attachThousands($('cfgSupply')); });
 
 // ===================== API =====================
 async function apiGet(path){ const r=await fetch(API.base+path); if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200)); return r.json(); }
@@ -777,9 +944,10 @@ function render(){
   $('s-reserve').textContent = fmt(v.reserve, v.qd, 2);
   $('s-inventory').textContent = fmt(v.inventory, v.td, 0);
   $('s-circ').textContent = fmt(v.circulating, v.td, 0);
-  const pct = v.maxSupply===0n?0:Number(v.mintedTotal*10000n/v.maxSupply)/100;
+  // Supply é 100% pré-cunhado; o progresso mostra quanto já foi VENDIDO (em circulação).
+  const pct = v.maxSupply===0n?0:Number(v.circulating*10000n/v.maxSupply)/100;
   $('s-progress').style.width = pct+'%';
-  $('s-minted').textContent = fmt(v.mintedTotal,v.td,0)+' / '+fmt(v.maxSupply,v.td,0)+'  ('+pct.toFixed(2)+'%)';
+  $('s-minted').textContent = fmt(v.circulating,v.td,0)+' / '+fmt(v.maxSupply,v.td,0)+'  ('+pct.toFixed(2)+'%)';
   $('s-fees').textContent = (v.buyBps/100)+'% / '+(v.sellBps/100)+'%';
   $('s-ids').textContent = short(v.tokenMint)+'  ·  '+short(v.pool);
   $('s-status').textContent = v.paused?'PAUSADO (compras/injeções)':(v.completed?'Fase 2 · cunhagem concluída':'Fase 1 · cunhando');
@@ -1110,18 +1278,32 @@ async function reload(){
 // Criar pool
 async function doCreate(){
   const dec=Math.max(0,Math.min(9,parseInt($('c-dec').value||'9',10)));
-  const maxWhole=BigInt(Math.max(1,Math.floor(Number($('c-max').value||'0'))));
+  const maxDigits=onlyDigits($('c-max').value); const maxWhole=maxDigits?BigInt(maxDigits):0n;
+  if(maxWhole<=0n){ gmsg('Supply total deve ser maior que zero.',false); return; }
   const priceUsdIn=Number($('c-price').value||'0');
-  const buyBps=Math.round(Number($('c-buyfee').value||'0')*100), sellBps=Math.round(Number($('c-sellfee').value||'0')*100);
+  const b58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  // A carteira da Casa (1%) é tratada pelo backend — não vem do frontend.
+  const fee1Wallet=(($('c-fee1')&&$('c-fee1').value)||'').trim();
+  const fee2Wallet=(($('c-fee2')&&$('c-fee2').value)||'').trim();
+  // % das carteiras → bps (1% = 100 bps). A soma tem de fechar 1% (100 bps).
+  const feeBps1=Math.round(Number($('c-fee1pct').value||'0')*100);
+  const feeBps2=Math.round(Number($('c-fee2pct').value||'0')*100);
   const maxSupply=maxWhole*pow10(dec); const initialPrice=BigInt(Math.round(priceUsdIn*10**QD*1e9));
+  if(fee1Wallet && !b58.test(fee1Wallet)){ gmsg('Carteira de taxa 1 inválida (base58).',false); return; }
+  if(fee2Wallet && !b58.test(fee2Wallet)){ gmsg('Carteira de taxa 2 inválida (base58).',false); return; }
+  if(feeBps1+feeBps2!==100){ gmsg('As % das carteiras de taxa devem somar 1%.',false); return; }
+  if(feeBps2>0 && !fee2Wallet){ gmsg('Informe a carteira de taxa 2 (ou zere o % dela).',false); return; }
   if(MODE==='sim'){
-    SIM=emptyView(); SIM.td=dec; SIM.maxSupply=maxSupply; SIM.initialPrice=initialPrice; SIM.buyBps=buyBps; SIM.sellBps=sellBps; SIM.tokenMint='(simulação)';
+    SIM=emptyView(); SIM.td=dec; SIM.maxSupply=maxSupply; SIM.initialPrice=initialPrice; SIM.buyBps=200; SIM.sellBps=200; SIM.tokenMint='(simulação)';
     VIEW=SIM; render();
-    $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify({tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),buyFeeBps:buyBps,sellFeeBps:sellBps},null,2);
+    $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify({tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),casaRecipient:'(backend · 1% automático)',feeRecipient1:fee1Wallet||'(carteira da Casa)',feeBps1,feeRecipient2:fee2Wallet||'(nenhuma)',feeBps2},null,2);
     gmsg('Pool simulado criado (parâmetros aplicados).',true); return;
   }
   try{
-    const r=await apiPost('/api/factory/pool',{tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),buyFeeBps:buyBps,sellFeeBps:sellBps});
+    const body={tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),feeBps1,feeBps2};
+    if(fee1Wallet) body.feeRecipient1=fee1Wallet;
+    if(fee2Wallet) body.feeRecipient2=fee2Wallet;
+    const r=await apiPost('/api/factory/pool',body);
     $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(r,null,2);
     $('mint').value=r.tokenMint; $('q-mint').value=r.tokenMint; $('a-mint').value=r.tokenMint;
     pushTx(`<b>Pool criado</b> ${short(r.tokenMint)} · <a href="${r.explorer}" target="_blank">tx</a>`);
@@ -1378,12 +1560,19 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
   const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
   const SYS = '11111111111111111111111111111111';
+  // MERGE verum_protocol: emissor (ex-backed_token_factory) e pool são o MESMO
+  // programa unificado. `poolProgram` aqui = o próprio programa (alvo da self-CPI
+  // interna `pool_initialize`). ATENÇÃO: ver o bloco TODO(FASE6) em doCreateToken —
+  // a lista de contas/args desta instrução FOI REDESENHADA no merge e ainda precisa
+  // ser reescrita+validada em devnet antes deste fluxo funcionar.
+  const VERUM_DEVNET = E.VERUM_PROGRAM_ID || '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG';
+  const VERUM_MAINNET = E.VERUM_PROGRAM_ID_MAINNET || '';
   const NET = {
     devnet:{ rpc: E.RPC_DEVNET || 'https://api.devnet.solana.com',
-      factory: E.FACTORY_DEVNET || '2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz',
-      poolProgram: E.POOL_DEVNET || '4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2', suffix:'?cluster=devnet' },
+      factory: VERUM_DEVNET,
+      poolProgram: VERUM_DEVNET, suffix:'?cluster=devnet' },
     mainnet:{ rpc: E.RPC_MAINNET || 'https://api.mainnet-beta.solana.com',
-      factory: E.FACTORY_MAINNET || '', poolProgram: E.POOL_MAINNET || '', suffix:'' },
+      factory: VERUM_MAINNET, poolProgram: VERUM_MAINNET, suffix:'' },
   };
   // ErrorCode (ordem do errors.rs) — para traduzir falhas de simulação/envio.
   const ERR_ORDER = ['ZeroTotalSupply','UnsupportedTotalSupply','ZeroInitialPrice','ZeroInitialDeposit','InvalidDecimals','InvalidName','InvalidSymbol','InvalidUri','MathOverflow','ZeroTokensReleased','ReleasedExceedsSupply','QuoteMintNotAllowed','InvalidPoolProgram','InvalidPoolQuoteVault','Unauthorized','MintAuthorityNotBurned','FreezeAuthorityPresent','SupplyMismatch','VaultNotFullyFunded'];
@@ -1503,7 +1692,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       const info=await c.getAccountInfo(pk(n.factory));
       $('mk-st-prog').textContent = info? 'sim' : 'não';
       // config
-      const cfgPda=seedsPda([strSeed('config')], pk(n.factory));
+      const cfgPda=seedsPda([strSeed('btf_config')], pk(n.factory));
       const ci=await c.getAccountInfo(cfgPda);
       if(ci && ci.data && ci.data.length>=137){
         const d=ci.data; const rd=(o)=> new w3.PublicKey(d.slice(o,o+32));
@@ -1558,16 +1747,30 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       // novo mint (Keypair) que co-assina
       const mintKp=w3.Keypair.generate(); const mint=mintKp.publicKey;
       // PDAs
-      const config=seedsPda([strSeed('config')], factory);
+      const config=seedsPda([strSeed('btf_config')], factory);
       const factoryAuthority=seedsPda([strSeed('factory')], factory);
       const mintAuthority=seedsPda([strSeed('mint_authority'), mint.toBytes()], factory);
-      const pool=seedsPda([strSeed('pool'), mint.toBytes()], poolProgram);
+      // MERGE: pool agora é PDA de 3 seeds [lp_pool, mint, reserve_mint] no programa único.
+      const pool=seedsPda([strSeed('lp_pool'), mint.toBytes(), quoteMint.toBytes()], factory);
+      // ============================================================================
+      // TODO(FASE6) — REESCRITA PENDENTE (validar em devnet). A instrução
+      // `issuer_create_backed_token` foi REDESENHADA no merge (self-CPI p/ o pool
+      // real). A lista de `keys` e os `data` abaixo ainda refletem o pool_stub ANTIGO
+      // e NÃO vão funcionar. É preciso:
+      //  - adicionar contas: verum_program(=factory), pool_config([lp_config]),
+      //    reserve_vault([reserve_vault,pool]), fee_vault([fee_vault,pool]),
+      //    initial_recipient(ATA(mint,creator)); remover pool_quote_vault e o
+      //    pool_program separado;
+      //  - ordem EXATA = campos de issuer::CreateBackedToken;
+      //  - acrescentar o arg `fee_bps: u16` no fim do `data`;
+      //  - acrescentar ComputeBudget (a tx ficou pesada: mint+metadados+self-CPI).
+      // ============================================================================
       const lockedVault=ata(pool, mint, token2022);
       const poolQuoteVault=ata(pool, quoteMint, quoteTokenProgram);
       const creatorQuoteAta=ata(creator, quoteMint, quoteTokenProgram);
 
       // dados da instrução
-      const d=await disc('create_backed_token');
+      const d=await disc('issuer_create_backed_token');
       const data=cat(d, str(f.name), str(f.symbol), str(uri), u8(f.decimals), u64(f.totalSupply), u64(f.priceMinor), u64(f.depositMinor));
       const keys=[
         {pubkey:creator,isSigner:true,isWritable:true},
@@ -1631,6 +1834,9 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
   // ---------- wiring ----------
   function wire(){
+    // Fluxo lastreado (create_backed_token) aposentado da UI: se os elementos do
+    // Resumo/pool não existem, este IIFE fica inerte (o novo fluxo assume a criação).
+    if(!document.getElementById('mkCreateBtn') || !document.getElementById('mkDecimals')) return;
     ['mkName','mkSymbol','mkUri','mkDecimals','mkPrice','mkDeposit'].forEach(id=> $(id) && $(id).addEventListener('input', refreshCalc));
     document.querySelectorAll('#mkSupplySeg button').forEach(b=> b.addEventListener('click', ()=>{
       document.querySelectorAll('#mkSupplySeg button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); refreshCalc();
@@ -1650,6 +1856,820 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     syncBtn(); refreshCalc();
   }
   wire();
+})();
+
+// ===================== Token customizável (frontend + backend) =====================
+// Novo modo isolado. Não altera o fluxo create_backed_token acima.
+(function(){
+  const ML = window.MINT_LOGIC;
+  if(!ML){ console.warn('mint-logic.js não carregou (token customizável)'); return; }
+
+  const CFG_ERR = {
+    NameRequired:'Informe o nome do token.', SymbolRequired:'Informe o símbolo.',
+    InvalidName:'Nome inválido (máx. 32 bytes).', InvalidSymbol:'Símbolo inválido (máx. 10 bytes).',
+    InvalidUri:'Imagem (URL) muito longa (máx. 200 bytes).',
+    CategoryRequired:'Selecione uma categoria.', CategoryExclusive:'Selecione apenas uma categoria.',
+    InvalidStandard:'Tipo de token inválido.', RequiresToken2022:'Taxa/Deflação/Reflexão exigem Token-2022.',
+    InvalidFee:'Taxa em formato inválido.', FeeTooHigh:'Taxa acima do máximo (10%).',
+    FeeWalletRequired:'Adicione ao menos uma carteira recebedora.', TooManyFeeWallets:'Máx. 4 carteiras.',
+    InvalidFeeWallet:'Endereço de carteira inválido (base58).', InvalidFeeSplit:'Percentual de carteira inválido.',
+    FeeSplitNot100:'A soma dos percentuais das carteiras deve ser 100%.',
+    InvalidDeflation:'Percentual de deflação inválido.', InvalidReflection:'Percentual de reflexão inválido.',
+    DeflationZero:'Informe a % de queima da deflação.', ReflectionZero:'Informe a % de reflexão.',
+    FeeMechanicsOver100:'Deflação + reflexão não podem passar de 100% da taxa.',
+    InvalidMaxWallet:'Limite por carteira inválido (0–100%).', InvalidMaxTx:'Limite por transação inválido (0–100%).',
+    TooManyExempt:'Máx. 3 carteiras isentas do anti-baleia.', InvalidExemptAddr:'Endereço inválido na lista de isentos (base58).',
+    InvalidAntiBotWindow:'Janela anti-bot inválida (1–1000 blocos).',
+    BlacklistEmpty:'Adicione ao menos um endereço na lista negra.', InvalidBlacklistAddr:'Endereço inválido na lista negra (base58).',
+  };
+  const REVOKE_FREEZE_FEE_SOL = 0.1; // taxa adicional exibida p/ Revoke Freeze
+
+  let standard = 'token-2022';  // padrão Token-2022 (habilita os recursos avançados)
+  let locked = false;       // true após criar (imutável)
+  let feeWallets = [{ wallet:'', pct:'100' }];
+
+  // ---------- infra on-chain (custom_token_factory + custom_transfer_hook) ----------
+  const E = (window.CMMD_ENV || {});
+  const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+  const TOKEN_CLASSIC = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+  const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+  const SYS = '11111111111111111111111111111111';
+  // MERGE verum_protocol: factory e hook são o MESMO programa unificado (um só ID).
+  // A extensão TransferHook do mint aponta para crate::ID; o hook reentra via fallback.
+  const VERUM_DEVNET = E.VERUM_PROGRAM_ID || '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG';
+  const VERUM_MAINNET = E.VERUM_PROGRAM_ID_MAINNET || '';
+  const NETC = {
+    devnet:{ rpc: E.RPC_DEVNET || 'https://api.devnet.solana.com',
+      factory: VERUM_DEVNET,
+      hook: VERUM_DEVNET, suffix:'?cluster=devnet' },
+    mainnet:{ rpc: E.RPC_MAINNET || 'https://api.mainnet-beta.solana.com',
+      factory: VERUM_MAINNET, hook: VERUM_MAINNET, suffix:'' },
+  };
+  let cluster2 = 'devnet';
+  function net(){ return NETC[cluster2]; }
+  let w3 = null, conn2 = null;
+  async function loadW3(){ if(w3) return w3; w3 = await import(/* @vite-ignore */ (E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0')); return w3; }
+  function rpcConn(){ if(!conn2 || conn2._ep!==net().rpc){ conn2 = new w3.Connection(net().rpc, 'confirmed'); conn2._ep = net().rpc; } return conn2; }
+  const pk = (s)=> new w3.PublicKey(s);
+  const strSeed = (s)=> new TextEncoder().encode(s);
+  const seedsPda = (seeds, prog)=> w3.PublicKey.findProgramAddressSync(seeds, prog)[0];
+  const ata = (owner, mint, tp)=> w3.PublicKey.findProgramAddressSync([owner.toBytes(), tp.toBytes(), mint.toBytes()], pk(ATA_PROGRAM))[0];
+  async function disc(name){ const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('global:'+name)); return new Uint8Array(h).slice(0,8); }
+  function u8(v){ return new Uint8Array([v & 0xff]); }
+  function bl(b){ return new Uint8Array([b ? 1 : 0]); }
+  function u16(v){ const a=new Uint8Array(2); new DataView(a.buffer).setUint16(0, Number(v), true); return a; }
+  function u32(v){ const a=new Uint8Array(4); new DataView(a.buffer).setUint32(0, Number(v), true); return a; }
+  function u64(v){ const a=new Uint8Array(8); new DataView(a.buffer).setBigUint64(0, BigInt(v), true); return a; }
+  function cat(){ let n=0; for(const a of arguments) n+=a.length; const o=new Uint8Array(n); let x=0; for(const a of arguments){ o.set(a,x); x+=a.length; } return o; }
+  function sstr(s){ const b=new TextEncoder().encode(s==null?'':String(s)); return cat(u32(b.length), b); }
+  function vecPk(arr){ let out=u32(arr.length); for(const a of arr) out=cat(out, pk(a).toBytes()); return out; }
+  function expl(addr){ return 'https://explorer.solana.com/address/'+addr+net().suffix; }
+  function explTx(sig){ return 'https://explorer.solana.com/tx/'+sig+net().suffix; }
+
+  function setSeg(segId, matchAttr, value){
+    document.querySelectorAll('#'+segId+' button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset[matchAttr]===value)));
+  }
+  function show(el, on){ if(el) el.style.display = on ? '' : 'none'; }
+  function cmsg(text, ok){ const m=$('cfgMsg'); if(!m) return; m.textContent=text; m.className='msg on '+(ok?'ok':'bad'); }
+
+  // ---------- visibilidade por modo ----------
+  function applyMode(){
+    // Fluxo único: todos os cards sempre visíveis (sem seletor de modo).
+    document.querySelectorAll('.mode-custom, .mode-backed').forEach(el=> el.style.display = '');
+  }
+
+  // ---------- imagem imutável (foto em círculo no centro + moldura oficial por cima) ----------
+  const COIN_FRAME_URL = 'assets/coin-frame.png';
+  const COIN_FRAME = { cx:0.496, cy:0.4737, r:0.40 }; // furo central medido sobre o PNG 1254x1254
+  let _coinFrameImg = null;
+  async function loadCoinFrame(){
+    if(_coinFrameImg) return _coinFrameImg;
+    const im = new Image(); im.src = COIN_FRAME_URL; await im.decode().catch(()=>{});
+    _coinFrameImg = im; return im;
+  }
+  async function composeCoin(img, size){
+    size = size || 512;
+    const frame = await loadCoinFrame();
+    const c = document.createElement('canvas'); c.width=size; c.height=size;
+    const ctx = c.getContext('2d');
+    const cx=COIN_FRAME.cx*size, cy=COIN_FRAME.cy*size, R=COIN_FRAME.r*size;
+    const side = Math.min(img.width||1, img.height||1) || 1;
+    const sx = ((img.width||side)-side)/2, sy = ((img.height||side)-side)/2;
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.closePath(); ctx.clip(); // foto em círculo, no centro
+    ctx.drawImage(img, sx, sy, side, side, cx-R, cy-R, R*2, R*2); ctx.restore();
+    if(frame && frame.width) ctx.drawImage(frame, 0, 0, size, size);                        // moldura por cima
+    return c.toDataURL('image/png');
+  }
+  async function cropCircle512(file, size){
+    const img = new Image(); img.src = URL.createObjectURL(file);
+    await img.decode().catch(()=>{});
+    return composeCoin(img, size||512);
+  }
+  // Mesma composição a partir de uma URL/data-URL (usada na Simulação).
+  async function frameFromSrc(src, size){
+    if(!src) return null;
+    const img = new Image(); try{ img.crossOrigin='anonymous'; }catch(_){}
+    img.src = src; await img.decode().catch(()=>{});
+    if(!img.width) return null;
+    try{ return await composeCoin(img, size||512); }catch(_){ return null; }
+  }
+  async function onImageFile(e){
+    const err=$('mkImageErr'); err.textContent='';
+    const file = e.target.files && e.target.files[0];
+    const prev=$('mkImagePrev');
+    if(!file){ return; }
+    if(locked){ err.textContent='A imagem já foi fixada e é imutável.'; e.target.value=''; return; }
+    if(!/^image\//.test(file.type)){ err.textContent='Selecione um arquivo de imagem.'; return; }
+    if(file.size > 2*1024*1024){ err.textContent='Imagem muito grande (máx. 2 MB).'; return; }
+    try{
+      const url = await cropCircle512(file, 512);           // quadrado central → círculo 512x512 (PNG)
+      prev.src=url; prev.classList.remove('empty');
+      if($('mkImage')) $('mkImage').value=url;              // imagem canônica já recortada
+      if(typeof syncImagePreview==='function') syncImagePreview();
+      if(typeof refreshCounters==='function') refreshCounters();
+      if(typeof validateLive==='function') validateLive();
+    }catch(_){ err.textContent='Não foi possível processar a imagem.'; }
+  }
+  function syncImagePreview(){
+    const url=($('mkImage').value||'').trim(), prev=$('mkImagePrev');
+    if(url){ prev.src=url; prev.classList.remove('empty'); }
+  }
+
+  // ---------- categoria (checkbox exclusivo) ----------
+  function wireCategory(){
+    const c=$('catCrypto'), u=$('catUtility');
+    function pick(sel){ if(locked){ c.checked=!sel; u.checked=sel; return; } c.checked = sel==='crypto'; u.checked = sel==='utility'; validateLive(); }
+    c.addEventListener('change', ()=>{ if(c.checked) pick('crypto'); else if(!u.checked) u.checked=true; validateLive(); });
+    u.addEventListener('change', ()=>{ if(u.checked) pick('utility'); else if(!c.checked) c.checked=true; validateLive(); });
+  }
+  function categoryValue(){ return $('catCrypto').checked ? 'crypto_currency' : 'utility_token'; }
+
+  // ---------- revogar autoridades ----------
+  function revokeFeeTotal(){
+    let sol = 0;
+    if($('revFreeze').checked) sol += REVOKE_FREEZE_FEE_SOL;
+    $('revFeeTotal').textContent = sol.toLocaleString('pt-BR',{minimumFractionDigits:1, maximumFractionDigits:2})+' SOL';
+  }
+
+  // ---------- limites de negociação ----------
+  function wireLimits(){
+    $('awEnable').addEventListener('change', ()=>{ show($('awFields'), $('awEnable').checked); validateLive(); });
+    $('abEnable').addEventListener('change', ()=>{ show($('abFields'), $('abEnable').checked); validateLive(); });
+    $('awExempt').addEventListener('input', ()=>{ $('awExemptCount').innerHTML = awExemptArr().length+'/3 — <b>só estas carteiras</b> podem ultrapassar os limites (o criador já é isento).'; validateLive(); });
+    ['awMaxWallet','awMaxTx','abWindow'].forEach(id=> $(id).addEventListener('input', validateLive));
+  }
+  function awExemptArr(){ return ($('awExempt').value||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean); }
+
+  // ---------- carteiras de taxa ----------
+  function renderFeeWallets(){
+    const box=$('feeWallets'); box.innerHTML='';
+    feeWallets.forEach((w,i)=>{
+      const row=document.createElement('div'); row.className='feerow';
+      row.innerHTML = '<input class="mono" placeholder="carteira base58" value="'+(w.wallet||'').replace(/"/g,'&quot;')+'">'+
+                      '<input class="pct" inputmode="decimal" placeholder="%" value="'+(w.pct||'').replace(/"/g,'&quot;')+'">'+
+                      (feeWallets.length>1?'<button type="button" title="remover">✕</button>':'');
+      const ins=row.querySelectorAll('input');
+      ins[0].addEventListener('input', e=>{ feeWallets[i].wallet=e.target.value; validateLive(); });
+      ins[1].addEventListener('input', e=>{ feeWallets[i].pct=e.target.value; validateLive(); });
+      const rm=row.querySelector('button'); if(rm) rm.addEventListener('click', ()=>{ if(locked) return; feeWallets.splice(i,1); renderFeeWallets(); validateLive(); });
+      box.appendChild(row);
+    });
+  }
+
+  // ---------- (barra de distribuição removida no novo modelo) ----------
+  function updateFeeBar(){ /* removido: deflação/reflexão não existem mais */ }
+
+  // ---------- montar config + validar ----------
+  function buildCfg(){
+    return {
+      name:$('mkName').value, symbol:$('mkSymbol').value, imageUrl:($('mkImage').value||'').trim(),
+      category:{ crypto:$('catCrypto').checked, utility:$('catUtility').checked },
+      standard:standard,
+      revokeMint:$('revMint').checked, revokeFreeze:$('revFreeze').checked, revokeUpdate:$('revUpdate').checked,
+      feePct:$('feePct').value, feeWallets:feeWallets,
+      antiWhaleEnabled:$('awEnable').checked, maxWalletPct:$('awMaxWallet').value, maxTxPct:$('awMaxTx').value, antiWhaleExempt:awExemptArr(),
+      antiBotEnabled:$('abEnable').checked, antiBotWindow:$('abWindow').value,
+      blacklistEnabled:false, blacklist:[],
+    };
+  }
+  function validateLive(){
+    updateFeeBar();
+    revokeFeeTotal();
+    // dica Token-2022
+    const need = ML.requiresToken2022(buildCfg());
+    $('tokStdHint').innerHTML = need && standard!=='token-2022'
+      ? '<b style="color:var(--bad)">Taxa do token, Anti-baleia e Anti-bot exigem Token-2022 — troque o tipo acima.</b>'
+      : 'Token-2022 tem taxa de transferência (1% Casa + a sua). SPL clássico não tem taxa no token (usa o cofre). <b>Anti-baleia</b>/<b>Anti-bot</b> exigem Token-2022.';
+    syncStandardUI();
+    const v = ML.validateCustomConfig(buildCfg());
+    const byField = {};
+    v.errors.forEach(e=>{ (byField[e.field]=byField[e.field]||[]).push(CFG_ERR[e.code]||e.code); });
+    $('catErr').textContent = (byField.category||[]).join(' ');
+    $('feeErr').textContent = [].concat(byField.feePct||[], byField.standard||[]).join(' ');
+    $('feeWalletErr').textContent = (byField.feeWallets||[]).join(' ');
+    const need2022 = (($('awEnable').checked || $('abEnable').checked) && standard!=='token-2022') ? ['Anti-baleia/Anti-bot exigem Token-2022.'] : [];
+    $('limErr').textContent = [].concat(need2022, byField.maxWalletPct||[], byField.maxTxPct||[], byField.antiWhaleExempt||[], byField.antiBotWindow||[]).join(' ');
+    return v;
+  }
+
+  // ---------- persistência (backend) ----------
+  function toPayload(cfg){
+    const bps=(p)=> ML.pctToBps(p);
+    return {
+      name:cfg.name.trim(), symbol:cfg.symbol.trim(),
+      imageUrl:cfg.imageUrl, category:categoryValue(), standard:cfg.standard,
+      revokeMint:cfg.revokeMint, revokeFreeze:cfg.revokeFreeze, revokeUpdate:cfg.revokeUpdate,
+      transferFeeBps:Math.max(0,bps(cfg.feePct)),
+      feeRecipients: (bps(cfg.feePct)>0 ? cfg.feeWallets : []).map(w=>({ wallet:w.wallet.trim(), bps:Math.max(0,bps(w.pct)) })),
+      antiWhaleEnabled:cfg.antiWhaleEnabled, maxWalletBps:cfg.antiWhaleEnabled?Math.max(0,bps(cfg.maxWalletPct)):0, maxTxBps:cfg.antiWhaleEnabled?Math.max(0,bps(cfg.maxTxPct)):0,
+      antiWhaleExempt:cfg.antiWhaleEnabled?cfg.antiWhaleExempt:[],
+      antiBotEnabled:cfg.antiBotEnabled, antiBotWindowBlocks:cfg.antiBotEnabled?(parseInt(cfg.antiBotWindow,10)||0):0,
+      blacklistEnabled:false, blacklist:[],
+      creatorWallet: (typeof WALLET!=='undefined' && WALLET) ? WALLET : undefined,
+    };
+  }
+  function lockUI(){
+    locked=true;
+    ['mkName','mkSymbol','mkImage','mkImageFile','catCrypto','catUtility','revMint','revFreeze','revUpdate',
+     'cfgDecimals','cfgSupply','cfgConfirm','cfgCluster',
+     'feePct',
+     'awEnable','awMaxWallet','awMaxTx','awExempt','abEnable','abWindow','feeAddWallet','cfgCreateBtn']
+      .forEach(id=>{ const el=$(id); if(el){ el.setAttribute('disabled','disabled'); } });
+    document.querySelectorAll('#tokStdSeg button, #feeWallets input, #feeWallets button').forEach(b=> b.setAttribute('disabled','disabled'));
+  }
+  function digits(s){ return String(s==null?'':s).replace(/[^\d]/g,'') || '0'; }
+  function syncCreateBtn(){ const b=$('cfgCreateBtn'); if(!b) return; b.textContent = (typeof WALLET!=='undefined' && WALLET) ? 'Criar token' : '🔗 Conectar carteira'; }
+  function loadProgramDisplay(){ const el=$('cfgProgram'); if(el) el.value = net().factory || '(não implantado nesta rede)'; }
+  // Esmaece os cards que só existem no Token-2022 quando SPL está selecionado.
+  function syncStandardUI(){
+    const spl = standard !== 'token-2022';
+    ['cardLimites'].forEach(id=>{ const el=$(id); if(el) el.classList.toggle('std-dim', spl); });
+    // A UI de taxa segue o tipo do token: Token-2022 → taxa de transferência; SPL → cofre.
+    const man = document.querySelector('.feegrp[data-grp="manual"]');
+    const cof = document.querySelector('.feegrp[data-grp="cofre"]');
+    if (man) man.style.display = spl ? 'none' : '';
+    if (cof) cof.style.display = spl ? '' : 'none';
+    // SPL não tem taxa no token: zera a parcela do usuário.
+    const f = $('feePct'); if (f && spl && f.value !== '0') f.value = '0';
+  }
+
+  // ---------- metadados Metaplex (gerar/enviar JSON) + contadores ----------
+  function gval(id){ return $(id) ? $(id).value.trim() : ''; }
+  function buildMetadataObj(){
+    const site=gval('mkSite'), tg=gval('mkTg'), x=gval('mkX'), banner=gval('mkBanner');
+    const ext={}; if(site) ext.website=site; if(banner) ext.banner=banner; if(tg) ext.telegram=tg; if(x) ext.x=x;
+    return { name:gval('mkName'), symbol:gval('mkSymbol'), description:gval('mkDesc'), image:gval('mkImage'), external_url:site, extensions:ext };
+  }
+  function onBuildJson(){
+    const json=JSON.stringify(buildMetadataObj(), (k,v)=> (v===''||v==null)?undefined:v, 2);
+    if(navigator.clipboard) navigator.clipboard.writeText(json).catch(()=>{});
+    if(typeof gmsg==='function') gmsg('JSON de metadados gerado (copiado). Hospede-o e cole a URI no campo da Identidade.', true);
+  }
+  async function onUpload(){
+    const url=E.STORAGE_URL;
+    if(!url){ if(typeof gmsg==='function') gmsg('Sem serviço de armazenamento (CMMD_ENV.STORAGE_URL). Hospede o JSON e cole a URI.', false); return; }
+    try{
+      const r=await fetch(url,{ method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ metadata:buildMetadataObj(), image:gval('mkImage') }) });
+      const j=await r.json(); if(!r.ok || !j.uri) throw new Error(j.message||('HTTP '+r.status));
+      if($('mkUri')) $('mkUri').value=j.uri; if($('mkImage') && j.image) $('mkImage').value=j.image;
+      syncImagePreview(); refreshCounters(); validateLive();
+      if(typeof gmsg==='function') gmsg('Metadados enviados. URI preenchida.', true);
+    }catch(e){ if(typeof gmsg==='function') gmsg('Upload: '+e.message, false); }
+  }
+  function refreshCounters(){
+    const set=(id,len,max)=>{ const el=$(id); if(el){ el.textContent=len+'/'+max+' bytes'; el.style.color=len>max?'var(--bad)':''; } };
+    set('mkNameLen', ML.byteLen(gval('mkName')), 32);
+    set('mkSymbolLen', ML.byteLen(gval('mkSymbol')), 10);
+    set('mkUriLen', ML.byteLen(gval('mkUri')), 200);
+  }
+
+  async function persistConfig(mintStr){
+    try{
+      const base=(window.CMMD_ENV && window.CMMD_ENV.API_URL) || API.base || 'http://localhost:3333';
+      const r=await fetch(base+'/api/token-configs',{ method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(toPayload(buildCfg())) });
+      const j=await r.json().catch(()=>({}));
+      if(r.ok && j.id && mintStr){
+        await fetch(base+'/api/token-configs/'+j.id,{ method:'PATCH', headers:{'content-type':'application/json'}, body:JSON.stringify({ onchainMint: mintStr }) }).catch(()=>{});
+      }
+      return j && j.id ? j.id : null;
+    }catch{ return null; }
+  }
+
+  async function sendTx(c, provider, creator, ixs, extraSigners){
+    const tx=new w3.Transaction();
+    tx.add(w3.ComputeBudgetProgram.setComputeUnitLimit({units:600000}));
+    ixs.forEach(ix=> tx.add(ix));
+    tx.feePayer=creator;
+    tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
+    if(extraSigners && extraSigners.length) tx.partialSign(...extraSigners);
+    const signed=await provider.signTransaction(tx);
+    const sig=await c.sendRawTransaction(signed.serialize(), {skipPreflight:false});
+    await c.confirmTransaction(sig,'confirmed');
+    return sig;
+  }
+
+  async function doCreateCustomToken(){
+    const btn=$('cfgCreateBtn');
+    try{
+      if(locked){ cmsg('Token já criado nesta sessão.', false); return; }
+      const v=validateLive();
+      if(!v || !v.ok) throw new Error('Corrija os campos destacados antes de criar.');
+      const decimals=Math.max(0, Math.min(9, parseInt($('cfgDecimals').value||'0',10)||0));
+      const whole=BigInt(digits($('cfgSupply').value));
+      if(whole<=0n){ $('cfgParamErr').textContent='Supply inicial deve ser maior que zero.'; throw new Error('Supply inicial inválido.'); }
+      $('cfgParamErr').textContent='';
+      if(!$('cfgConfirm').checked) throw new Error('Marque a confirmação de imutabilidade/permanência.');
+      if(!net().factory) throw new Error('Programa não implantado nesta rede.');
+      if(typeof WALLET==='undefined' || !WALLET) throw new Error('Conecte a carteira primeiro.');
+      const provider=getSolanaProvider();
+      if(!provider || typeof provider.signTransaction!=='function') throw new Error('A carteira não suporta assinatura de transação.');
+
+      btn.disabled=true; cmsg('Preparando transação…', true);
+      await loadW3(); const c=rpcConn();
+      const cfg=buildCfg();
+      const is2022 = standard==='token-2022';
+      const feeBps = Math.max(0, ML.pctToBps($('feePct').value)); // parcela do usuário (0–900); a Casa 1% é somada on-chain
+      const hookOn = $('awEnable').checked || $('abEnable').checked;
+      const catU8 = (categoryValue()==='crypto_currency') ? 0 : 1;
+
+      const creator=pk(WALLET);
+      const factory=pk(net().factory), hook=pk(net().hook);
+      const tokenProgram = is2022 ? pk(TOKEN_2022) : pk(TOKEN_CLASSIC);
+      const mintKp=w3.Keypair.generate(), mint=mintKp.publicKey;
+      const creatorAta=ata(creator, mint, tokenProgram);
+      const tokenInfo=seedsPda([strSeed('info'), mint.toBytes()], factory);
+      const supplyBase = whole * (10n ** BigInt(decimals));
+
+      // URI on-chain = URI do JSON de metadados (fallback: imagem).
+      const uri = gval('mkUri') || cfg.imageUrl || '';
+      if(ML.byteLen(uri) > 200) throw new Error('URI do JSON de metadados acima de 200 bytes.');
+
+      // ---------- Tx1: create_custom_token ----------
+      const d1=await disc('create_custom_token');
+      const data1=cat(d1, sstr(cfg.name.trim()), sstr(cfg.symbol.trim()), sstr(uri),
+        u8(decimals), u8(catU8), bl(is2022), u64(supplyBase),
+        bl($('revMint').checked), bl($('revFreeze').checked), bl($('revUpdate').checked),
+        u16(feeBps), bl(hookOn));
+      const createIx=new w3.TransactionInstruction({ programId:factory, data:data1, keys:[
+        {pubkey:creator,isSigner:true,isWritable:true},
+        {pubkey:mint,isSigner:true,isWritable:true},
+        {pubkey:creatorAta,isSigner:false,isWritable:true},
+        {pubkey:tokenInfo,isSigner:false,isWritable:true},
+        {pubkey:tokenProgram,isSigner:false,isWritable:false},
+        {pubkey:pk(ATA_PROGRAM),isSigner:false,isWritable:false},
+        {pubkey:pk(SYS),isSigner:false,isWritable:false},
+      ]});
+      cmsg('Criando o token on-chain…', true);
+      const sig1=await sendTx(c, provider, creator, [createIx], [mintKp]);
+
+      // ---------- Tx2: hook (política + extra metas + blacklist + isentos) ----------
+      let sig2=null;
+      if(hookOn && is2022){
+        const policy=seedsPda([strSeed('policy'), mint.toBytes()], hook);
+        const metas=seedsPda([strSeed('extra-account-metas'), mint.toBytes()], hook);
+        const maxWalletBase = $('awEnable').checked ? (supplyBase * BigInt(Math.max(0,ML.pctToBps($('awMaxWallet').value))) / 10000n) : 0n;
+        const maxTxBase = $('awEnable').checked ? (supplyBase * BigInt(Math.max(0,ML.pctToBps($('awMaxTx').value))) / 10000n) : 0n;
+        const abWindow = $('abEnable').checked ? BigInt(parseInt($('abWindow').value||'0',10)||0) : 0n;
+        const dPol=await disc('initialize_policy');
+        const dataPol=cat(dPol, bl($('awEnable').checked), u64(maxWalletBase), u64(maxTxBase), bl($('abEnable').checked), u64(abWindow));
+        const polIx=new w3.TransactionInstruction({ programId:hook, data:dataPol, keys:[
+          {pubkey:creator,isSigner:true,isWritable:true},
+          {pubkey:mint,isSigner:false,isWritable:false},
+          {pubkey:policy,isSigner:false,isWritable:true},
+          {pubkey:pk(SYS),isSigner:false,isWritable:false},
+        ]});
+        const dMeta=await disc('initialize_extra_account_meta_list');
+        const metaIx=new w3.TransactionInstruction({ programId:hook, data:dMeta, keys:[
+          {pubkey:creator,isSigner:true,isWritable:true},
+          {pubkey:metas,isSigner:false,isWritable:true},
+          {pubkey:mint,isSigner:false,isWritable:false},
+          {pubkey:pk(SYS),isSigner:false,isWritable:false},
+        ]});
+        const ixs=[polIx, metaIx];
+        const ex2=awExemptArr();
+        if($('awEnable').checked && ex2.length){
+          const dEx=await disc('set_exempt_wallets');
+          ixs.push(new w3.TransactionInstruction({ programId:hook, data:cat(dEx, vecPk(ex2)), keys:[
+            {pubkey:creator,isSigner:true,isWritable:false},
+            {pubkey:policy,isSigner:false,isWritable:true},
+            {pubkey:mint,isSigner:false,isWritable:false},
+          ]}));
+        }
+        cmsg('Configurando limites/hook on-chain…', true);
+        sig2=await sendTx(c, provider, creator, ixs, []);
+      }
+
+      // ---------- Tx3: initialize_fee_config ----------
+      let sig3=null;
+      if(is2022){
+        // Token-2022 SEMPRE tem taxa (Casa 1% + usuário). Registra a feecfg com as
+        // carteiras do usuário (vazio quando a parcela do usuário é 0).
+        const feeCfg=seedsPda([strSeed('feecfg'), mint.toBytes()], factory);
+        const recips = feeBps>0 ? feeWallets.map(w=>({ wallet:w.wallet.trim(), bps:Math.max(0,ML.pctToBps(w.pct)) })) : [];
+        let recData=u32(recips.length);
+        for(const r of recips) recData=cat(recData, pk(r.wallet).toBytes(), u16(r.bps));
+        const dFee=await disc('initialize_fee_config');
+        const dataFee=cat(dFee, recData);
+        const feeIx=new w3.TransactionInstruction({ programId:factory, data:dataFee, keys:[
+          {pubkey:creator,isSigner:true,isWritable:true},
+          {pubkey:mint,isSigner:false,isWritable:false},
+          {pubkey:tokenInfo,isSigner:false,isWritable:false},
+          {pubkey:feeCfg,isSigner:false,isWritable:true},
+          {pubkey:tokenProgram,isSigner:false,isWritable:false},
+          {pubkey:pk(SYS),isSigner:false,isWritable:false},
+        ]});
+        cmsg('Registrando taxa/deflação/reflexão on-chain…', true);
+        sig3=await sendTx(c, provider, creator, [feeIx], []);
+      }
+
+      // ---------- persistência off-chain ----------
+      await persistConfig(mint.toBase58());
+
+      const s=net().suffix;
+      $('cfgOut').style.display='block';
+      $('cfgOut').textContent =
+        'Token criado on-chain! Imagem, categoria e tipo imutáveis.\n\n'+
+        'mint:  '+mint.toBase58()+'\n'+
+        'criar tx: '+sig1+'\n'+
+        (sig2?('hook tx:  '+sig2+'\n'):'')+
+        (sig3?('taxa tx:  '+sig3+'\n'):'')+
+        '\nExplorer:\n  '+expl(mint.toBase58())+'\n  '+explTx(sig1);
+      cmsg('Token criado on-chain e configuração salva.', true);
+      lockUI();
+    }catch(e){
+      cmsg('Criar token: '+((e&&e.message)||e), false);
+    }finally{ btn.disabled=locked; }
+  }
+
+  // ---------- wiring ----------
+  // ---------- modo Simulação: preenche o formulário com dados de exemplo ----------
+  const DEMO = {
+    name:'Casa da Moeda Digital', symbol:'CMD',
+    desc:'Utility token oficial da Casa da Moeda Master Digital — uso dentro do ecossistema.',
+    image:(window.location.origin||'')+'/logo-128px-MD.png',
+    banner:(window.location.origin||'')+'/logo-128px-MD.png',
+    site:'https://casadamoeda.com.br', tg:'https://t.me/casadamoeda', x:'https://x.com/casadamoeda',
+    uri:'https://casadamoeda.exemplo/metadata/cmd.json',
+    wallet:'CJ632txpTifkCQ981sczqgMLzzmtHxAMf7APFZqxeBBW',
+  };
+  function setVal(id, v){ const e=$(id); if(e) e.value=v; }
+  function setChk(id, on){ const e=$(id); if(e && e.checked!==on) e.click(); } // click dispara os listeners (mostra/oculta campos)
+
+  // Preenche/limpa os dados de exemplo das DEMAIS abas (Pool, Histórico, Holders, Admin).
+  // SIM/VIEW/render/SAMPLE_HOLDERS vivem no mesmo <script>, acessíveis por closure.
+  const DEMO_MINT = '5Q8ikduwYqgcg8DqBVtFCWm39VPG1C2L96t68BaQWPvD';
+  const DEMO_POOL = 'EF2uGz8MXctMEXku9r6c4y3Cr7UgcwfYkS4iF4Hdog54';
+  function fillOtherTabs(){
+    ['mint','tvMint','h2Mint','hMint','a-mint'].forEach(id=>{ const e=$(id); if(e) e.value=DEMO_MINT; });
+    setVal('hPrice','0,013'); setVal('tvBuy','100'); setVal('tvSell','5000'); setVal('tvInject','250');
+    const bu=$('tvBalUsdc'); if(bu) bu.textContent='1.250,00'; const bt=$('tvBalTok'); if(bt) bt.textContent='480.000';
+    try{
+      SIM.td=9; SIM.qd=QD; SIM.maxSupply=1000000n*pow10(9);
+      SIM.mintedTotal=600000n*pow10(9); SIM.circulating=400000n*pow10(9); SIM.inventory=200000n*pow10(9);
+      SIM.reserve=50000n*pow10(QD); SIM.supply=SIM.mintedTotal; SIM.completed=true; SIM.paused=false;
+      SIM.buyBps=200; SIM.sellBps=200; SIM.tokenMint=DEMO_MINT; SIM.pool=DEMO_POOL;
+      VIEW=SIM; HPRICE=0.013; render();
+      renderHoldersTable(SAMPLE_HOLDERS);
+      const hl=$('h2Log'); if(hl) hl.innerHTML=['Injeção +US$ 1.000 · preço ↑','Compra 5.000 tokens · US$ 65','Injeção +US$ 250 · preço ↑','Venda 2.000 tokens · US$ 26'].map(t=>`<div>${t}</div>`).join('');
+    }catch(e){ /* variáveis do pool indisponíveis — segue só com os campos */ }
+  }
+  function clearOtherTabs(){
+    ['mint','tvMint','h2Mint','hMint','a-mint','tvBuy','tvSell','tvInject'].forEach(id=>{ const e=$(id); if(e) e.value=''; });
+    setVal('hPrice','');
+    const bu=$('tvBalUsdc'); if(bu) bu.textContent='—'; const bt=$('tvBalTok'); if(bt) bt.textContent='—';
+    try{
+      SIM=emptyView(); VIEW=SIM; render();
+      renderHoldersTable(EMPTY_HOLDERS);
+      const hl=$('h2Log'); if(hl) hl.innerHTML='<div>Preço muda apenas em injeções de lastro. Carregue um mint no modo Devnet.</div>';
+    }catch(e){}
+  }
+
+  function fillSimulation(){
+    if(locked) return;
+    setVal('mkName',DEMO.name); setVal('mkSymbol',DEMO.symbol); setVal('mkDesc',DEMO.desc);
+    setVal('mkImage',DEMO.image); setVal('mkBanner',DEMO.banner);
+    setVal('mkSite',DEMO.site); setVal('mkTg',DEMO.tg); setVal('mkX',DEMO.x); setVal('mkUri',DEMO.uri);
+    if($('catCrypto').checked) $('catUtility').click();           // categoria: Utility
+    standard='token-2022'; setSeg('tokStdSeg','std',standard);    // tipo: Token-2022 (habilita os recursos)
+    setVal('cfgDecimals','9'); setVal('cfgSupply','1.000.000');
+    setChk('revFreeze',true); setChk('revMint',false); setChk('revUpdate',true);
+    setVal('feePct','1'); feeWallets=[{wallet:DEMO.wallet,pct:'100'}]; renderFeeWallets();
+    setChk('awEnable',true); setVal('awMaxWallet','2'); setVal('awMaxTx','1'); setVal('awExempt',DEMO.wallet);
+    setChk('abEnable',true); setVal('abWindow','150');
+    syncImagePreview(); refreshCounters(); revokeFeeTotal();
+    // Simulação também mostra a moeda já com a moldura oficial.
+    frameFromSrc(DEMO.image, 512).then(f=>{ if(f && !locked){ setVal('mkImage', f); syncImagePreview(); refreshCounters(); } }).catch(()=>{});
+    $('awExemptCount').innerHTML = awExemptArr().length+'/3 — <b>só estas carteiras</b> podem ultrapassar os limites (o criador já é isento).';
+    if(window.__setFeeMode) window.__setFeeMode('manual');
+    validateLive();
+    fillOtherTabs();
+    if(typeof gmsg==='function') gmsg('Simulação: todas as abas preenchidas com dados de exemplo.', true);
+  }
+  function clearForm(){
+    if(locked) return;
+    ['mkName','mkSymbol','mkDesc','mkImage','mkBanner','mkSite','mkTg','mkX','mkUri'].forEach(id=>setVal(id,''));
+    if($('catCrypto').checked) $('catUtility').click();
+    standard='token-2022'; setSeg('tokStdSeg','std',standard);
+    setVal('cfgDecimals','9'); setVal('cfgSupply','1.000.000');
+    setChk('revFreeze',false); setChk('revMint',false); setChk('revUpdate',false);
+    setVal('feePct','0'); feeWallets=[{wallet:'',pct:'100'}]; renderFeeWallets();
+    setChk('awEnable',false); setVal('awMaxWallet','2'); setVal('awMaxTx','1'); setVal('awExempt','');
+    setChk('abEnable',false); setVal('abWindow','3');
+    const prev=$('mkImagePrev'); if(prev){ prev.removeAttribute('src'); prev.classList.add('empty'); }
+    syncImagePreview(); refreshCounters(); revokeFeeTotal();
+    $('awExemptCount').innerHTML = '0/3 — <b>só estas carteiras</b> podem ultrapassar os limites (o criador já é isento).';
+    if(window.__setFeeMode) window.__setFeeMode('off');
+    validateLive();
+    clearOtherTabs();
+  }
+
+  function wire(){
+    document.querySelectorAll('#tokStdSeg button').forEach(b=> b.addEventListener('click', ()=>{ if(locked) return; standard=b.dataset.std; setSeg('tokStdSeg','std',standard); validateLive(); }));
+    $('mkImageFile').addEventListener('change', onImageFile);
+    $('mkImage').addEventListener('input', ()=>{ syncImagePreview(); validateLive(); });
+    wireCategory();
+    ['revMint','revFreeze','revUpdate'].forEach(id=> $(id).addEventListener('change', ()=>{ revokeFeeTotal(); }));
+    wireLimits();
+    $('feeAddWallet').addEventListener('click', ()=>{ if(locked) return; if(feeWallets.length>=ML.MAX_FEE_WALLETS) return; feeWallets.push({wallet:'',pct:'0'}); renderFeeWallets(); validateLive(); });
+    ['feePct'].forEach(id=> { const e=$(id); if(e) e.addEventListener('input', validateLive); });
+    ['cfgDecimals','cfgSupply'].forEach(id=> $(id).addEventListener('input', ()=>{ $('cfgParamErr').textContent=''; }));
+    $('cfgCluster').addEventListener('change', e=>{ cluster2=e.target.value; conn2=null; loadProgramDisplay(); });
+    $('cfgCreateBtn').addEventListener('click', async ()=>{
+      if(typeof WALLET==='undefined' || !WALLET){ if(typeof connectWallet==='function'){ await connectWallet(); } syncCreateBtn(); return; }
+      await doCreateCustomToken();
+    });
+    const cwb=$('connectWalletBtn'); if(cwb) cwb.addEventListener('click', ()=> setTimeout(syncCreateBtn, 400));
+    if($('mkBuildJson')) $('mkBuildJson').addEventListener('click', onBuildJson);
+    if($('mkUpload')) $('mkUpload').addEventListener('click', onUpload);
+    ['mkName','mkSymbol','mkUri'].forEach(id=> $(id) && $(id).addEventListener('input', refreshCounters));
+    refreshCounters();
+    renderFeeWallets();
+    setSeg('tokStdSeg','std',standard);
+    applyMode();
+    loadProgramDisplay();
+    syncCreateBtn();
+    syncImagePreview();
+    validateLive();
+    // Modo Simulação (topo): preenche dados de exemplo; Devnet: limpa p/ dados reais.
+    const ms=$('mode-sim'), mr=$('mode-real');
+    if(ms) ms.addEventListener('click', ()=> setTimeout(fillSimulation, 0));
+    if(mr) mr.addEventListener('click', ()=> setTimeout(clearForm, 0));
+    if(ms && ms.getAttribute('aria-pressed')==='true') setTimeout(fillSimulation, 0);
+  }
+  wire();
+})();
+
+// ===================== Taxas de Transações do cofre (Casa da Moeda) =====================
+// Container ADITIVO na aba Admin. Usa apiGet/apiPost globais (x-webhook-secret: API.key).
+(function(){
+  if(!document.getElementById('cofreModelSeg')) return;
+  // Escada AUTOMÁTICA (taxa total por faixa de 10% do supply vendido). Só exibição —
+  // o degrau real é derivado on-chain pelo high-water-mark; não há escolha manual.
+  const EVO = ['5,5%','6,0%','6,5%','7,0%','7,5%','8,0%','8,5%','9,0%','9,5%','10,0%'];
+  const BASE58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  let model = 'off';
+  let locked = false; // imutável: config já gravada para este mint
+  function cseg(v){ document.querySelectorAll('#cofreModelSeg button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.model===v))); }
+  function showSub(){
+    document.querySelectorAll('.cofre-unica').forEach(e=> e.style.display = model==='unica' ? '' : 'none');
+    document.querySelectorAll('.cofre-evo').forEach(e=> e.style.display = model==='evolutiva' ? '' : 'none');
+    document.querySelectorAll('.cofre-active').forEach(e=> e.style.display = (model==='unica'||model==='evolutiva') ? '' : 'none');
+  }
+  function renderLadder(){
+    // A última faixa é a trava permanente em 10%.
+    $('cofreEvoLadder').innerHTML = EVO.map((l,i)=>`<span class="${i===EVO.length-1?'lock':''}">${l}</span>`).join('');
+  }
+  function cmsg(t,ok){ const m=$('cofreMsg'); if(!m) return; m.textContent=t; m.className='msg on '+(ok?'ok':'bad'); }
+  function setLocked(on){
+    locked=on;
+    const btn=$('cofreSaveBtn'); if(btn){ btn.disabled=on; btn.textContent = on ? 'Taxas definidas (imutáveis)' : 'Salvar taxas do cofre'; }
+    const w=$('cofreCasaWallet'); if(w) w.readOnly=on;
+  }
+
+  function applyModel(v){ model=v; cseg(v); showSub(); renderLadder(); }
+
+  async function load(){
+    const mint=($('cofreMint').value||'').trim();
+    $('cofreErr').textContent='';
+    if(!BASE58.test(mint)){ $('cofreErr').textContent='Informe um mint base58 válido.'; return; }
+    try{
+      const c=await apiGet('/api/cofre-fees/'+mint);
+      applyModel(c.model||'off');
+      if(c.casaRecipient) $('cofreCasaWallet').value=c.casaRecipient;
+      // Se já existe um modelo ativo, está travado (write-once no backend).
+      setLocked(c.model==='unica'||c.model==='evolutiva');
+      cmsg((locked?'Config imutável já definida: ':'Config carregada: ')+(c.effective?c.effective.label:c.model), true);
+    }catch(e){ cmsg('Carregar: '+e.message, false); }
+  }
+  async function save(){
+    if(locked){ cmsg('As taxas deste cofre são imutáveis e já foram definidas.', false); return; }
+    const mint=($('cofreMint').value||'').trim();
+    $('cofreErr').textContent='';
+    if(!BASE58.test(mint)){ $('cofreErr').textContent='Informe um mint base58 válido.'; return; }
+    const body={ tokenMint:mint, model };
+    // Ambos os modos ativos cobram o 1,5% da Casa → carteira obrigatória nos dois.
+    if(model==='unica'||model==='evolutiva'){
+      const w=($('cofreCasaWallet').value||'').trim();
+      if(!BASE58.test(w)){ $('cofreErr').textContent='Este modelo exige a carteira da Casa da Moeda (base58).'; return; }
+      body.casaRecipient=w;
+    }
+    const btn=$('cofreSaveBtn'); btn.disabled=true; cmsg('Salvando…', true);
+    try{
+      const r=await apiPost('/api/cofre-fees', body);
+      cmsg('Taxas definidas (imutáveis): '+(r.effective?r.effective.label:r.model), true);
+      setLocked(model==='unica'||model==='evolutiva');
+    }catch(e){
+      if(/409|IMMUTABLE|imut/i.test(e.message)){ cmsg('As taxas deste cofre já foram definidas e são imutáveis.', false); setLocked(true); }
+      else cmsg('Salvar: '+e.message, false);
+      btn.disabled=locked;
+    }
+    finally{ if(!locked) btn.disabled=false; }
+  }
+
+  document.querySelectorAll('#cofreModelSeg button').forEach(b=> b.addEventListener('click', ()=> { if(!locked) applyModel(b.dataset.model); }));
+  $('cofreLoad').addEventListener('click', load);
+  $('cofreSaveBtn').addEventListener('click', save);
+  applyModel('off');
+})();
+
+// ===================== Seletor ÚNICO de modelo de taxa (Desligado / Manual / Única / Evolutiva) =====================
+(function(){
+  if(!document.getElementById('feeModeSeg')) return;
+  function show(el,on){ if(el) el.style.display = on ? '' : 'none'; }
+  function setFeeMode(m){
+    document.querySelectorAll('#feeModeSeg button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.fee===m)));
+    show(document.querySelector('.feegrp[data-grp="manual"]'), m==='manual');
+    show(document.querySelector('.feegrp[data-grp="cofre"]'), m==='cofre');
+    // a taxa de transferência do token (feePct) só vale no modo Manual
+    const f = document.getElementById('feePct');
+    if(f){
+      if(m!=='manual' && f.value!=='0'){ f.value='0'; f.dispatchEvent(new Event('input')); }
+      else if(m==='manual' && (!f.value || f.value==='0')){ f.value='1'; f.dispatchEvent(new Event('input')); }
+    }
+  }
+  window.__setFeeMode = setFeeMode;
+  document.querySelectorAll('#feeModeSeg button').forEach(b=> b.addEventListener('click', ()=> setFeeMode(b.dataset.fee)));
+  setFeeMode('off');
+})();
+
+// ===================== Carteiras de taxa do cofre (1% rateado entre até 2) =====================
+// Casa = 1% (auto/signer). As carteiras abaixo rateiam o 1% restante. Espelha nos campos
+// da aba "Criar pool" (c-fee1 / c-fee1pct / c-fee2 / c-fee2pct), que criam o pool on-chain.
+(function(){
+  if(!document.getElementById('cofreFeeWallets')) return;
+  const $=id=>document.getElementById(id);
+  const B58=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  let wallets = [{ wallet:'', pct:'1' }]; // 1 carteira default levando o 1% inteiro
+  const pctNum = (v)=> parseFloat(String(v==null?'':v).replace(',','.')) || 0;
+  function mirror(){
+    // A Casa (1%) é tratada pelo backend; aqui só espelhamos as carteiras do usuário.
+    if($('c-fee1')) $('c-fee1').value = ((wallets[0]&&wallets[0].wallet)||'').trim();
+    if($('c-fee1pct')) $('c-fee1pct').value = (wallets[0]&&wallets[0].pct) || '0';
+    if($('c-fee2')) $('c-fee2').value = ((wallets[1]&&wallets[1].wallet)||'').trim();
+    if($('c-fee2pct')) $('c-fee2pct').value = (wallets[1]&&wallets[1].pct) || '0';
+  }
+  function validate(){
+    const msgs=[];
+    const sum = wallets.reduce((s,w)=> s + pctNum(w.pct), 0);
+    for(const w of wallets){ if(w.wallet && !B58.test(w.wallet.trim())) { msgs.push('Carteira base58 inválida.'); break; } }
+    if(Math.abs(sum-1) > 1e-9) msgs.push('A soma das carteiras deve ser 1% (atual: '+sum.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%).');
+    $('cofreFeeErr').textContent = msgs.join(' ');
+    mirror();
+  }
+  function render(){
+    const box=$('cofreFeeWallets'); box.innerHTML='';
+    wallets.forEach((w,i)=>{
+      const row=document.createElement('div'); row.className='feerow';
+      row.innerHTML = '<input class="mono" placeholder="carteira base58" value="'+(w.wallet||'').replace(/"/g,'&quot;')+'">'+
+                      '<input class="pct" inputmode="decimal" placeholder="%" value="'+(w.pct||'').replace(/"/g,'&quot;')+'">'+
+                      (wallets.length>1?'<button type="button" title="remover">✕</button>':'');
+      const ins=row.querySelectorAll('input');
+      ins[0].addEventListener('input', e=>{ wallets[i].wallet=e.target.value; validate(); });
+      ins[1].addEventListener('input', e=>{ wallets[i].pct=e.target.value; validate(); });
+      const rm=row.querySelector('button'); if(rm) rm.addEventListener('click', ()=>{ wallets.splice(i,1); render(); validate(); });
+      box.appendChild(row);
+    });
+  }
+  $('cofreAddWallet').addEventListener('click', ()=>{
+    if(wallets.length>=2) return;
+    // ao abrir a 2ª carteira, sugere dividir 0,6 / 0,4
+    if(wallets.length===1 && pctNum(wallets[0].pct)===1){ wallets[0].pct='0.6'; wallets.push({wallet:'',pct:'0.4'}); }
+    else wallets.push({wallet:'',pct:'0'});
+    render(); validate();
+  });
+  render(); validate();
+})();
+
+// ===================== Escada Evolutiva de Taxas (container da transação / Pool) =====================
+(function(){
+  const stair = document.getElementById('feeStair');
+  if(!stair) return;
+  const FEE = [5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0];           // taxa total por degrau
+  const SUP = ['0–10%','20%','30%','40%','50%','60%','70%','80%','90%','100%']; // % do supply vendido
+  const pct = n => n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+  function soldPct(){ try{ const v=VIEW; if(!v||!v.maxSupply||v.maxSupply===0n) return 0; return Number(v.mintedTotal*10000n/v.maxSupply)/100; }catch(e){ return 0; } }
+  function updateFeeStair(){
+    const sold = soldPct();
+    const cur = Math.min(9, Math.floor(sold/10 + 1e-9)); // degrau pelo high-water-mark (minted_total é monotônico)
+    const locked = cur >= 9;                              // atingiu 10% → trava permanente
+    stair.innerHTML = FEE.map((f,i)=>{
+      const cls = (locked && i===9) ? 'st locked' : (i<cur ? 'st done' : (i===cur ? 'st cur' : 'st'));
+      const top = i===9 ? '10% (Fixo)' : pct(f);
+      return `<div class="${cls}"><div class="top">${top}</div><div class="bar" style="height:${22+i*4}px"></div><div class="bot">${SUP[i]}</div></div>`;
+    }).join('');
+    const feeNow = FEE[cur], val = feeNow - 1.5;
+    const st = document.getElementById('feeStairState');
+    if(st){ st.textContent = locked ? 'Travado em 10% permanente' : ('Degrau '+(cur+1)+'/10 · '+pct(feeNow)); st.className = 'badge '+(locked?'paused':'p1'); }
+    const bk = document.getElementById('feeBreak');
+    if(bk){ bk.innerHTML =
+      '<div class="r"><span>Compra — taxa atual ('+pct(feeNow)+')</span><b>1,5% Casa + '+pct(val)+' valorização</b></div>'+
+      '<div class="r"><span>Venda — taxa operacional</span><b>1,5% Casa · 0% distribuição · 98,5% líquido</b></div>'+
+      '<div class="r"><span>Supply vendido (máx. histórico)</span><b>'+pct(sold)+'</b></div>';
+    }
+  }
+  // atualiza sempre que o pool for renderizado (wrap aditivo do render global)
+  try{ if(typeof render==='function'){ const _r=render; render=function(){ _r.apply(this,arguments); try{updateFeeStair();}catch(e){} }; } }catch(e){}
+  const tb=document.querySelector('.tabs button[data-tab="pool_vaults"]'); if(tb) tb.addEventListener('click', ()=> setTimeout(updateFeeStair,60));
+  updateFeeStair();
+})();
+
+// ===================== Liquidez inicial (lastro) da moeda — calculadora =====================
+(function(){
+  if(!document.getElementById('liqCard')) return;
+  const $=id=>document.getElementById(id);
+  function num(v){ const n=Number(String(v==null?'':v).replace(',','.')); return isFinite(n)?n:0; }
+  function fmtInt(n){ return Math.round(n).toLocaleString('pt-BR'); }
+  function calc(){
+    const supply = parseInt(((($('cfgSupply')&&$('cfgSupply').value)||'').match(/\d/g)||[]).join('')||'0', 10);
+    const price = num($('liqPrice').value);
+    const deposit = num($('liqDeposit').value);
+    const quote = $('liqQuote').value || 'USDC';
+    $('liqSupply').textContent = supply>0 ? fmtInt(supply)+' tokens' : '—';
+    $('liqAporte').textContent = deposit>0 ? fmtInt(deposit)+' '+quote+' + taxas de rede' : '—';
+    $('liqErr').textContent='';
+    if(price<=0){ $('liqReleased').textContent='—'; if(($('liqPrice').value||'').trim()) $('liqErr').textContent='Preço inicial deve ser maior que zero.'; return; }
+    if(deposit<=0){ $('liqReleased').textContent='—'; return; }
+    // Tokens liberados pelo aporte = aporte / preço (limitado ao supply).
+    const released = Math.floor(deposit / price);
+    const capped = supply>0 ? Math.min(released, supply) : released;
+    $('liqReleased').textContent = fmtInt(capped)+' tokens' + (supply>0 && released>supply ? ' (limitado ao supply)' : '');
+  }
+  ['liqPrice','liqDeposit'].forEach(id=> $(id).addEventListener('input', calc));
+  $('liqQuote').addEventListener('change', calc);
+  ['cfgDecimals','cfgSupply'].forEach(id=>{ const e=$(id); if(e) e.addEventListener('input', calc); });
+  calc();
+})();
+</script>
+
+<!-- ============ Lastro Bancário: ligação com /api/bank-reserve ============ -->
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id);};
+  var base=function(){ return (window.CMMD_ENV&&window.CMMD_ENV.API_URL)||localStorage.getItem('cmmd_api')||'http://localhost:3333'; };
+  var busy=false;
+  function usd(micro){ if(micro==null) return '—'; return 'US$ '+(Number(micro)/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function tok(b){ if(b==null) return '—'; return (Number(b)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:6}); }
+  function msg(m,ok){ var e=$('bk-msg'); if(!e) return; e.textContent=m; e.style.color=ok===false?'var(--bad)':(ok?'#1f9d55':''); }
+  function setStatus(s){ var b=$('bk-status'); if(!b) return; b.textContent=s||'—'; }
+
+  async function api(path,opts){
+    var r=await fetch(base()+'/api/bank-reserve'+path, Object.assign({headers:{'content-type':'application/json'}},opts||{}));
+    var j=await r.json().catch(function(){return {};});
+    if(!r.ok) throw new Error((j&&j.error&&j.error.message)||j.message||('HTTP '+r.status));
+    return j;
+  }
+
+  async function loadStatus(){
+    try{
+      var s=await api('/status');
+      $('bk-cnpj').textContent=s.holderCnpj;
+      $('bk-oracle').textContent=s.oracle.threshold+'-de-'+s.oracle.operators.length;
+      $('bk-cred').textContent='v'+s.credentialsVersion+(s.credentialsRevoked?' (revogada)':' · ativa');
+    }catch(e){ msg('Backend indisponível ('+base()+'): '+e.message+'. Ajuste a "API base" na aba Admin/Criar se necessário.',false); }
+  }
+  async function loadView(){
+    try{
+      var v=await api('/view');
+      $('bk-saldo').textContent=usd(v.mock&&v.mock.availableMicro);
+      $('bk-reserva').textContent=v.liquidity?usd(v.liquidity.reservaBancaria):'—';
+      $('bk-liberado').textContent=v.account?tok(v.account.releasedByBank):'—';
+      $('bk-total').textContent=v.liquidity?usd(v.liquidity.liquidezTotal):'—';
+      setStatus(v.account?v.account.status:(v.registered?'—':'NÃO REGISTRADO'));
+    }catch(e){ /* silencioso no polling */ }
+  }
+  async function guard(fn){ if(busy) return; busy=true; try{ await fn(); }catch(e){ msg(e.message,false); } finally{ busy=false; await loadView(); } }
+
+  function wire(){
+    if(!$('bankCard')) return;
+    $('bk-setbal').onclick=function(){ guard(async function(){ var v=Number(($('bk-deposit').value||'0').replace(',','.')); await api('/mock-balance',{method:'POST',body:JSON.stringify({availableUsd:v,minUsd:v})}); msg('Saldo simulado: US$ '+v.toLocaleString('pt-BR'),true); }); };
+    $('bk-withdraw').onclick=function(){ guard(async function(){ await api('/mock-balance',{method:'POST',body:JSON.stringify({availableUsd:0,minUsd:0})}); msg('Conta zerada (saque simulado).',true); }); };
+    $('bk-attest').onclick=function(){ guard(async function(){ msg('Puxando saldo, assinando (M-de-N) e submetendo…'); var r=await api('/attest',{method:'POST',body:'{}'}); msg('Atestação aceita on-chain · seq '+r.sequence+' · tx '+String(r.signature).slice(0,16)+'…',true); }); };
+    $('bk-release').onclick=function(){ guard(async function(){ var amt=Number(($('bk-amount').value||'0').replace(',','.')); msg('Liberando '+amt+' tokens lastreado pelo banco…'); var r=await api('/release',{method:'POST',body:JSON.stringify({amountTokens:amt})}); msg('Tokens liberados · tx '+String(r.signature).slice(0,16)+'…',true); }); };
+    $('bk-refresh').onclick=function(){ guard(async function(){ await api('/refresh',{method:'POST',body:'{}'}); msg('Status reavaliado on-chain.',true); }); };
+    loadStatus(); loadView(); setInterval(loadView,6000);
+  }
+  if(document.readyState!=='loading') wire(); else document.addEventListener('DOMContentLoaded',wire);
 })();
 </script>
 </body>

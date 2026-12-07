@@ -3,7 +3,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use crate::errors::CasaError;
 use crate::events::PoolInitialized;
-use crate::math::{MAX_FEE_BPS, MAX_TOKEN_DECIMALS};
+use crate::math::{MAX_FEE_BPS, MAX_TOKEN_DECIMALS, MODE_EVOLUTIVE};
 use crate::state::*;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug)]
@@ -16,6 +16,10 @@ pub struct InitializePoolParams {
     pub initial_price: u64,
     pub buy_fee_bps: u16,
     pub sell_fee_bps: u16,
+    /// Modelo de taxa da Casa da Moeda (IMUTÁVEL): 0 = 5,5% fixo · 1 = escada 5,5%..10%.
+    pub fee_mode: u8,
+    /// Carteira da Casa da Moeda que recebe o 1,5% (imutável).
+    pub casa_recipient: Pubkey,
 }
 
 /// Cria o token do projeto (supply 0, autoridade de cunhagem = PDA do cofre,
@@ -86,6 +90,8 @@ pub fn handle_initialize_pool(ctx: Context<InitializePool>, params: InitializePo
         CasaError::InvalidFee
     );
     require_keys_neq!(ctx.accounts.token_mint.key(), ctx.accounts.quote_mint.key(), CasaError::SameMint);
+    require!(params.fee_mode <= MODE_EVOLUTIVE, CasaError::InvalidFeeMode);
+    require_keys_neq!(params.casa_recipient, Pubkey::default(), CasaError::CasaRecipientRequired);
 
     let pool = &mut ctx.accounts.pool;
     pool.authority = ctx.accounts.authority.key();
@@ -101,6 +107,10 @@ pub fn handle_initialize_pool(ctx: Context<InitializePool>, params: InitializePo
     pool.initial_price = params.initial_price;
     pool.buy_fee_bps = params.buy_fee_bps;
     pool.sell_fee_bps = params.sell_fee_bps;
+    pool.fee_mode = params.fee_mode;
+    pool.casa_recipient = params.casa_recipient;
+    pool.max_sold_bps = 0;
+    pool.cap_locked = false;
     pool.minting_completed = false;
     pool.minting_completed_at = 0;
     pool.paused = false;

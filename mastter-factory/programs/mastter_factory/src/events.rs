@@ -1,5 +1,14 @@
 use anchor_lang::prelude::*;
 
+/// Emitido quando o 1,5% da Casa da Moeda é coletado (compra ou venda).
+#[event]
+pub struct CasaFeeCollected {
+    pub pool: Pubkey,
+    pub amount: u64,
+    pub to: Pubkey,
+    pub on_buy: bool,
+}
+
 #[event]
 pub struct PoolInitialized {
     pub pool: Pubkey,

@@ -29,6 +29,27 @@
       "when": 1795008776916,
       "tag": "0003_optimal_mephistopheles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795659819397,
+      "tag": "0004_new_lady_deathstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795699254516,
+      "tag": "0005_fuzzy_phantom_reporter",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795791349411,
+      "tag": "0006_magical_turbo",
+      "breakpoints": true
     }
   ]
 }

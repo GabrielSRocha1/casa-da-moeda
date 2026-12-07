@@ -255,8 +255,107 @@ export const emailVerificationCodes = pgTable(
   (t) => [index('email_verification_codes_email_idx').on(t.email)],
 );
 
+// ---------------------------------------------------------------- Token customizável (criador)
+/**
+ * Configuração de um token "customizável" (novo modo do criador na aba Cunhagem).
+ * Totalmente ADITIVO: não altera `tokens` nem nenhum fluxo existente.
+ * Imagem, categoria e tipo (standard) são IMUTÁVEIS após a criação (ver token-config.service).
+ * A emissão on-chain do token customizável é da fase 2 (campo `onchainMint` fica nulo até lá).
+ */
+export const tokenStandardEnum = pgEnum('token_standard', ['spl', 'token-2022']);
+export const tokenCategoryEnum = pgEnum('token_category', ['crypto_currency', 'utility_token']);
+export const tokenConfigStatusEnum = pgEnum('token_config_status', ['LOCKED']);
+
+export const tokenConfigs = pgTable(
+  'token_configs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 60 }).notNull(),
+    symbol: varchar('symbol', { length: 10 }).notNull(),
+
+    // Identidade imutável
+    imageUrl: text('image_url'),
+    imageLocked: boolean('image_locked').notNull().default(true),
+    category: tokenCategoryEnum('category').notNull(),
+    standard: tokenStandardEnum('standard').notNull().default('spl'),
+
+    // Revogar autoridades
+    revokeMint: boolean('revoke_mint').notNull().default(false),
+    revokeFreeze: boolean('revoke_freeze').notNull().default(false),
+    revokeUpdate: boolean('revoke_update').notNull().default(false),
+
+    // Taxa de transação (bps) + rateio por carteira
+    transferFeeBps: integer('transfer_fee_bps').notNull().default(0),
+    feeRecipients: jsonb('fee_recipients')
+      .$type<Array<{ wallet: string; bps: number }>>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+
+    // Deflação / reflexão (frações da taxa, em bps)
+    deflationEnabled: boolean('deflation_enabled').notNull().default(false),
+    deflationBurnBps: integer('deflation_burn_bps').notNull().default(0),
+    reflectionEnabled: boolean('reflection_enabled').notNull().default(false),
+    reflectionBps: integer('reflection_bps').notNull().default(0),
+    reflectionMinHold: numeric('reflection_min_hold', { precision: 30, scale: 0 }).notNull().default('0'),
+
+    // Limites de negociação
+    antiWhaleEnabled: boolean('anti_whale_enabled').notNull().default(false),
+    maxWalletBps: integer('max_wallet_bps').notNull().default(0),
+    maxTxBps: integer('max_tx_bps').notNull().default(0),
+    /** Carteiras isentas do anti-baleia (podem exceder os limites). Máx. 32. */
+    antiWhaleExempt: jsonb('anti_whale_exempt').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    antiBotEnabled: boolean('anti_bot_enabled').notNull().default(false),
+    antiBotWindowBlocks: integer('anti_bot_window_blocks').notNull().default(0),
+    blacklistEnabled: boolean('blacklist_enabled').notNull().default(false),
+    blacklist: jsonb('blacklist').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+
+    // Vínculos
+    creatorWallet: varchar('creator_wallet', { length: 100 }),
+    onchainMint: varchar('onchain_mint', { length: 100 }),
+    status: tokenConfigStatusEnum('status').notNull().default('LOCKED'),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('token_configs_symbol_idx').on(t.symbol),
+    index('token_configs_creator_idx').on(t.creatorWallet),
+  ],
+);
+
+// ---------------------------------------------------------------- Taxas de Transações do cofre (Casa da Moeda)
+/**
+ * Config dos dois modelos de taxa da COMPRA DO COFRE (mastter_factory / pool), por mint.
+ * ADITIVO: não altera `tokens`, `token_configs`, nem o módulo factory existente.
+ *   - 'off'        → sem modelo (usa o buy_fee_bps atual do pool, inalterado)
+ *   - 'unica'      → 5,5% total na compra = 1,5% Casa da Moeda + 4% holders (reserva)
+ *   - 'evolutiva'  → degrau 0..9 = 4%..8,5% (0,5 em 0,5), tudo p/ holders (reserva)
+ * Modelos mutuamente exclusivos.
+ */
+export const cofreFeeModelEnum = pgEnum('cofre_fee_model', ['off', 'unica', 'evolutiva']);
+
+export const cofreFeeConfigs = pgTable('cofre_fee_configs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  /** Mint do token cujo cofre é configurado (1 config por mint). */
+  tokenMint: varchar('token_mint', { length: 100 }).notNull().unique(),
+  model: cofreFeeModelEnum('model').notNull().default('off'),
+  /** Degrau da taxa evolutiva: 0 = 4% … 9 = 8,5%. */
+  evoStep: integer('evo_step').notNull().default(0),
+  /** Carteira da Casa da Moeda (recebe 1,5% no modelo único). */
+  casaRecipient: varchar('casa_recipient', { length: 100 }),
+  /** Espelho dos bps fixos do modelo único (telemetria/auditoria). */
+  casaBps: integer('casa_bps').notNull().default(150),
+  holdersBps: integer('holders_bps').notNull().default(400),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Token = typeof tokens.$inferSelect;
 export type NewToken = typeof tokens.$inferInsert;
+export type TokenConfig = typeof tokenConfigs.$inferSelect;
+export type NewTokenConfig = typeof tokenConfigs.$inferInsert;
+export type CofreFeeConfig = typeof cofreFeeConfigs.$inferSelect;
+export type NewCofreFeeConfig = typeof cofreFeeConfigs.$inferInsert;
 export type P2POrder = typeof p2pOrders.$inferSelect;
 export type P2POrderEvent = typeof p2pOrderEvents.$inferSelect;
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];

@@ -267,6 +267,10 @@
                       class="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 font-mono text-sm text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
                     <button type="button" id="p2pPaste" class="shrink-0 rounded-xl border border-casa-blue/30 px-4 text-sm font-semibold text-casa-blue hover:bg-casa-sky">Colar</button>
                   </div>
+                  <button type="button" id="p2pConnect" class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-casa-blue/30 bg-casa-sky/40 px-4 py-2.5 text-sm font-semibold text-casa-blue transition hover:bg-casa-sky">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M16 12h.01M2 10h20"/></svg>
+                    <span>Conectar carteira Solana (Verum / Phantom / Solflare)</span>
+                  </button>
                   <p class="mt-1 text-xs text-ink-soft">Auto-custódia exclusiva: os ativos vão direto para a sua carteira. Nunca informe sua frase-semente (seed phrase).</p>
                   <p class="field-error mt-1 hidden text-sm text-down" data-for="p2pWallet"></p>
                 </div>
@@ -402,6 +406,10 @@
           <div class="flex gap-2">
             <input id="payCopyCode" readonly data-i18n-skip class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-xs text-ink" />
             <button type="button" id="payCopyBtn" class="shrink-0 rounded-xl bg-casa-blue px-4 text-sm font-semibold text-white hover:bg-casa-navy">Copiar</button>
+          </div>
+          <div class="mt-3 flex items-start gap-2 rounded-xl border-l-4 border-casa-gold bg-casa-sun px-3 py-2.5 text-xs text-ink-strong">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-casa-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            <span><strong>Atenção — recomendação:</strong> para que seu Pix não seja estornado, use como descrição <strong>"Master Digital"</strong>. Identifique <strong>"Master Digital"</strong> na descrição do seu comprovante.</span>
           </div>
         </div>
 
@@ -1386,6 +1394,9 @@
           }
         });
 
+        // Conectar carteira Solana (Phantom / Solflare) e puxar a chave pública.
+        $('#p2pConnect').addEventListener('click', () => this.connectWallet());
+
         $('#p2pForm').addEventListener('submit', e => { e.preventDefault(); this.submit(); });
         this.updateSummary();
       },
@@ -1396,6 +1407,54 @@
         const open = typeof force === 'boolean' ? force : !this.isOpen();
         $('#p2pToggle').setAttribute('aria-expanded', String(open));
         $('#p2pPanel').classList.toggle('is-open', open);
+      },
+
+      /**
+       * Conecta a uma carteira Solana (Phantom / Solflare) e puxa a chave
+       * pública para o campo. Só lê o endereço público — nunca a seed phrase.
+       */
+      async connectWallet() {
+        // Provider padrão do Solana Wallet Standard. Prioriza a Verum Wallet
+        // (window.verum / window.verumWallet), depois Phantom e Solflare; todas
+        // expõem um provider compatível que também cai em window.solana.
+        const provider =
+          window.verum ||
+          window.verumWallet ||
+          (window.solana && window.solana.isVerum ? window.solana : null) ||
+          (window.phantom && window.phantom.solana) ||
+          window.solflare ||
+          (window.solana && window.solana.isPhantom ? window.solana : null) ||
+          window.solana || null;
+
+        if (!provider || typeof provider.connect !== 'function') {
+          toast(t('Nenhuma carteira Solana encontrada. Instale a Verum, Phantom ou Solflare, ou cole o endereço público manualmente.'), 'info');
+          $('#p2pWallet').focus();
+          return;
+        }
+
+        const btn = $('#p2pConnect');
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+        try {
+          const res = await provider.connect();
+          // O endereço vem como PublicKey (res.publicKey) ou já conectado no provider.
+          const pk = (res && res.publicKey) || provider.publicKey;
+          const address = pk ? pk.toString() : '';
+          if (!isValidWallet(address)) {
+            toast(t('Não foi possível ler o endereço da carteira. Cole o endereço público manualmente.'), 'info');
+            return;
+          }
+          $('#p2pWallet').value = address;
+          setError('p2pWallet', '');
+          this.checkWalletRemote();
+          toast(t('Carteira conectada: {addr}', { addr: address.slice(0, 4) + '…' + address.slice(-4) }), 'success');
+        } catch (err) {
+          // Usuário cancelou no popup da carteira (code 4001) ou outro erro.
+          toast(t('Conexão com a carteira cancelada.'), 'info');
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+        }
       },
 
       /** Chamado pelos botões "Comprar [Ativo]" do carrossel. */

@@ -110,11 +110,61 @@ pub fn current_price_scaled(
     Ok(num / circulating as u128)
 }
 
+// ===================== Lastro bancario (PROMPT_MESTRE v6) =====================
+
+/// Reserva bancaria reconhecida (micro-USD) = saldo_considerado × (10000 − haircut)/10000,
+/// com floor. haircut >= 10000 (100%) zera a reserva (secao 5.2).
+pub fn recognized_reserve_usd(considered_usd: u64, haircut_total_bps: u64) -> Result<u64, MathError> {
+    if haircut_total_bps >= BPS {
+        return Ok(0);
+    }
+    let keep = BPS - haircut_total_bps;
+    to_u64(mul_div_floor(considered_usd as u128, keep as u128, BPS as u128)?)
+}
+
+/// Converte uma reserva reconhecida em micro-USD para a quantidade MAXIMA de
+/// tokens que ela lastreia, usando o preco inicial do pool (unidades minimas de
+/// lastro por 1 token inteiro): usd_micro × 10^token_dec / initial_price (floor).
+/// Identico, em formula, a `initial_circulating`.
+pub fn reserve_usd_to_token_units(
+    usd_micro: u64,
+    token_dec: u8,
+    initial_price: u64,
+) -> Result<u64, MathError> {
+    initial_circulating(usd_micro, token_dec, initial_price)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const U: u64 = 1_000_000; // 6 casas (token e lastro no Vetor A)
+
+    #[test]
+    fn haircut_zera_e_aplica() {
+        // sem haircut: reconhece integral
+        assert_eq!(recognized_reserve_usd(1_000 * U, 0).unwrap(), 1_000 * U);
+        // haircut 2% sobre 1000 => 980
+        assert_eq!(recognized_reserve_usd(1_000 * U, 200).unwrap(), 980 * U);
+        // haircut 100% => 0
+        assert_eq!(recognized_reserve_usd(1_000 * U, 10_000).unwrap(), 0);
+        // haircut acima de 100% => 0 (clamp logico)
+        assert_eq!(recognized_reserve_usd(1_000 * U, 12_000).unwrap(), 0);
+    }
+
+    #[test]
+    fn reserva_usd_para_tokens() {
+        // 100 USD reconhecidos, preco 1,00/token, 6 casas => 100 tokens
+        assert_eq!(
+            reserve_usd_to_token_units(100 * U, 6, U).unwrap(),
+            100 * U
+        );
+        // preco 2,00/token => metade dos tokens
+        assert_eq!(
+            reserve_usd_to_token_units(100 * U, 6, 2 * U).unwrap(),
+            50 * U
+        );
+    }
 
     #[test]
     fn vetor_a_fluxo_completo() {

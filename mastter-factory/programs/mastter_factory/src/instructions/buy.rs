@@ -6,9 +6,11 @@ use anchor_spl::token::{
 };
 
 use crate::errors::{math_err, CasaError};
-use crate::events::{MintingCompleted, TokensBought};
+use crate::events::{CasaFeeCollected, MintingCompleted, TokensBought};
 use crate::instructions::snapshot;
-use crate::math::{current_price, quote_buy};
+use crate::math::{
+    buy_total_fee_bps, current_price, fee_of, quote_buy, CASA_FIXED_BPS, FEE_CAP_BPS,
+};
 use crate::state::*;
 
 #[derive(Accounts)]
@@ -52,6 +54,15 @@ pub struct Buy<'info> {
     )]
     pub buyer_token_account: Box<Account<'info, TokenAccount>>,
 
+    /// Conta de USDC da Casa da Moeda que recebe o 1,5% operacional.
+    /// O dono é validado contra `pool.casa_recipient` dentro da instrução.
+    #[account(
+        mut,
+        token::mint = quote_mint,
+        token::token_program = token_program,
+    )]
+    pub casa_quote_account: Box<Account<'info, TokenAccount>>,
+
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
@@ -61,14 +72,50 @@ pub struct Buy<'info> {
 pub fn handle_buy(ctx: Context<Buy>, quote_in: u64, min_tokens_out: u64) -> Result<()> {
     require!(!ctx.accounts.pool.paused, CasaError::Paused);
 
-    let snap = snapshot(
+    // A conta da Casa da Moeda tem de pertencer à carteira imutável do cofre.
+    require_keys_eq!(
+        ctx.accounts.casa_quote_account.owner,
+        ctx.accounts.pool.casa_recipient,
+        CasaError::InvalidAddress
+    );
+
+    let mut snap = snapshot(
         &ctx.accounts.pool,
         &ctx.accounts.token_mint,
         &ctx.accounts.token_vault,
         &ctx.accounts.quote_vault,
     )?;
+
+    // Taxa total da compra = 1,5% Casa + distribuição (4,0% fixo ou escada até 8,5%).
+    // O high-water-mark `max_sold_bps` nunca recua e trava em 10% total.
+    let total_fee_bps = {
+        let pool = &mut ctx.accounts.pool;
+        let sold_bps = u16::try_from(
+            (pool.total_tokens_bought as u128)
+                .checked_mul(crate::math::BPS as u128)
+                .ok_or(CasaError::MathOverflow)?
+                .checked_div(pool.max_supply as u128)
+                .ok_or(CasaError::MathOverflow)?,
+        )
+        .unwrap_or(crate::math::BPS as u16)
+        .min(crate::math::BPS as u16);
+        if sold_bps > pool.max_sold_bps {
+            pool.max_sold_bps = sold_bps;
+        }
+        let total = buy_total_fee_bps(pool.fee_mode, pool.max_sold_bps)
+            .ok_or(CasaError::InvalidFeeMode)?;
+        if total >= FEE_CAP_BPS {
+            pool.cap_locked = true;
+        }
+        total
+    };
+    snap.buy_fee_bps = total_fee_bps;
+
     let q = quote_buy(&snap, quote_in).map_err(math_err)?;
     require!(q.tokens_out >= min_tokens_out, CasaError::SlippageExceeded);
+
+    // Parcela operacional da Casa da Moeda (1,5% do valor cobrado).
+    let casa_fee = fee_of(q.quote_charged, CASA_FIXED_BPS).map_err(math_err)?;
 
     let token_mint_key = ctx.accounts.token_mint.key();
     let bump = ctx.accounts.pool.bump;
@@ -107,6 +154,31 @@ pub fn handle_buy(ctx: Context<Buy>, quote_in: u64, min_tokens_out: u64) -> Resu
         q.quote_charged,
         ctx.accounts.quote_mint.decimals,
     )?;
+
+    // 1b. 1,5% operacional do cofre → Casa da Moeda. O comprador é o único pagador;
+    //     o restante da taxa (4,0%..8,5%) fica no cofre e valoriza a base.
+    if casa_fee > 0 {
+        token::transfer_checked(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                TransferChecked {
+                    from: ctx.accounts.quote_vault.to_account_info(),
+                    mint: ctx.accounts.quote_mint.to_account_info(),
+                    to: ctx.accounts.casa_quote_account.to_account_info(),
+                    authority: ctx.accounts.pool.to_account_info(),
+                },
+                signer_seeds,
+            ),
+            casa_fee,
+            ctx.accounts.quote_mint.decimals,
+        )?;
+        emit!(CasaFeeCollected {
+            pool: ctx.accounts.pool.key(),
+            amount: casa_fee,
+            to: ctx.accounts.casa_quote_account.key(),
+            on_buy: true,
+        });
+    }
 
     // 2. Estoque do cofre → comprador
     if q.from_inventory > 0 {

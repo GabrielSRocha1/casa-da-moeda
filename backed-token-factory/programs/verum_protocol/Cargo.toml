@@ -1,0 +1,38 @@
+[package]
+name = "verum_protocol"
+version = "1.0.0"
+description = "Casa da Moeda Master Digital — Programa unificado (emissor lastreado, fabrica customizavel, transfer hook, pool de liquidez e cofre de cunhagem) num unico programa Solana"
+edition = "2021"
+rust-version = "1.84"
+license = "UNLICENSED"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "verum_protocol"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+anchor-debug = []
+# Permite o admin assinar pool_initialize direto (para testar sem a Casa da Moeda).
+# NUNCA habilitar em build de mainnet (verificado por script de CI).
+devnet = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=0.31.1", features = ["init-if-needed"] }
+anchor-spl = { version = "=0.31.1", features = ["token_2022", "token_2022_extensions"] }
+spl-transfer-hook-interface = "=0.9.0"
+spl-tlv-account-resolution = "=0.9.0"
+
+[dev-dependencies]
+# Apenas proptest: os testes de unidade portados (math/compute) sao puros.
+# NAO adicionar solana-program-test/solana-sdk aqui — arrastam solana-accounts-db
+# -> blake3 ^1.8.2 -> cpufeatures 0.3.1 (edition2024) e quebram o build SBF (cargo 1.84).
+proptest = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }

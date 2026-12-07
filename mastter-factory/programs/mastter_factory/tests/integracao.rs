@@ -23,7 +23,11 @@ const USDC: u64 = 1_000_000;
 const TK: u64 = 1_000_000_000;
 const P0: u64 = 1_000 * 1_000_000_000; // US$ 0,001 por token
 const MAX_SUPPLY: u64 = 1_000_000 * TK; // 1.000.000 tokens → US$ 1.000 na fase 1
-const FEE: u16 = 100; // 1%
+const FEE: u16 = 100; // 1% — valor passado em buy_fee_bps/sell_fee_bps do pool (hoje ignorado)
+// Taxas EFETIVAS da Casa (o contrato ignora buy/sell_fee_bps e usa o modelo imutável):
+//  fee_mode=0 → compra 5,5% (1,5% Casa que SAI do cofre + 4% distribuição que fica); venda 1,5% (sai).
+const BUY_FEE_BPS: u64 = 550;
+const SELL_FEE_BPS: u64 = 150;
 
 fn process<'a, 'b, 'c, 'd>(
     program_id: &'a Pubkey,
@@ -125,6 +129,7 @@ impl Env {
                 quote_vault: self.quote_vault,
                 buyer_quote_account: self.usdc_ata(buyer),
                 buyer_token_account: self.tk_ata(buyer),
+                casa_quote_account: self.usdc_ata(&self.admin.pubkey()),
                 token_program: spl_token::ID,
                 associated_token_program: anchor_spl::associated_token::ID,
                 system_program: solana_sdk::system_program::ID,
@@ -146,6 +151,7 @@ impl Env {
                 quote_vault: self.quote_vault,
                 seller_token_account: self.tk_ata(seller),
                 seller_quote_account: self.usdc_ata(seller),
+                casa_quote_account: self.usdc_ata(&self.admin.pubkey()),
                 token_program: spl_token::ID,
             }
             .to_account_metas(None),
@@ -191,8 +197,12 @@ fn init_ix(
     admin: &Pubkey,
     token_mint: &Pubkey,
     usdc_mint: &Pubkey,
-    params: InitializePoolParams,
+    mut params: InitializePoolParams,
 ) -> (Instruction, Pubkey, Pubkey, Pubkey) {
+    // A Casa da Moeda do teste é o próprio admin (carteira não-default exigida).
+    if params.casa_recipient == Pubkey::default() {
+        params.casa_recipient = *admin;
+    }
     let pool = Pubkey::find_program_address(&[POOL_SEED, token_mint.as_ref()], &mastter_factory::ID).0;
     let token_vault = Pubkey::find_program_address(&[TOKEN_VAULT_SEED, pool.as_ref()], &mastter_factory::ID).0;
     let quote_vault = Pubkey::find_program_address(&[QUOTE_VAULT_SEED, pool.as_ref()], &mastter_factory::ID).0;
@@ -222,6 +232,8 @@ fn default_params() -> InitializePoolParams {
         initial_price: P0,
         buy_fee_bps: FEE,
         sell_fee_bps: FEE,
+        fee_mode: 0, // MODE_FIXED
+        casa_recipient: Pubkey::default(), // init_ix substitui pelo admin
     }
 }
 
@@ -256,6 +268,13 @@ async fn setup(params: Option<InitializePoolParams>) -> (Env, Result<(), BanksCl
         ),
         spl_token::instruction::initialize_mint(&spl_token::ID, &env.usdc_mint.pubkey(), &payer, None, 6).unwrap(),
         system_instruction::transfer(&payer, &env.admin.pubkey(), 5_000_000_000),
+        // ATA de USDC da Casa da Moeda (admin = casa_recipient nos testes): recebe o 1,5% em compras e vendas.
+        anchor_spl::associated_token::spl_associated_token_account::instruction::create_associated_token_account(
+            &payer,
+            &env.admin.pubkey(),
+            &env.usdc_mint.pubkey(),
+            &spl_token::ID,
+        ),
     ];
     let usdc = env.usdc_mint.insecure_clone();
     env.send(&ixs, &[&usdc]).await.unwrap();
@@ -312,15 +331,19 @@ async fn t03_compra_fase1_cunha_no_ato() {
     let (mut env, r) = setup(None).await;
     r.unwrap();
     let alice = env.new_user(1_000 * USDC).await;
-    let ix = env.buy_ix(&alice.pubkey(), 100 * USDC, 99_000 * TK);
+    let ix = env.buy_ix(&alice.pubkey(), 100 * USDC, 94_500 * TK);
     env.send(&[ix], &[&alice]).await.unwrap();
 
-    assert_eq!(env.token_balance(env.tk_ata(&alice.pubkey())).await, 99_000 * TK);
-    assert_eq!(env.mint_state(env.token_mint.pubkey()).await.supply, 99_000 * TK);
-    assert_eq!(env.token_balance(env.quote_vault).await, 100 * USDC, "taxa fica no cofre");
+    // 100 USDC − 5,5% = 94,5 USDC líquido → 94.500 tokens a US$ 0,001.
+    assert_eq!(env.token_balance(env.tk_ata(&alice.pubkey())).await, 94_500 * TK);
+    assert_eq!(env.mint_state(env.token_mint.pubkey()).await.supply, 94_500 * TK);
+    // Do cofre sai só o 1,5% da Casa; os 4% de distribuição ficam na reserva.
+    assert_eq!(env.token_balance(env.quote_vault).await, 98_500_000, "cofre retém tudo menos o 1,5% da Casa");
+    let casa_ata = env.usdc_ata(&env.admin.pubkey());
+    assert_eq!(env.token_balance(casa_ata).await, 1_500_000, "1,5% vai para a Casa da Moeda");
     assert_eq!(env.token_balance(env.usdc_ata(&alice.pubkey())).await, 900 * USDC);
     let p = env.pool_state().await;
-    assert_eq!(p.minted_total, 99_000 * TK);
+    assert_eq!(p.minted_total, 94_500 * TK);
     assert!(!p.minting_completed);
 }
 
@@ -356,9 +379,9 @@ async fn t05_injecao_sem_token_nao_altera_supply_nem_preco_fase1() {
     assert_eq!(rec.depositor, investor.pubkey());
     assert!(!rec.during_capitalization);
 
-    // preço da fase 1 continua fixo: 100 USDC ainda compram 99.000 tokens
+    // preço da fase 1 continua fixo: 100 USDC − 5,5% ainda compram 94.500 tokens
     let alice = env.new_user(100 * USDC).await;
-    let ix = env.buy_ix(&alice.pubkey(), 100 * USDC, 99_000 * TK);
+    let ix = env.buy_ix(&alice.pubkey(), 100 * USDC, 94_500 * TK);
     env.send(&[ix], &[&alice]).await.unwrap();
 }
 
@@ -383,18 +406,18 @@ async fn t07_venda_fase1_preco_fixo_e_estoque_reaproveitado() {
     let ix = env.buy_ix(&alice.pubkey(), 100 * USDC, 0);
     env.send(&[ix], &[&alice]).await.unwrap();
 
-    let ix = env.sell_ix(&alice.pubkey(), 9_000 * TK, 8_910_000);
-    env.send(&[ix], &[&alice]).await.unwrap(); // 9 USDC bruto − 1% = 8,91
-    assert_eq!(env.token_balance(env.usdc_ata(&alice.pubkey())).await, 900 * USDC + 8_910_000);
+    let ix = env.sell_ix(&alice.pubkey(), 9_000 * TK, 8_865_000);
+    env.send(&[ix], &[&alice]).await.unwrap(); // 9 USDC bruto − 1,5% = 8,865
+    assert_eq!(env.token_balance(env.usdc_ata(&alice.pubkey())).await, 900 * USDC + 8_865_000);
     assert_eq!(env.token_balance(env.token_vault).await, 9_000 * TK, "tokens voltam ao estoque");
-    assert_eq!(env.mint_state(env.token_mint.pubkey()).await.supply, 99_000 * TK, "venda não queima");
+    assert_eq!(env.mint_state(env.token_mint.pubkey()).await.supply, 94_500 * TK, "venda não queima");
 
-    // próxima compra usa o estoque antes de cunhar
+    // próxima compra usa o estoque antes de cunhar (10 USDC − 5,5% = 9,45 → 9.450 tokens)
     let bob = env.new_user(100 * USDC).await;
-    let ix = env.buy_ix(&bob.pubkey(), 10 * USDC, 0); // 9.900 tokens
+    let ix = env.buy_ix(&bob.pubkey(), 10 * USDC, 0);
     env.send(&[ix], &[&bob]).await.unwrap();
     assert_eq!(env.token_balance(env.token_vault).await, 0);
-    assert_eq!(env.pool_state().await.minted_total, 99_000 * TK + 900 * TK);
+    assert_eq!(env.pool_state().await.minted_total, 94_500 * TK + 450 * TK);
 }
 
 #[tokio::test]
@@ -407,7 +430,7 @@ async fn t08_ultimo_token_conclui_cunhagem_e_revoga_autoridade() {
     env.send(&[ix], &[&whale]).await.unwrap();
 
     let paid = 5_000 * USDC - env.token_balance(env.usdc_ata(&whale.pubkey())).await;
-    assert_eq!(paid, 1_010_101_011, "ceil(1000 USDC / 0,99)");
+    assert_eq!(paid, 1_058_201_059, "ceil(1000 USDC / 0,945)");
     let mint = env.mint_state(env.token_mint.pubkey()).await;
     assert_eq!(mint.supply, MAX_SUPPLY);
     assert_eq!(mint.mint_authority, COption::None, "cunhagem encerrada para sempre");
@@ -428,7 +451,7 @@ async fn t09_fase2_preco_reserva_sobre_circulacao() {
     let whale = env.new_user(5_000 * USDC).await;
     let ix = env.buy_ix(&whale.pubkey(), 5_000 * USDC, 0);
     env.send(&[ix], &[&whale]).await.unwrap();
-    let reserve0 = env.token_balance(env.quote_vault).await; // 1.010,101011 USDC
+    let reserve0 = env.token_balance(env.quote_vault).await; // cobrado 1.058,201059 − 1,5% Casa = 1.042,328044
 
     // capital injetado na fase 2 valoriza o token
     let investor = env.new_user(10_000 * USDC).await;
@@ -439,10 +462,10 @@ async fn t09_fase2_preco_reserva_sobre_circulacao() {
     let rec_acc = env.ctx.banks_client.get_account(env.deposit_pda(&[1u8; 32])).await.unwrap().unwrap();
     assert!(DepositRecord::try_deserialize(&mut rec_acc.data.as_slice()).unwrap().during_capitalization);
 
-    // venda: recebe tokens × reserva / circulação, menos 1%
+    // venda: recebe tokens × reserva / circulação, menos 1,5% (Casa)
     let sell_amt = 100_000 * TK;
     let gross = ((sell_amt as u128 * reserve as u128) / MAX_SUPPLY as u128) as u64;
-    let net = gross - gross / 100;
+    let net = gross - gross * SELL_FEE_BPS / 10000;
     let before = env.token_balance(env.usdc_ata(&whale.pubkey())).await;
     let ix = env.sell_ix(&whale.pubkey(), sell_amt, net);
     env.send(&[ix], &[&whale]).await.unwrap();
@@ -455,7 +478,8 @@ async fn t09_fase2_preco_reserva_sobre_circulacao() {
 
     // compra na fase 2 sai do estoque, ao preço reserva/circulação, sem cunhar
     let bob = env.new_user(100 * USDC).await;
-    let expected = ((99 * USDC) as u128 * circ2 as u128 / reserve2 as u128) as u64; // 100 − 1%
+    let net_in = 100 * USDC - 100 * USDC * BUY_FEE_BPS / 10000; // 100 − 5,5%
+    let expected = (net_in as u128 * circ2 as u128 / reserve2 as u128) as u64;
     let ix = env.buy_ix(&bob.pubkey(), 100 * USDC, expected);
     env.send(&[ix], &[&bob]).await.unwrap();
     assert_eq!(env.token_balance(env.tk_ata(&bob.pubkey())).await, expected);
@@ -604,12 +628,18 @@ async fn t13_integridade_todos_conseguem_sair() {
         env.send(&[ix], &[u]).await.unwrap();
         assert_eq!(env.token_balance(env.tk_ata(&u.pubkey())).await, 0);
     }
-    // tudo voltou ao estoque; sobra no cofre só a taxa retida + arredondamentos
+    // tudo voltou ao estoque; sobra no cofre a distribuição retida + arredondamentos
     assert_eq!(env.token_balance(env.token_vault).await, MAX_SUPPLY);
     let p = env.pool_state().await;
     let reserve = env.token_balance(env.quote_vault).await;
+    // O 1,5% da Casa (compra e venda) saiu do cofre para a ATA do admin → entra na conta.
+    let casa_ata = env.usdc_ata(&env.admin.pubkey());
+    let casa_total = env.token_balance(casa_ata).await;
     assert_eq!(
         reserve as u128,
-        p.total_quote_from_buys as u128 + p.total_quote_injected as u128 - p.total_quote_paid_on_sells as u128
+        p.total_quote_from_buys as u128 + p.total_quote_injected as u128
+            - p.total_quote_paid_on_sells as u128
+            - casa_total as u128,
+        "reserva = compras + injeções − pago em vendas − 1,5% da Casa que saiu do cofre"
     );
 }

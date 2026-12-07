@@ -26,7 +26,9 @@ const { AnchorProvider, BN, Program, Wallet } = require('@coral-xyz/anchor');
 
 /** Sementes das PDAs — devem casar com os SEED_* do programa Rust (modelo casa_da_moeda). */
 const SEED = {
-  pool: 'pool',
+  // MERGE verum_protocol: o cofre (ex-mastter_factory) usa seed `mf_pool`
+  // (renomeada de `pool` para não colidir com o pool de liquidez no programa único).
+  pool: 'mf_pool',
   tokenVault: 'token_vault',
   quoteVault: 'quote_vault',
   deposit: 'deposit',
@@ -40,6 +42,8 @@ export interface FactoryClientConfig {
   buyerSecretKey?: string;
   /** Mint da moeda de cotação (USDC) usada ao criar novos pools. */
   quoteMint?: string;
+  /** Carteira imutável da Casa da Moeda que recebe o 1,5%. Default: o signer. */
+  casaRecipient?: string;
   logger: Logger;
   commitment?: Commitment;
 }
@@ -48,12 +52,20 @@ export interface InitializePoolInput {
   /** Mint da moeda de cotação (USDC). Default: cfg.quoteMint. */
   quoteMint?: string;
   tokenDecimals: number;
-  /** Supply máximo em unidades-base (tokens inteiros × 10^decimais). */
+  /** Supply máximo em unidades-base (tokens inteiros × 10^decimais). 100% pré-cunhado. */
   maxSupply: bigint | string | number;
   /** Preço inicial: unidades-base de quote por 1 token inteiro × 1e9. */
   initialPrice: bigint | string | number;
-  buyFeeBps: number;
-  sellFeeBps: number;
+  /** Carteira da Casa da Moeda (recebe 1% imutável). Default: cfg.casaRecipient ou o signer. */
+  casaRecipient?: string;
+  /** Carteira de taxa 1 (recebe feeBps1 do 1% extra). Default: a carteira da Casa. */
+  feeRecipient1?: string;
+  /** Fatia da carteira 1 em bps (0..100). Default: 100 − feeBps2. */
+  feeBps1?: number;
+  /** Carteira de taxa 2 (opcional). Omissão = nenhuma. */
+  feeRecipient2?: string;
+  /** Fatia da carteira 2 em bps (0..100). Default: 0. Exige feeRecipient2 quando > 0. */
+  feeBps2?: number;
   simulate?: boolean;
 }
 
@@ -113,6 +125,8 @@ export class FactoryClient {
   private readonly program: AnchorProgram;
   private readonly commitment: Commitment;
   private readonly defaultQuoteMint: PublicKey | null;
+  /** Carteira imutável da Casa da Moeda (recebe o 1,5%). Default: o signer. */
+  private readonly casaRecipient: PublicKey;
   private readonly holdersCache = new Map<string, { at: number; data: HoldersResult }>();
 
   constructor(private readonly cfg: FactoryClientConfig) {
@@ -120,10 +134,28 @@ export class FactoryClient {
     this.conn = new Connection(cfg.rpcUrl, this.commitment);
     this.signer = loadTreasuryKeypair({ treasuryKeypairPath: cfg.buyerKeypairPath, treasurySecretKey: cfg.buyerSecretKey });
     const provider = new AnchorProvider(this.conn, new Wallet(this.signer), { commitment: this.commitment });
-    const idl = JSON.parse(readFileSync(new URL('./idl/mastter_factory.json', import.meta.url), 'utf8'));
+    // MERGE: IDL do programa unificado. O programId vem do campo `address` dele.
+    const idl = JSON.parse(readFileSync(new URL('./idl/verum_protocol.json', import.meta.url), 'utf8'));
     this.program = new Program(idl, provider);
     this.programId = this.program.programId;
     this.defaultQuoteMint = cfg.quoteMint ? new PublicKey(cfg.quoteMint) : null;
+    this.casaRecipient = cfg.casaRecipient ? new PublicKey(cfg.casaRecipient) : this.signer.publicKey;
+  }
+
+  /** ATA de quote de uma carteira (criada sob demanda, paga pelo signer). */
+  private async casaQuoteAta(quoteMint: PublicKey, owner: PublicKey): Promise<PublicKey> {
+    return (await getOrCreateAssociatedTokenAccount(this.conn, this.signer, quoteMint, owner)).address;
+  }
+
+  /** ATAs de quote das carteiras de taxa 1 (obrigatória) e 2 (opcional → null). */
+  private async feeAccounts(
+    quoteMint: PublicKey,
+    p: any,
+  ): Promise<{ feeAccount1: PublicKey; feeAccount2: PublicKey | null }> {
+    const feeAccount1 = await this.casaQuoteAta(quoteMint, p.feeRecipient1 as PublicKey);
+    const fr2 = p.feeRecipient2 as PublicKey;
+    const feeAccount2 = fr2 && !fr2.equals(PublicKey.default) ? await this.casaQuoteAta(quoteMint, fr2) : null;
+    return { feeAccount1, feeAccount2 };
   }
 
   get signerAddress(): string {
@@ -156,6 +188,7 @@ export class FactoryClient {
       rpcUrl: this.cfg.rpcUrl,
       signer: this.signerAddress,
       defaultQuoteMint: this.defaultQuoteMint?.toBase58() ?? null,
+      casaRecipient: this.casaRecipient.toBase58(),
     };
   }
 
@@ -196,8 +229,14 @@ export class FactoryClient {
       maxSupply: p.maxSupply.toString(),
       mintedTotal: p.mintedTotal.toString(),
       initialPrice: p.initialPrice.toString(),
-      buyFeeBps: p.buyFeeBps,
-      sellFeeBps: p.sellFeeBps,
+      // Taxa total fixa de 2% (1% Casa + 1% carteiras). Mantém buy/sellFeeBps p/ exibição.
+      buyFeeBps: 200,
+      sellFeeBps: 200,
+      casaRecipient: p.casaRecipient.toBase58(),
+      feeRecipient1: p.feeRecipient1.toBase58(),
+      feeBps1: p.feeBps1,
+      feeRecipient2: p.feeRecipient2.toBase58(),
+      feeBps2: p.feeBps2,
       mintingCompleted: p.mintingCompleted,
       paused: p.paused,
       totalQuoteFromBuys: p.totalQuoteFromBuys.toString(),
@@ -266,16 +305,29 @@ export class FactoryClient {
     const pool = this.poolPda(tokenMint);
     const { tokenVault, quoteVault } = this.vaults(pool);
 
+    const casaRecipient = input.casaRecipient ? new PublicKey(input.casaRecipient) : this.casaRecipient;
+    // Rateio do 1% extra entre até 2 carteiras (bps somando 100). Default: tudo na carteira 1.
+    const feeBps2 = input.feeBps2 ?? 0;
+    const feeBps1 = input.feeBps1 ?? 100 - feeBps2;
+    if (feeBps1 + feeBps2 !== 100) throw new Error('feeBps1 + feeBps2 deve somar 100 (1%).');
+    const feeRecipient1 = input.feeRecipient1 ? new PublicKey(input.feeRecipient1) : casaRecipient;
+    const feeRecipient2 = input.feeRecipient2 ? new PublicKey(input.feeRecipient2) : PublicKey.default;
+    if (feeBps2 > 0 && feeRecipient2.equals(PublicKey.default))
+      throw new Error('feeRecipient2 é obrigatório quando feeBps2 > 0.');
     const params = {
       tokenDecimals: input.tokenDecimals,
       maxSupply: new BN(input.maxSupply.toString()),
       initialPrice: new BN(input.initialPrice.toString()),
-      buyFeeBps: input.buyFeeBps,
-      sellFeeBps: input.sellFeeBps,
+      casaRecipient,
+      feeRecipient1,
+      feeBps1,
+      feeRecipient2,
+      feeBps2,
     };
 
     const builder = (this.program.methods as any)
-      .initializePool(params)
+      // MERGE: `initialize_pool` do cofre virou `vault_initialize_pool` no programa único.
+      .vaultInitializePool(params)
       .accountsStrict({
         authority: this.signer.publicKey,
         pool,
@@ -309,6 +361,9 @@ export class FactoryClient {
 
     const buyerQuoteAccount = (await getOrCreateAssociatedTokenAccount(this.conn, this.signer, quoteMint, buyer)).address;
     const buyerTokenAccount = getAssociatedTokenAddressSync(tokenMint, buyer, false, TOKEN_PROGRAM_ID);
+    // Taxa total 2% = 1% Casa + 1% carteiras. ATAs de quote das carteiras imutáveis do pool.
+    const casaQuoteAccount = await this.casaQuoteAta(quoteMint, p.casaRecipient as PublicKey);
+    const { feeAccount1, feeAccount2 } = await this.feeAccounts(quoteMint, p);
 
     const builder = (this.program.methods as any)
       .buy(new BN(input.quoteIn.toString()), new BN((input.minTokensOut ?? 0).toString()))
@@ -321,6 +376,9 @@ export class FactoryClient {
         quoteVault,
         buyerQuoteAccount,
         buyerTokenAccount,
+        casaQuoteAccount,
+        feeAccount1,
+        feeAccount2,
         tokenProgram: TOKEN_PROGRAM_ID,
         associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
@@ -347,6 +405,9 @@ export class FactoryClient {
 
     const sellerTokenAccount = getAssociatedTokenAddressSync(tokenMint, seller, false, TOKEN_PROGRAM_ID);
     const sellerQuoteAccount = (await getOrCreateAssociatedTokenAccount(this.conn, this.signer, quoteMint, seller)).address;
+    // Taxa total 2% = 1% Casa + 1% carteiras (além do líquido ao vendedor).
+    const casaQuoteAccount = await this.casaQuoteAta(quoteMint, p.casaRecipient as PublicKey);
+    const { feeAccount1, feeAccount2 } = await this.feeAccounts(quoteMint, p);
 
     const builder = (this.program.methods as any)
       .sell(new BN(input.tokensIn.toString()), new BN((input.minQuoteOut ?? 0).toString()))
@@ -359,6 +420,9 @@ export class FactoryClient {
         quoteVault,
         sellerTokenAccount,
         sellerQuoteAccount,
+        casaQuoteAccount,
+        feeAccount1,
+        feeAccount2,
         tokenProgram: TOKEN_PROGRAM_ID,
       });
 

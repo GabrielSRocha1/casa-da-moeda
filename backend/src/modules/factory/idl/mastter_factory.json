@@ -1,5 +1,5 @@
 {
-  "address": "CR2NBJLy4QBRQVC7Wd8wwyC2fFjgWHXLVwJU7QYiUEox",
+  "address": "BC3WUYCqQiBPW2MiBeJjQrRrHBjfZsQfdGzvvEbKy5p7",
   "metadata": {
     "name": "mastter_factory",
     "version": "1.0.0",
@@ -157,6 +157,14 @@
               ]
             }
           }
+        },
+        {
+          "name": "casa_quote_account",
+          "docs": [
+            "Conta de USDC da Casa da Moeda que recebe o 1,5% operacional.",
+            "O dono é validado contra `pool.casa_recipient` dentro da instrução."
+          ],
+          "writable": true
         },
         {
           "name": "token_program",
@@ -545,6 +553,14 @@
           "writable": true
         },
         {
+          "name": "casa_quote_account",
+          "docs": [
+            "Conta de USDC da Casa da Moeda que recebe o 1,5% operacional da venda.",
+            "O dono é validado contra `pool.casa_recipient` dentro da instrução."
+          ],
+          "writable": true
+        },
+        {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
@@ -646,6 +662,19 @@
         92,
         22,
         64
+      ]
+    },
+    {
+      "name": "CasaFeeCollected",
+      "discriminator": [
+        225,
+        107,
+        172,
+        191,
+        39,
+        233,
+        156,
+        232
       ]
     },
     {
@@ -802,6 +831,16 @@
       "code": 6014,
       "name": "InvalidAddress",
       "msg": "Endereço inválido"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidFeeMode",
+      "msg": "Modo de taxa inválido"
+    },
+    {
+      "code": 6016,
+      "name": "CasaRecipientRequired",
+      "msg": "Carteira da Casa da Moeda obrigatória"
     }
   ],
   "types": [
@@ -841,6 +880,33 @@
           {
             "name": "new_authority",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CasaFeeCollected",
+      "docs": [
+        "Emitido quando o 1,5% da Casa da Moeda é coletado (compra ou venda)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "to",
+            "type": "pubkey"
+          },
+          {
+            "name": "on_buy",
+            "type": "bool"
           }
         ]
       }
@@ -935,6 +1001,20 @@
           {
             "name": "sell_fee_bps",
             "type": "u16"
+          },
+          {
+            "name": "fee_mode",
+            "docs": [
+              "Modelo de taxa da Casa da Moeda (IMUTÁVEL): 0 = 5,5% fixo · 1 = escada 5,5%..10%."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "casa_recipient",
+            "docs": [
+              "Carteira da Casa da Moeda que recebe o 1,5% (imutável)."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -1066,6 +1146,34 @@
           {
             "name": "sell_fee_bps",
             "type": "u16"
+          },
+          {
+            "name": "fee_mode",
+            "docs": [
+              "0 = Modo A (5,5% fixo) · 1 = Modo B (escada 5,5%..10%). Definido na criação."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "casa_recipient",
+            "docs": [
+              "Carteira da Casa da Moeda que recebe o 1,5% (compra e venda). Imutável."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "max_sold_bps",
+            "docs": [
+              "High-water-mark: máximo histórico de supply vendido (bps). NUNCA recua."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "cap_locked",
+            "docs": [
+              "true e irreversível ao atingir 10% total."
+            ],
+            "type": "bool"
           },
           {
             "name": "minting_completed",

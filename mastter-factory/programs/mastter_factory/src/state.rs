@@ -34,6 +34,16 @@ pub struct Pool {
     pub buy_fee_bps: u16,
     pub sell_fee_bps: u16,
 
+    // ---- Modelo de taxa da Casa da Moeda (IMUTÁVEL após a criação) ----
+    /// 0 = Modo A (5,5% fixo) · 1 = Modo B (escada 5,5%..10%). Definido na criação.
+    pub fee_mode: u8,
+    /// Carteira da Casa da Moeda que recebe o 1,5% (compra e venda). Imutável.
+    pub casa_recipient: Pubkey,
+    /// High-water-mark: máximo histórico de supply vendido (bps). NUNCA recua.
+    pub max_sold_bps: u16,
+    /// true e irreversível ao atingir 10% total.
+    pub cap_locked: bool,
+
     pub minting_completed: bool,
     pub minting_completed_at: i64,
     /// Pausa bloqueia compras e injeções. Vendas NUNCA são pausáveis.

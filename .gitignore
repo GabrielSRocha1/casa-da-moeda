@@ -11,3 +11,9 @@ frontend/assets/env.js
 
 .vercel
 .env*
+
+# Segredos/artefatos (nao versionar)
+backend/.bank-demo/
+**/.secrets/
+**/*-keypair.json
+backend/dist/

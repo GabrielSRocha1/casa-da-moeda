@@ -1,0 +1,8226 @@
+{
+  "address": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+  "metadata": {
+    "name": "verum_protocol",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "Casa da Moeda Master Digital — Programa unificado (emissor lastreado, fabrica customizavel, transfer hook, pool de liquidez e cofre de cunhagem) num unico programa Solana"
+  },
+  "instructions": [
+    {
+      "name": "accept_admin",
+      "discriminator": [
+        112,
+        42,
+        45,
+        90,
+        116,
+        181,
+        13,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "new_admin",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_authority",
+      "discriminator": [
+        107,
+        86,
+        198,
+        91,
+        33,
+        12,
+        107,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_fee_authority",
+      "discriminator": [
+        109,
+        14,
+        135,
+        142,
+        170,
+        250,
+        189,
+        240
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "buy",
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  102,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "buyer_quote_account",
+          "writable": true
+        },
+        {
+          "name": "buyer_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "buyer"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "casa_quote_account",
+          "docs": [
+            "Conta de USDC da Casa da Moeda que recebe 1%. Dono validado contra",
+            "`pool.casa_recipient` dentro da instrução."
+          ],
+          "writable": true
+        },
+        {
+          "name": "fee_account_1",
+          "docs": [
+            "Conta de USDC da carteira de taxa 1 (obrigatória). Dono validado contra",
+            "`pool.fee_recipient_1`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "fee_account_2",
+          "docs": [
+            "Conta de USDC da carteira de taxa 2 (opcional; obrigatória se `fee_bps_2 > 0`)."
+          ],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "quote_in",
+          "type": "u64"
+        },
+        {
+          "name": "min_tokens_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "buy_tokens",
+      "discriminator": [
+        189,
+        21,
+        230,
+        133,
+        247,
+        2,
+        110,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "locked_token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "buyer_token_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "buyer"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "buyer_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount_in",
+          "type": "u64"
+        },
+        {
+          "name": "min_tokens_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "create_custom_token",
+      "discriminator": [
+        100,
+        227,
+        3,
+        150,
+        94,
+        144,
+        85,
+        199
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Criador: paga o aluguel e e a autoridade inicial do mint."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "Novo mint (Keypair) criado dentro desta instrucao."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "creator_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_info",
+          "docs": [
+            "Registro on-chain do token (categoria, flags, etc.)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  102,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "SPL Token classico OU Token-2022 — o cliente escolhe passando o programa certo."
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateCustomTokenArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "custom_initialize_config",
+      "discriminator": [
+        94,
+        23,
+        159,
+        241,
+        61,
+        116,
+        77,
+        188
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  115,
+                  116,
+                  111,
+                  109,
+                  95,
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "extraimos o upgrade authority."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  18,
+                  51,
+                  225,
+                  180,
+                  255,
+                  76,
+                  29,
+                  214,
+                  136,
+                  69,
+                  227,
+                  138,
+                  143,
+                  99,
+                  216,
+                  101,
+                  243,
+                  246,
+                  213,
+                  143,
+                  16,
+                  146,
+                  16,
+                  1,
+                  62,
+                  132,
+                  109,
+                  201,
+                  244,
+                  70,
+                  98,
+                  111
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "casa_wallet",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "custom_update_config",
+      "discriminator": [
+        244,
+        16,
+        207,
+        46,
+        39,
+        54,
+        171,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  115,
+                  116,
+                  111,
+                  109,
+                  95,
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_casa",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "new_admin",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "distribute_fees",
+      "discriminator": [
+        120,
+        56,
+        27,
+        7,
+        53,
+        176,
+        113,
+        186
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": [
+            "Qualquer um pode acionar a distribuicao (paga o aluguel das ATAs, se faltarem)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint",
+          "writable": true,
+          "relations": [
+            "fee_config"
+          ]
+        },
+        {
+          "name": "fee_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "custom_config",
+          "docs": [
+            "Config global do modulo custom — fornece a carteira imutavel da Casa (1%)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  117,
+                  115,
+                  116,
+                  111,
+                  109,
+                  95,
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "casa_wallet"
+        },
+        {
+          "name": "casa_treasury",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "get_liquidity_view",
+      "discriminator": [
+        253,
+        44,
+        31,
+        236,
+        121,
+        230,
+        114,
+        182
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [],
+      "returns": {
+        "defined": {
+          "name": "LiquidityView"
+        }
+      }
+    },
+    {
+      "name": "harvest_fees",
+      "discriminator": [
+        90,
+        149,
+        158,
+        241,
+        163,
+        186,
+        155,
+        202
+      ],
+      "accounts": [
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_bank_reserve_config",
+      "discriminator": [
+        244,
+        40,
+        166,
+        5,
+        223,
+        29,
+        47,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "global_config"
+          ]
+        },
+        {
+          "name": "global_config",
+          "docs": [
+            "So o admin da config global do pool pode instalar o lastro bancario."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "BankReserveConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  18,
+                  51,
+                  225,
+                  180,
+                  255,
+                  76,
+                  29,
+                  214,
+                  136,
+                  69,
+                  227,
+                  138,
+                  143,
+                  99,
+                  216,
+                  101,
+                  243,
+                  246,
+                  213,
+                  143,
+                  16,
+                  146,
+                  16,
+                  1,
+                  62,
+                  132,
+                  109,
+                  201,
+                  244,
+                  70,
+                  98,
+                  111
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "issuer_program",
+          "type": "pubkey"
+        },
+        {
+          "name": "reserve_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_backing",
+      "discriminator": [
+        98,
+        42,
+        60,
+        214,
+        67,
+        210,
+        182,
+        18
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Criador do token e dono do aporte (USDC)."
+          ],
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "token_info"
+          ]
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "token_info",
+          "docs": [
+            "Registro do token: garante que quem lastreia e o criador."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  102,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "quote_mint",
+          "docs": [
+            "Mint da moeda de cotacao/lastro (ex.: USDC)."
+          ]
+        },
+        {
+          "name": "backing",
+          "docs": [
+            "Registro do lastro (criado aqui, uma unica vez por mint)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  99,
+                  107,
+                  105,
+                  110,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator_quote_account",
+          "docs": [
+            "Conta de origem do aporte (saldo em USDC do criador)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "docs": [
+            "Cofre de reserva: ATA(backing, quote_mint), criado nesta instrucao."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "backing"
+              },
+              {
+                "kind": "account",
+                "path": "quote_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "quote_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "initial_price",
+          "type": "u64"
+        },
+        {
+          "name": "deposit_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initialize_extra_account_meta_list",
+      "discriminator": [
+        92,
+        197,
+        174,
+        197,
+        41,
+        124,
+        19,
+        3
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "extra_account_meta_list",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  116,
+                  114,
+                  97,
+                  45,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_fee_config",
+      "discriminator": [
+        62,
+        162,
+        20,
+        133,
+        121,
+        65,
+        145,
+        27
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "token_info"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "token_info"
+          ]
+        },
+        {
+          "name": "token_info",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  110,
+                  102,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "recipients",
+          "type": {
+            "vec": {
+              "defined": {
+                "name": "FeeRecipient"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_policy",
+      "discriminator": [
+        9,
+        186,
+        86,
+        225,
+        129,
+        162,
+        231,
+        56
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "policy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  108,
+                  105,
+                  99,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "PolicyArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "inject_liquidity",
+      "discriminator": [
+        37,
+        98,
+        210,
+        119,
+        88,
+        97,
+        95,
+        136
+      ],
+      "accounts": [
+        {
+          "name": "depositor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "depositor_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "reserve_token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount_in",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "inject_quote",
+      "discriminator": [
+        113,
+        143,
+        141,
+        242,
+        123,
+        40,
+        47,
+        33
+      ],
+      "accounts": [
+        {
+          "name": "depositor",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  102,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "token_vault",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "depositor_quote_account",
+          "writable": true
+        },
+        {
+          "name": "deposit_record",
+          "docs": [
+            "`init` falha se a referência já existir → impede depósito duplicado."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              },
+              {
+                "kind": "arg",
+                "path": "reference"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "reference",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "issuer_create_backed_token",
+      "discriminator": [
+        222,
+        16,
+        90,
+        82,
+        196,
+        5,
+        234,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "docs": [
+            "Criador: paga o aluguel e aporta o lastro (= `payer` do pool)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  116,
+                  102,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "factory_authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  97,
+                  99,
+                  116,
+                  111,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "verum_program",
+          "address": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG"
+        },
+        {
+          "name": "pool_config",
+          "docs": [
+            "aqui so garantimos que e a config canonica deste programa."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                18,
+                51,
+                225,
+                180,
+                255,
+                76,
+                29,
+                214,
+                136,
+                69,
+                227,
+                138,
+                143,
+                99,
+                216,
+                101,
+                243,
+                246,
+                213,
+                143,
+                16,
+                146,
+                16,
+                1,
+                62,
+                132,
+                109,
+                201,
+                244,
+                70,
+                98,
+                111
+              ]
+            }
+          }
+        },
+        {
+          "name": "mint",
+          "docs": [
+            "Novo mint (Keypair) criado dentro desta instrucao."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint_authority",
+          "docs": [
+            "queimada ao final."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "quote_mint",
+          "docs": [
+            "Moeda de lastro (USDC/USDT) = `reserve_mint` do pool: deve estar na lista",
+            "da config do issuer (o pool revalida contra a allowlist dele)."
+          ]
+        },
+        {
+          "name": "pool",
+          "docs": [
+            "Inicializada pela self-CPI (pool_initialize); aqui so derivamos o endereco."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                18,
+                51,
+                225,
+                180,
+                255,
+                76,
+                29,
+                214,
+                136,
+                69,
+                227,
+                138,
+                143,
+                99,
+                216,
+                101,
+                243,
+                246,
+                213,
+                143,
+                16,
+                146,
+                16,
+                1,
+                62,
+                132,
+                109,
+                201,
+                244,
+                70,
+                98,
+                111
+              ]
+            }
+          }
+        },
+        {
+          "name": "locked_token_vault",
+          "docs": [
+            "depois que o mint existe. Endereco validado como a ATA canonica esperada."
+          ],
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                18,
+                51,
+                225,
+                180,
+                255,
+                76,
+                29,
+                214,
+                136,
+                69,
+                227,
+                138,
+                143,
+                99,
+                216,
+                101,
+                243,
+                246,
+                213,
+                143,
+                16,
+                146,
+                16,
+                1,
+                62,
+                132,
+                109,
+                201,
+                244,
+                70,
+                98,
+                111
+              ]
+            }
+          }
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                18,
+                51,
+                225,
+                180,
+                255,
+                76,
+                29,
+                214,
+                136,
+                69,
+                227,
+                138,
+                143,
+                99,
+                216,
+                101,
+                243,
+                246,
+                213,
+                143,
+                16,
+                146,
+                16,
+                1,
+                62,
+                132,
+                109,
+                201,
+                244,
+                70,
+                98,
+                111
+              ]
+            }
+          }
+        },
+        {
+          "name": "creator_quote_ata",
+          "docs": [
+            "ATA de lastro do criador (origem do aporte) = `payer_reserve_account` do pool."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "account",
+                "path": "quote_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "initial_recipient",
+          "docs": [
+            "iniciais. Criada no handler (depois do mint). Endereco validado."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "docs": [
+            "Programa de token do MINT emitido: obrigatoriamente Token-2022."
+          ],
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "quote_token_program",
+          "docs": [
+            "Programa de token do LASTRO: pode ser Token classico ou Token-2022."
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateBackedTokenArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "issuer_initialize_config",
+      "discriminator": [
+        94,
+        140,
+        25,
+        225,
+        11,
+        118,
+        177,
+        93
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  116,
+                  102,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "BPF Loader Upgradeable; dela extraimos o upgrade authority."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  18,
+                  51,
+                  225,
+                  180,
+                  255,
+                  76,
+                  29,
+                  214,
+                  136,
+                  69,
+                  227,
+                  138,
+                  143,
+                  99,
+                  216,
+                  101,
+                  243,
+                  246,
+                  213,
+                  143,
+                  16,
+                  146,
+                  16,
+                  1,
+                  62,
+                  132,
+                  109,
+                  201,
+                  244,
+                  70,
+                  98,
+                  111
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "pool_program",
+          "type": "pubkey"
+        },
+        {
+          "name": "quote_mints",
+          "type": {
+            "array": [
+              "pubkey",
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "issuer_update_config",
+      "discriminator": [
+        11,
+        36,
+        113,
+        71,
+        138,
+        146,
+        76,
+        62
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  116,
+                  102,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "pool_program",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "quote_mints",
+          "type": {
+            "option": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          }
+        },
+        {
+          "name": "new_admin",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "on_return_to_pool",
+      "discriminator": [
+        27,
+        229,
+        109,
+        200,
+        212,
+        143,
+        216,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bank_account.pool",
+                "account": "BankReserveAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "pause_bank_account",
+      "discriminator": [
+        46,
+        152,
+        97,
+        52,
+        237,
+        200,
+        76,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bank_account.pool",
+                "account": "BankReserveAccount"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pool_initialize",
+      "discriminator": [
+        37,
+        10,
+        195,
+        69,
+        4,
+        213,
+        88,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "issuer_authority",
+          "docs": [
+            "Autorizador: PDA [\"factory\"] do programa emissor (via CPI) ou, sob a",
+            "feature `devnet`, o admin da config. Validado no handler."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Paga o aluguel e fornece o deposito inicial de lastro."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint"
+        },
+        {
+          "name": "reserve_mint"
+        },
+        {
+          "name": "locked_token_vault",
+          "docs": [
+            "Cofre travado (estoque): ATA(token_mint, pool), ja contendo 100% do supply."
+          ],
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer_reserve_account",
+          "writable": true
+        },
+        {
+          "name": "initial_recipient_token_account",
+          "docs": [
+            "Recebe os `tokens_released` iniciais (pode vender de volta — resgate 1:1",
+            "proporcional, nao e rug-pull)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitializePoolArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "propose_admin",
+      "discriminator": [
+        121,
+        214,
+        199,
+        212,
+        87,
+        39,
+        117,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_admin",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_authority",
+      "discriminator": [
+        20,
+        148,
+        236,
+        198,
+        76,
+        119,
+        99,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_fee_authority",
+      "discriminator": [
+        227,
+        159,
+        241,
+        145,
+        209,
+        220,
+        201,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "fee_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "refresh_status",
+      "discriminator": [
+        122,
+        163,
+        198,
+        222,
+        190,
+        152,
+        94,
+        27
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bank_account.pool",
+                "account": "BankReserveAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "register_bank_account",
+      "discriminator": [
+        193,
+        196,
+        2,
+        248,
+        93,
+        229,
+        74,
+        14
+      ],
+      "accounts": [
+        {
+          "name": "registrar",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "docs": [
+            "Pool (= contract_id). Validado pelas seeds do pool."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "docs": [
+            "init => um pool nunca tem duas contas (ContractAlreadyHasAccount)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "registry",
+          "docs": [
+            "init => a mesma conta bancaria nunca lastreia dois contratos",
+            "(AccountAlreadyRegistered)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116,
+                  95,
+                  114,
+                  101,
+                  103,
+                  105,
+                  115,
+                  116,
+                  114,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "account_fingerprint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "account_fingerprint",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "currency_mode",
+          "type": {
+            "defined": {
+              "name": "CurrencyMode"
+            }
+          }
+        },
+        {
+          "name": "segregation_status",
+          "type": {
+            "defined": {
+              "name": "SegregationStatus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "release_with_bank_reserve",
+      "discriminator": [
+        16,
+        171,
+        39,
+        87,
+        104,
+        239,
+        96,
+        193
+      ],
+      "accounts": [
+        {
+          "name": "releaser",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "docs": [
+            "Lido apenas para derivar as seeds do pool; nada e movido dele aqui."
+          ],
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "locked_token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "recipient_token_account",
+          "docs": [
+            "Destino dos tokens liberados (mesmo formato do fluxo existente)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "revoke_credentials",
+      "discriminator": [
+        5,
+        134,
+        152,
+        16,
+        120,
+        217,
+        49,
+        208
+      ],
+      "accounts": [
+        {
+          "name": "credential_manager",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "sell",
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  102,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "quote_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "seller_token_account",
+          "writable": true
+        },
+        {
+          "name": "seller_quote_account",
+          "writable": true
+        },
+        {
+          "name": "casa_quote_account",
+          "docs": [
+            "Conta de USDC da Casa da Moeda que recebe 1% da venda. Dono validado contra",
+            "`pool.casa_recipient`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "fee_account_1",
+          "docs": [
+            "Conta de USDC da carteira de taxa 1 (obrigatória). Dono = `pool.fee_recipient_1`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "fee_account_2",
+          "docs": [
+            "Conta de USDC da carteira de taxa 2 (opcional; obrigatória se `fee_bps_2 > 0`)."
+          ],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "tokens_in",
+          "type": "u64"
+        },
+        {
+          "name": "min_quote_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "sell_tokens",
+      "discriminator": [
+        114,
+        242,
+        25,
+        12,
+        62,
+        126,
+        92,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "locked_token_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "seller_token_account",
+          "writable": true
+        },
+        {
+          "name": "seller_reserve_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "seller"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "reserve_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "token_amount",
+          "type": "u64"
+        },
+        {
+          "name": "min_amount_out",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_bank_paused",
+      "discriminator": [
+        50,
+        4,
+        236,
+        20,
+        96,
+        86,
+        47,
+        185
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_breaker",
+      "discriminator": [
+        119,
+        127,
+        52,
+        124,
+        188,
+        82,
+        139,
+        186
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "variation_bps",
+          "type": "u16"
+        },
+        {
+          "name": "divergence_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "set_buy_paused",
+      "discriminator": [
+        99,
+        47,
+        117,
+        120,
+        230,
+        177,
+        161,
+        161
+      ],
+      "accounts": [
+        {
+          "name": "pause_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.token_mint",
+                "account": "PoolState"
+              },
+              {
+                "kind": "account",
+                "path": "pool.reserve_mint",
+                "account": "PoolState"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_credentials_ref",
+      "discriminator": [
+        28,
+        23,
+        13,
+        69,
+        85,
+        16,
+        166,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "credential_manager",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_exempt_wallets",
+      "discriminator": [
+        172,
+        238,
+        123,
+        163,
+        144,
+        201,
+        24,
+        47
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "policy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  108,
+                  105,
+                  99,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "policy"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "wallets",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_haircuts",
+      "discriminator": [
+        106,
+        106,
+        136,
+        179,
+        192,
+        129,
+        35,
+        230
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "base_bps",
+          "type": "u16"
+        },
+        {
+          "name": "fx_bps",
+          "type": "u16"
+        },
+        {
+          "name": "nao_segregada_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "set_issuer_program",
+      "discriminator": [
+        72,
+        32,
+        221,
+        122,
+        134,
+        151,
+        208,
+        6
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "issuer_program",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "set_limits",
+      "discriminator": [
+        207,
+        50,
+        250,
+        67,
+        211,
+        33,
+        70,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "limit_per_release",
+          "type": "u64"
+        },
+        {
+          "name": "limit_daily",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_max_staleness",
+      "discriminator": [
+        166,
+        227,
+        0,
+        158,
+        99,
+        197,
+        141,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "secs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "set_oracle_set",
+      "discriminator": [
+        66,
+        167,
+        55,
+        254,
+        128,
+        145,
+        7,
+        255
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "operators",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "threshold",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "set_paused",
+      "discriminator": [
+        91,
+        60,
+        125,
+        192,
+        176,
+        225,
+        166,
+        218
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_reserve_mints",
+      "discriminator": [
+        103,
+        72,
+        8,
+        1,
+        32,
+        166,
+        198,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "reserve_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "submit_attestation",
+      "discriminator": [
+        238,
+        220,
+        255,
+        105,
+        183,
+        211,
+        40,
+        83
+      ],
+      "accounts": [
+        {
+          "name": "relayer",
+          "docs": [
+            "Qualquer um pode retransmitir; a confianca vem das assinaturas Ed25519."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bank_account.pool",
+                "account": "BankReserveAccount"
+              }
+            ]
+          }
+        },
+        {
+          "name": "instructions_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "report",
+          "type": {
+            "defined": {
+              "name": "BankAttestationReport"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "transfer_hook",
+      "docs": [
+        "Handler do `Execute` da interface SPL Transfer Hook.",
+        "DEVE existir aqui (não só como lógica no módulo) porque o `fallback`",
+        "depende do símbolo `crate::__private::__global::transfer_hook` que o",
+        "macro `#[program]` gera a partir desta instrução."
+      ],
+      "discriminator": [
+        220,
+        57,
+        220,
+        152,
+        126,
+        125,
+        97,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "source_token"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "destination_token"
+        },
+        {
+          "name": "owner"
+        },
+        {
+          "name": "extra_account_meta_list",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  116,
+                  114,
+                  97,
+                  45,
+                  97,
+                  99,
+                  99,
+                  111,
+                  117,
+                  110,
+                  116,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "policy",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  108,
+                  105,
+                  99,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "unpause_bank_account",
+      "discriminator": [
+        185,
+        25,
+        142,
+        247,
+        0,
+        159,
+        119,
+        103
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bank_account",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  110,
+                  107,
+                  95,
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "bank_account.pool",
+                "account": "BankReserveAccount"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_policy",
+      "discriminator": [
+        212,
+        245,
+        246,
+        7,
+        163,
+        151,
+        18,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "policy"
+          ]
+        },
+        {
+          "name": "policy",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  108,
+                  105,
+                  99,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "policy"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "PolicyArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "vault_initialize_pool",
+      "discriminator": [
+        118,
+        244,
+        51,
+        63,
+        209,
+        39,
+        74,
+        144
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  102,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "docs": [
+            "Novo keypair: o token nasce com autoridade de cunhagem = PDA do cofre;",
+            "ela é usada para cunhar 100% e em seguida queimada nesta mesma instrução."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "quote_mint",
+          "docs": [
+            "Moeda de cotação (USDC). Programa SPL Token clássico: sem taxa de",
+            "transferência nem hooks que quebrariam a contabilidade."
+          ]
+        },
+        {
+          "name": "token_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  107,
+                  101,
+                  110,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "quote_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  113,
+                  117,
+                  111,
+                  116,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "rent",
+          "address": "SysvarRent111111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitializePoolParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "withdraw_fees",
+      "discriminator": [
+        198,
+        212,
+        171,
+        109,
+        144,
+        215,
+        174,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "fee_authority",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  112,
+                  95,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "token_mint"
+              },
+              {
+                "kind": "account",
+                "path": "reserve_mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "reserve_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "fee_vault",
+          "docs": [
+            "So o fee_vault e a origem — NUNCA o reserve_vault."
+          ],
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "recipient",
+          "writable": true
+        },
+        {
+          "name": "reserve_token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "AccountRegistry",
+      "discriminator": [
+        22,
+        173,
+        242,
+        205,
+        120,
+        22,
+        250,
+        165
+      ]
+    },
+    {
+      "name": "BankReserveAccount",
+      "discriminator": [
+        194,
+        114,
+        69,
+        162,
+        81,
+        2,
+        221,
+        106
+      ]
+    },
+    {
+      "name": "BankReserveConfig",
+      "discriminator": [
+        179,
+        19,
+        204,
+        221,
+        16,
+        176,
+        115,
+        75
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "CustomConfig",
+      "discriminator": [
+        109,
+        28,
+        0,
+        14,
+        34,
+        56,
+        80,
+        122
+      ]
+    },
+    {
+      "name": "DepositRecord",
+      "discriminator": [
+        83,
+        232,
+        10,
+        31,
+        251,
+        49,
+        189,
+        167
+      ]
+    },
+    {
+      "name": "GlobalConfig",
+      "discriminator": [
+        149,
+        8,
+        156,
+        202,
+        160,
+        252,
+        176,
+        217
+      ]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
+      ]
+    },
+    {
+      "name": "PoolState",
+      "discriminator": [
+        247,
+        237,
+        227,
+        245,
+        215,
+        195,
+        222,
+        70
+      ]
+    },
+    {
+      "name": "TokenBacking",
+      "discriminator": [
+        173,
+        120,
+        252,
+        133,
+        124,
+        56,
+        65,
+        233
+      ]
+    },
+    {
+      "name": "TokenFeeConfig",
+      "discriminator": [
+        40,
+        17,
+        202,
+        59,
+        237,
+        219,
+        208,
+        82
+      ]
+    },
+    {
+      "name": "TokenInfo",
+      "discriminator": [
+        109,
+        162,
+        52,
+        125,
+        77,
+        166,
+        37,
+        202
+      ]
+    },
+    {
+      "name": "TokenPolicy",
+      "discriminator": [
+        154,
+        140,
+        193,
+        212,
+        239,
+        37,
+        149,
+        177
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AttestationAccepted",
+      "discriminator": [
+        108,
+        192,
+        153,
+        196,
+        88,
+        224,
+        61,
+        27
+      ]
+    },
+    {
+      "name": "BankAccountPausedChanged",
+      "discriminator": [
+        168,
+        248,
+        207,
+        219,
+        19,
+        23,
+        85,
+        107
+      ]
+    },
+    {
+      "name": "BankAccountRegistered",
+      "discriminator": [
+        8,
+        129,
+        234,
+        160,
+        28,
+        85,
+        201,
+        60
+      ]
+    },
+    {
+      "name": "BankReserveConfigChanged",
+      "discriminator": [
+        8,
+        247,
+        208,
+        29,
+        236,
+        187,
+        51,
+        186
+      ]
+    },
+    {
+      "name": "BankReserveConfigInitialized",
+      "discriminator": [
+        140,
+        166,
+        14,
+        177,
+        204,
+        68,
+        70,
+        159
+      ]
+    },
+    {
+      "name": "CredentialsRefSet",
+      "discriminator": [
+        157,
+        234,
+        160,
+        80,
+        13,
+        16,
+        5,
+        145
+      ]
+    },
+    {
+      "name": "CredentialsRevoked",
+      "discriminator": [
+        98,
+        12,
+        120,
+        197,
+        55,
+        210,
+        6,
+        202
+      ]
+    },
+    {
+      "name": "CustomBackingInitializedEvent",
+      "discriminator": [
+        253,
+        39,
+        196,
+        245,
+        171,
+        11,
+        120,
+        100
+      ]
+    },
+    {
+      "name": "CustomConfigInitializedEvent",
+      "discriminator": [
+        153,
+        149,
+        247,
+        71,
+        10,
+        16,
+        18,
+        128
+      ]
+    },
+    {
+      "name": "CustomFeeConfigInitializedEvent",
+      "discriminator": [
+        2,
+        41,
+        142,
+        61,
+        34,
+        66,
+        149,
+        126
+      ]
+    },
+    {
+      "name": "CustomFeesDistributedEvent",
+      "discriminator": [
+        89,
+        121,
+        117,
+        244,
+        174,
+        189,
+        148,
+        138
+      ]
+    },
+    {
+      "name": "CustomTokenCreatedEvent",
+      "discriminator": [
+        77,
+        42,
+        18,
+        96,
+        140,
+        45,
+        0,
+        155
+      ]
+    },
+    {
+      "name": "IssuerTokenMintedAndLockedEvent",
+      "discriminator": [
+        238,
+        132,
+        195,
+        48,
+        179,
+        160,
+        58,
+        65
+      ]
+    },
+    {
+      "name": "PoolBuyPausedChanged",
+      "discriminator": [
+        1,
+        54,
+        179,
+        14,
+        81,
+        143,
+        166,
+        154
+      ]
+    },
+    {
+      "name": "PoolFeesWithdrawn",
+      "discriminator": [
+        160,
+        93,
+        41,
+        5,
+        60,
+        3,
+        3,
+        86
+      ]
+    },
+    {
+      "name": "PoolInitialized",
+      "discriminator": [
+        100,
+        118,
+        173,
+        87,
+        12,
+        198,
+        254,
+        229
+      ]
+    },
+    {
+      "name": "PoolLiquidityInjected",
+      "discriminator": [
+        64,
+        174,
+        103,
+        31,
+        253,
+        35,
+        225,
+        246
+      ]
+    },
+    {
+      "name": "PoolTokensBought",
+      "discriminator": [
+        38,
+        111,
+        157,
+        145,
+        240,
+        35,
+        140,
+        153
+      ]
+    },
+    {
+      "name": "PoolTokensSold",
+      "discriminator": [
+        224,
+        126,
+        42,
+        251,
+        76,
+        155,
+        210,
+        27
+      ]
+    },
+    {
+      "name": "ReleasedWithBankReserve",
+      "discriminator": [
+        174,
+        209,
+        173,
+        241,
+        193,
+        205,
+        101,
+        78
+      ]
+    },
+    {
+      "name": "ReserveStatusRefreshed",
+      "discriminator": [
+        126,
+        184,
+        241,
+        208,
+        58,
+        156,
+        155,
+        251
+      ]
+    },
+    {
+      "name": "ReturnedToPool",
+      "discriminator": [
+        207,
+        132,
+        195,
+        214,
+        218,
+        157,
+        83,
+        164
+      ]
+    },
+    {
+      "name": "VaultAuthorityProposed",
+      "discriminator": [
+        203,
+        24,
+        83,
+        216,
+        188,
+        169,
+        128,
+        13
+      ]
+    },
+    {
+      "name": "VaultAuthorityTransferred",
+      "discriminator": [
+        179,
+        54,
+        105,
+        204,
+        248,
+        108,
+        247,
+        119
+      ]
+    },
+    {
+      "name": "VaultCasaFeeCollected",
+      "discriminator": [
+        170,
+        147,
+        63,
+        248,
+        120,
+        142,
+        168,
+        165
+      ]
+    },
+    {
+      "name": "VaultMintingCompleted",
+      "discriminator": [
+        10,
+        124,
+        46,
+        13,
+        148,
+        80,
+        44,
+        50
+      ]
+    },
+    {
+      "name": "VaultPausedChanged",
+      "discriminator": [
+        139,
+        116,
+        12,
+        73,
+        70,
+        15,
+        250,
+        111
+      ]
+    },
+    {
+      "name": "VaultPoolInitialized",
+      "discriminator": [
+        143,
+        158,
+        172,
+        117,
+        104,
+        23,
+        142,
+        38
+      ]
+    },
+    {
+      "name": "VaultQuoteInjected",
+      "discriminator": [
+        246,
+        29,
+        35,
+        245,
+        194,
+        75,
+        165,
+        36
+      ]
+    },
+    {
+      "name": "VaultTokensBought",
+      "discriminator": [
+        233,
+        78,
+        82,
+        136,
+        94,
+        48,
+        218,
+        173
+      ]
+    },
+    {
+      "name": "VaultTokensSold",
+      "discriminator": [
+        160,
+        223,
+        102,
+        166,
+        119,
+        91,
+        97,
+        174
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroAmount",
+      "msg": "Valor deve ser maior que zero"
+    },
+    {
+      "code": 6001,
+      "name": "ZeroOutput",
+      "msg": "Operação resultaria em zero"
+    },
+    {
+      "code": 6002,
+      "name": "MathOverflow",
+      "msg": "Estouro aritmético"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidDecimals",
+      "msg": "Decimais do token inválidos (máximo 9)"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidMaxSupply",
+      "msg": "Supply máximo inválido"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidPrice",
+      "msg": "Preço inicial inválido"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidFee",
+      "msg": "Taxa acima do limite (máximo 10%)"
+    },
+    {
+      "code": 6007,
+      "name": "SameMint",
+      "msg": "Token e moeda de cotação não podem ser iguais"
+    },
+    {
+      "code": 6008,
+      "name": "Paused",
+      "msg": "Compras e injeções pausadas"
+    },
+    {
+      "code": 6009,
+      "name": "SlippageExceeded",
+      "msg": "Slippage excedido"
+    },
+    {
+      "code": 6010,
+      "name": "InsufficientInventory",
+      "msg": "Estoque de tokens do cofre insuficiente"
+    },
+    {
+      "code": 6011,
+      "name": "InsufficientReserve",
+      "msg": "Reserva de USDC insuficiente"
+    },
+    {
+      "code": 6012,
+      "name": "SoldOut",
+      "msg": "Todos os tokens já foram cunhados e estão em circulação"
+    },
+    {
+      "code": 6013,
+      "name": "NotPendingAuthority",
+      "msg": "Não há transferência de administração pendente para esta conta"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidAddress",
+      "msg": "Endereço inválido"
+    },
+    {
+      "code": 6015,
+      "name": "CasaRecipientRequired",
+      "msg": "Carteira da Casa da Moeda obrigatória"
+    },
+    {
+      "code": 6016,
+      "name": "FeeRecipientRequired",
+      "msg": "Carteira de taxa obrigatória"
+    },
+    {
+      "code": 6017,
+      "name": "InvalidFeeSplit",
+      "msg": "As fatias das carteiras de taxa devem somar 1% (100 bps)"
+    },
+    {
+      "code": 6018,
+      "name": "MissingFeeAccount",
+      "msg": "Conta de taxa ausente para a carteira configurada"
+    },
+    {
+      "code": 6019,
+      "name": "OnlySplClassic",
+      "msg": "O cofre só aceita tokens SPL clássicos (Token-2022 não é suportado)"
+    }
+  ],
+  "types": [
+    {
+      "name": "AccountRegistry",
+      "docs": [
+        "Registro global por fingerprint (PDA [\"account_registry\", fingerprint]).",
+        "`init` falha se o fingerprint ja existir: a mesma conta bancaria nao pode",
+        "lastrear dois contratos. Ligacao 1:1 nos dois sentidos (secao 8)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "account_fingerprint",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AttestationAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "as_of_ts",
+            "type": "i64"
+          },
+          {
+            "name": "reserve_usd",
+            "type": "u64"
+          },
+          {
+            "name": "signers",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankAccountPausedChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankAccountRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "account_fingerprint",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "currency_mode",
+            "type": "u8"
+          },
+          {
+            "name": "segregation_status",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankAttestationReport",
+      "docs": [
+        "Relatorio assinado pelos operadores do oraculo (secao 9). A assinatura cobre",
+        "a serializacao Borsh EXATA desta struct; `program_id` e `cluster` impedem uso",
+        "em outro programa ou na devnet."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u16"
+          },
+          {
+            "name": "program_id",
+            "type": "pubkey"
+          },
+          {
+            "name": "cluster",
+            "type": "u8"
+          },
+          {
+            "name": "contract_id",
+            "type": "pubkey"
+          },
+          {
+            "name": "account_fingerprint",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "holder_document_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "credentials_version",
+            "type": "u32"
+          },
+          {
+            "name": "modo_moeda",
+            "type": "u8"
+          },
+          {
+            "name": "available_balance_micro",
+            "type": "u64"
+          },
+          {
+            "name": "min_balance_in_window_micro",
+            "type": "u64"
+          },
+          {
+            "name": "window_secs",
+            "type": "u32"
+          },
+          {
+            "name": "fx_rate_micro",
+            "type": "u64"
+          },
+          {
+            "name": "as_of_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "provider_id",
+            "type": "u32"
+          },
+          {
+            "name": "raw_response_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "segregation_status",
+            "type": "u8"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankReserveAccount",
+      "docs": [
+        "Conta bancaria exclusiva de um contrato (PDA [\"bank_reserve\", pool]).",
+        "Como e criada com `init`, um pool nunca tem duas contas (secao 8)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "docs": [
+              "Pool (= contract_id) que esta conta lastreia."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "account_fingerprint",
+            "docs": [
+              "Impressao digital da conta: nenhum dado bancario em claro on-chain (LGPD)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "currency_mode",
+            "type": {
+              "defined": {
+                "name": "CurrencyMode"
+              }
+            }
+          },
+          {
+            "name": "segregation_status",
+            "type": {
+              "defined": {
+                "name": "SegregationStatus"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ReserveStatus"
+              }
+            }
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Pausa por contrato (independente da pausa global)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "last_recorded_reserve_usd",
+            "docs": [
+              "Saldo considerado = minimo na janela, em micro-USD (ja validado)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "last_sequence",
+            "docs": [
+              "Ultimo `sequence` aceito (anti-replay)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "last_as_of_ts",
+            "docs": [
+              "`as_of` do ultimo relatorio aceito."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "raw_response_hash",
+            "docs": [
+              "Hash da resposta bruta do provedor (trilha de auditoria)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "credentials_version",
+            "docs": [
+              "Versao da credencial com que a ultima atestacao foi gerada."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "released_by_bank",
+            "docs": [
+              "Tokens ja liberados COM BASE NO BANCO (separado do contador de pool)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "released_in_window",
+            "docs": [
+              "Tokens liberados na janela 24h corrente."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "window_start_ts",
+            "docs": [
+              "Inicio da janela 24h corrente."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankReserveConfig",
+      "docs": [
+        "Configuracao global do lastro bancario (PDA [\"bank_reserve_config\"]).",
+        "Singleton do programa. **Nao tem campo de titular**: o titular e a constante",
+        "`AUTHORIZED_HOLDER_HASH` do codigo (secao 3)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "releaser",
+            "docs": [
+              "Quem aciona a liberacao (`RELEASER`). Nunca acumula com `ORACLE_SET`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "account_registrar",
+            "docs": [
+              "Quem registra contas (`ACCOUNT_REGISTRAR`)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "credential_manager",
+            "docs": [
+              "Quem gere credenciais do Pluggy (`CREDENTIAL_MANAGER`). Nunca acumula com `ORACLE_SET`."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pauser",
+            "docs": [
+              "Quem pausa (`PAUSER`)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_operators",
+            "docs": [
+              "Operadores do oraculo (`ORACLE_SET`), preenchidos ate `oracle_count`."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                8
+              ]
+            }
+          },
+          {
+            "name": "oracle_count",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_threshold",
+            "docs": [
+              "M assinaturas distintas exigidas (2-de-3 minimo em mainnet; 1 so em dev)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "cluster_id",
+            "docs": [
+              "0 = devnet, 1 = mainnet-beta. Entra na assinatura do relatorio."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "max_staleness_secs",
+            "docs": [
+              "Idade maxima aceita do relatorio, em segundos."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "observation_window_secs",
+            "docs": [
+              "Janela de observacao minima exigida do relatorio (secao 5.3), em segundos."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "credential_cooldown_secs",
+            "docs": [
+              "Carencia apos troca de credencial: a 1a liberacao exige atestacao nova."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "haircut_base_bps",
+            "docs": [
+              "Haircut base (bps) aplicado sempre."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "haircut_fx_bps",
+            "docs": [
+              "Haircut extra de cambio (bps), somado so no modo BRL_CONVERTIDO."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "haircut_nao_segregada_bps",
+            "docs": [
+              "Haircut extra (bps), somado so quando a conta e NAO_SEGREGADA."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "breaker_variation_bps",
+            "docs": [
+              "Circuit breaker: variacao maxima aceita entre relatorios (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "breaker_divergence_bps",
+            "docs": [
+              "Circuit breaker: divergencia maxima entre operadores (bps, uso off-chain)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "limit_per_release",
+            "docs": [
+              "Limite por liberacao, em unidades base do token."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "limit_daily",
+            "docs": [
+              "Limite diario (janela 24h), em unidades base do token."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "credentials_version",
+            "docs": [
+              "Versao da credencial Pluggy ativa (monotonica)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "credentials_commitment",
+            "docs": [
+              "Compromisso criptografico HMAC-SHA256(chave KMS, client_id || versao)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "credentials_revoked",
+            "docs": [
+              "Credencial revogada: trava a liberacao por banco de TODOS os contratos."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "last_credential_change_ts",
+            "docs": [
+              "Momento da ultima troca/revogacao de credencial (para a carencia)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Pausa global do lastro bancario."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankReserveConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "releaser",
+            "type": "pubkey"
+          },
+          {
+            "name": "account_registrar",
+            "type": "pubkey"
+          },
+          {
+            "name": "credential_manager",
+            "type": "pubkey"
+          },
+          {
+            "name": "pauser",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_operators",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "oracle_threshold",
+            "type": "u8"
+          },
+          {
+            "name": "cluster_id",
+            "type": "u8"
+          },
+          {
+            "name": "max_staleness_secs",
+            "type": "i64"
+          },
+          {
+            "name": "observation_window_secs",
+            "type": "i64"
+          },
+          {
+            "name": "credential_cooldown_secs",
+            "type": "i64"
+          },
+          {
+            "name": "haircut_base_bps",
+            "type": "u16"
+          },
+          {
+            "name": "haircut_fx_bps",
+            "type": "u16"
+          },
+          {
+            "name": "haircut_nao_segregada_bps",
+            "type": "u16"
+          },
+          {
+            "name": "breaker_variation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "breaker_divergence_bps",
+            "type": "u16"
+          },
+          {
+            "name": "limit_per_release",
+            "type": "u64"
+          },
+          {
+            "name": "limit_daily",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankReserveConfigChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "param",
+            "docs": [
+              "Nome do parametro alterado (ex.: \"haircuts\", \"limits\", \"oracle_set\")."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BankReserveConfigInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle_count",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_threshold",
+            "type": "u8"
+          },
+          {
+            "name": "cluster_id",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Configuracao global da fabrica (PDA unica, seeds [\"btf_config\"])."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Admin que pode atualizar a configuracao (via update_config)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pool_program",
+            "docs": [
+              "Programa do Pool registrado; unico autorizado a receber a CPI initialize_pool."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mints",
+            "docs": [
+              "Moedas de lastro permitidas. Convencao: [0] = USDC, [1] = USDT."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "Bump da PDA de config."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateBackedTokenArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "total_supply",
+            "docs": [
+              "Supply total em tokens INTEIROS (25M / 50M / 100M)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Unidades minimas do lastro por 1 token INTEIRO."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_deposit",
+            "docs": [
+              "Unidades minimas do lastro aportadas na criacao."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "docs": [
+              "Taxa de COMPRA do pool, em bps (imutavel, <= MAX_FEE_BPS do pool).",
+              "FASE 2: o pool real exige fee_bps; antes o pool_stub nao pedia."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateCustomTokenArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "category",
+            "docs": [
+              "0 = cripto moeda, 1 = utility token."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "is_token_2022",
+            "docs": [
+              "true = Token-2022 (Token Extensions); false = SPL Token classico."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "initial_supply",
+            "docs": [
+              "Supply inicial em UNIDADES MINIMAS (ja multiplicado por 10^decimals)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "revoke_mint",
+            "docs": [
+              "Revogacoes OPCIONAIS."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "revoke_freeze",
+            "type": "bool"
+          },
+          {
+            "name": "revoke_update",
+            "type": "bool"
+          },
+          {
+            "name": "user_fee_bps",
+            "docs": [
+              "PARCELA DO USUARIO da taxa de transferencia (bps, 0..=900 = 0..9%). Exige",
+              "Token-2022. A Casa (1% = 100 bps) e somada automaticamente pelo contrato,",
+              "logo a taxa total do Token-2022 e sempre `100 + user_fee_bps`."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "hook_enabled",
+            "docs": [
+              "Habilita a extensao Transfer Hook (anti-baleia/anti-bot/blacklist). Exige Token-2022."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CredentialsRefSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CredentialsRevoked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CurrencyMode",
+      "docs": [
+        "Modo de moeda da conta (secao 5.4). Definido por governanca no registro;",
+        "o oraculo nunca o altera."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "UsdNativo"
+          },
+          {
+            "name": "BrlConvertido"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomBackingInitializedEvent",
+      "docs": [
+        "Emitido quando o lastro de um token e inicializado."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "deposit",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomConfig",
+      "docs": [
+        "Configuracao administrativa do modulo custom (PDA [\"custom_cfg\"]).",
+        "Guarda a carteira da Casa da Moeda que SEMPRE recebe 1% de toda taxa de",
+        "transferencia dos tokens Token-2022. Definida 1x pelo upgrade authority."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "casa_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomConfigInitializedEvent",
+      "docs": [
+        "Emitido quando a config administrativa (carteira da Casa) e inicializada."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "casa_wallet",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomFeeConfigInitializedEvent",
+      "docs": [
+        "Emitido quando a configuracao de taxa (carteiras do usuario) e inicializada."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "transfer_fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomFeesDistributedEvent",
+      "docs": [
+        "Emitido a cada distribuicao de taxa coletada."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "collected",
+            "type": "u64"
+          },
+          {
+            "name": "to_casa",
+            "type": "u64"
+          },
+          {
+            "name": "to_recipients",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CustomTokenCreatedEvent",
+      "docs": [
+        "Emitido quando um token customizavel e criado."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "is_token_2022",
+            "type": "bool"
+          },
+          {
+            "name": "category",
+            "type": "u8"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "initial_supply",
+            "type": "u64"
+          },
+          {
+            "name": "transfer_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "revoke_mint",
+            "type": "bool"
+          },
+          {
+            "name": "revoke_freeze",
+            "type": "bool"
+          },
+          {
+            "name": "revoke_update",
+            "type": "bool"
+          },
+          {
+            "name": "hook_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DepositRecord",
+      "docs": [
+        "Registro individual de cada injecao de capital sem token.",
+        "PDA: [\"deposit\", pool, reference] — a mesma referencia nao pode ser usada duas vezes."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "depositor",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference",
+            "docs": [
+              "Identificador externo (ex.: hash do comprovante Pix/TxID de origem)."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "index",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "during_capitalization",
+            "docs": [
+              "Fase no momento do deposito (false = cunhagem, true = capitalizacao)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeeRecipient",
+      "docs": [
+        "Carteira recebedora da parcela do USUARIO (bps do montante do usuario, somam 10000)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GlobalConfig",
+      "docs": [
+        "Configuracao global (PDA [\"lp_config\"])."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Admin (pode atualizar a allowlist; no modo devnet, assina initialize_pool direto)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer_program",
+            "docs": [
+              "Programa emissor autorizado (a \"Casa da Moeda\" / backed_token_factory).",
+              "So a PDA [\"factory\"] deste programa pode criar pools (fora do modo devnet)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mints",
+            "docs": [
+              "Lastros permitidos (USDC/USDT...). Preenchidos ate `reserve_mint_count`."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                8
+              ]
+            }
+          },
+          {
+            "name": "reserve_mint_count",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializePoolArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "initial_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_released",
+            "type": "u64"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializePoolParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "max_supply",
+            "docs": [
+              "Teto de emissão em unidades atômicas. 100% é cunhado no estoque na criação."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Unidades atômicas de quote por 1 token inteiro × 1e9.",
+              "Ex.: US$ 0,001 com USDC (6 casas) = 1_000 × 1e9."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "casa_recipient",
+            "docs": [
+              "Carteira da Casa da Moeda que recebe o 1% (imutável)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient_1",
+            "docs": [
+              "Carteira de taxa 1 (obrigatória) + fatia em bps do 1% extra."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_1",
+            "type": "u16"
+          },
+          {
+            "name": "fee_recipient_2",
+            "docs": [
+              "Carteira de taxa 2 (opcional: Pubkey::default() = nenhuma) + fatia.",
+              "Invariante: fee_bps_1 + fee_bps_2 == 100 (= EXTRA_FEE_BPS)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_2",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IssuerTokenMintedAndLockedEvent",
+      "docs": [
+        "Emitido ao final de um `create_backed_token` bem-sucedido.",
+        "Prefixado com `Issuer` para nao colidir com eventos de outros modulos."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply_locked",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_released",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "initial_deposit",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityView",
+      "docs": [
+        "Visao de liquidez (secao 10, `get_liquidity_view`): pool, banco e total",
+        "SEPARADOS, todos em unidades minimas do lastro (micro-USD quando USDC/USDT)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "liquidez_pool",
+            "type": "u64"
+          },
+          {
+            "name": "reserva_bancaria",
+            "type": "u64"
+          },
+          {
+            "name": "liquidez_total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PolicyArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "anti_whale",
+            "type": "bool"
+          },
+          {
+            "name": "max_wallet",
+            "type": "u64"
+          },
+          {
+            "name": "max_tx",
+            "type": "u64"
+          },
+          {
+            "name": "anti_bot",
+            "type": "bool"
+          },
+          {
+            "name": "anti_bot_window_slots",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "docs": [
+        "Estado do cofre de um token. PDA: [\"mf_pool\", token_mint].",
+        "",
+        "Nao existe nenhum campo, instrucao ou autoridade capaz de retirar USDC do",
+        "`quote_vault` — a unica saida e `sell`, que exige entrega de tokens."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "Administracao: so pode pausar compras/injecoes e transferir a propria funcao."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_authority",
+            "docs": [
+              "Transferencia de administracao em duas etapas (Pubkey::default() = nenhuma)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "quote_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "max_supply",
+            "docs": [
+              "Teto de emissao, fixado na criacao e imutavel. 100% e pre-cunhado no init."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "minted_total",
+            "docs": [
+              "Total ja cunhado. No modelo de supply fixo = max_supply desde a criacao."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Preco da fase 1: unidades atomicas de quote por 1 token inteiro × 1e9. Imutavel."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "casa_recipient",
+            "docs": [
+              "Carteira da Casa da Moeda que recebe o 1% (compra e venda). Imutavel."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient_1",
+            "docs": [
+              "Carteira de taxa 1 (obrigatoria) e sua fatia em bps do 1% extra."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_1",
+            "type": "u16"
+          },
+          {
+            "name": "fee_recipient_2",
+            "docs": [
+              "Carteira de taxa 2 (opcional: Pubkey::default() = nenhuma) e sua fatia.",
+              "Invariante: fee_bps_1 + fee_bps_2 == EXTRA_FEE_BPS (100)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_2",
+            "type": "u16"
+          },
+          {
+            "name": "minting_completed",
+            "type": "bool"
+          },
+          {
+            "name": "minting_completed_at",
+            "type": "i64"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Pausa bloqueia compras e injecoes. Vendas NUNCA sao pausaveis."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "total_quote_from_buys",
+            "type": "u64"
+          },
+          {
+            "name": "total_quote_injected",
+            "type": "u64"
+          },
+          {
+            "name": "total_quote_paid_on_sells",
+            "type": "u64"
+          },
+          {
+            "name": "total_tokens_bought",
+            "type": "u64"
+          },
+          {
+            "name": "total_tokens_sold",
+            "type": "u64"
+          },
+          {
+            "name": "deposit_count",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "token_vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "quote_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolBuyPausedChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolFeesWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolLiquidityInjected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_in",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolState",
+      "docs": [
+        "Estado do pool (PDA [\"lp_pool\", token_mint, reserve_mint]).",
+        "",
+        "Nenhum campo, instrucao ou autoridade retira lastro do `reserve_vault` exceto",
+        "`sell_tokens`. A pausa cobre apenas compra/injecao; a venda nunca e pausavel."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "total_supply",
+            "docs": [
+              "Supply total (imutavel). Invariante I4: locked_token_vault.amount + circulating == total."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "docs": [
+              "Tokens fora do cofre (em poder do publico)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "docs": [
+              "Contabilidade interna do lastro (I3: == reserve_vault.amount sem doacoes diretas)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_balance",
+            "docs": [
+              "Contabilidade interna das taxas acumuladas (== fee_vault.amount)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Preco inicial: unidades minimas do lastro por 1 token inteiro (imutavel)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "docs": [
+              "Taxa de compra em bps, imutavel (<= 500)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "buy_paused",
+            "docs": [
+              "Pausa de compra/injecao. A venda NUNCA e pausada."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "pause_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_fee_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "fee_vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolTokensBought",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount_in",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_out",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolTokensSold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "tokens_in",
+            "type": "u64"
+          },
+          {
+            "name": "amount_out",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_balance",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u128"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReleasedWithBankReserve",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "releaser",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "released_by_bank",
+            "type": "u64"
+          },
+          {
+            "name": "released_in_window",
+            "type": "u64"
+          },
+          {
+            "name": "circulating_supply",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReserveStatus",
+      "docs": [
+        "Status da reserva bancaria de um contrato (secao 8)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pendente"
+          },
+          {
+            "name": "Valido"
+          },
+          {
+            "name": "Vencido"
+          },
+          {
+            "name": "Invalido"
+          },
+          {
+            "name": "SubLastreado"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReserveStatusRefreshed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReturnedToPool",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "released_by_bank",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SegregationStatus",
+      "docs": [
+        "Status de segregacao (secao 5.1). Definido por governanca; o contrato apenas",
+        "registra, nao consegue provar a segregacao operacional/juridica."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Segregada"
+          },
+          {
+            "name": "NaoSegregada"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenBacking",
+      "docs": [
+        "Registro de LASTRO do token (PDA [\"backing\", mint]).",
+        "Criado por `initialize_backing` — uma unica vez por mint."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "docs": [
+              "Mint da moeda de cotacao/lastro (ex.: USDC)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "initial_price",
+            "docs": [
+              "Preco inicial em unidades-base da quote por TOKEN INTEIRO (ex.: 1_000_000 = US$1 em USDC de 6 casas)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "docs": [
+              "Reserva total aportada (unidades-base da quote) travada no cofre."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenFeeConfig",
+      "docs": [
+        "Configuracao de taxa (PDA [\"feecfg\", mint]). Criada por `initialize_fee_config`.",
+        "A Casa (1%) e cortada automaticamente no `distribute_fees` a partir da config",
+        "global; aqui so ficam as carteiras do usuario (parcela 0..9%)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "transfer_fee_bps",
+            "docs": [
+              "Taxa TOTAL de transferencia (bps) = 100 (Casa) + parcela do usuario."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "recipients",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "FeeRecipient"
+                }
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenInfo",
+      "docs": [
+        "Registro on-chain de um token customizavel (PDA [\"info\", mint]).",
+        "Sempre criado em `create_custom_token`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "category",
+            "docs": [
+              "0 = cripto moeda, 1 = utility token."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "is_token_2022",
+            "type": "bool"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "initial_supply",
+            "type": "u64"
+          },
+          {
+            "name": "revoke_mint",
+            "type": "bool"
+          },
+          {
+            "name": "revoke_freeze",
+            "type": "bool"
+          },
+          {
+            "name": "revoke_update",
+            "type": "bool"
+          },
+          {
+            "name": "transfer_fee_bps",
+            "docs": [
+              "Taxa TOTAL de transferencia (bps) = 100 (Casa) + parcela do usuario."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "hook_enabled",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenPolicy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "anti_whale",
+            "type": "bool"
+          },
+          {
+            "name": "max_wallet",
+            "type": "u64"
+          },
+          {
+            "name": "max_tx",
+            "type": "u64"
+          },
+          {
+            "name": "anti_bot",
+            "type": "bool"
+          },
+          {
+            "name": "launch_slot",
+            "type": "u64"
+          },
+          {
+            "name": "anti_bot_window_slots",
+            "type": "u64"
+          },
+          {
+            "name": "exempt_wallets",
+            "docs": [
+              "Carteiras isentas do anti-baleia (podem exceder max_wallet/max_tx). Max. 3."
+            ],
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultAuthorityProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "current",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultAuthorityTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "previous",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultCasaFeeCollected",
+      "docs": [
+        "Emitido quando uma parcela de taxa é coletada (compra ou venda). `to` indica o",
+        "destino: a Casa da Moeda (1%) ou uma das carteiras de taxa extra."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "to",
+            "type": "pubkey"
+          },
+          {
+            "name": "on_buy",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultMintingCompleted",
+      "docs": [
+        "Transição de fase: último token cunhado, autoridade de cunhagem revogada."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_supply",
+            "type": "u64"
+          },
+          {
+            "name": "quote_reserve",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultPausedChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultPoolInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_supply",
+            "type": "u64"
+          },
+          {
+            "name": "initial_price",
+            "type": "u64"
+          },
+          {
+            "name": "casa_recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient_1",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_1",
+            "type": "u16"
+          },
+          {
+            "name": "fee_recipient_2",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps_2",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultQuoteInjected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "depositor",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "index",
+            "type": "u64"
+          },
+          {
+            "name": "during_capitalization",
+            "type": "bool"
+          },
+          {
+            "name": "price_after",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultTokensBought",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_charged",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "tokens_out",
+            "type": "u64"
+          },
+          {
+            "name": "from_inventory",
+            "type": "u64"
+          },
+          {
+            "name": "minted",
+            "type": "u64"
+          },
+          {
+            "name": "minted_total",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultTokensSold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          },
+          {
+            "name": "tokens_in",
+            "type": "u64"
+          },
+          {
+            "name": "gross_quote",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "net_quote",
+            "type": "u64"
+          },
+          {
+            "name": "price_after",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

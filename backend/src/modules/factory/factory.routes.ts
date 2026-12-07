@@ -13,8 +13,14 @@ const InitPoolSchema = z.object({
   tokenDecimals: z.number().int().min(0).max(9),
   maxSupply: posStr,
   initialPrice: posStr,
-  buyFeeBps: z.number().int().min(0).max(1000),
-  sellFeeBps: z.number().int().min(0).max(1000),
+  /** Carteira da Casa da Moeda (recebe 1% imutável). Default: o signer do backend. */
+  casaRecipient: base58.optional(),
+  /** Carteira de taxa 1 (recebe feeBps1 do 1% extra). Default: a carteira da Casa. */
+  feeRecipient1: base58.optional(),
+  feeBps1: z.number().int().min(0).max(100).optional(),
+  /** Carteira de taxa 2 opcional (recebe feeBps2). */
+  feeRecipient2: base58.optional(),
+  feeBps2: z.number().int().min(0).max(100).optional(),
   simulate: z.boolean().optional(),
 });
 

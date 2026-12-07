@@ -17,6 +17,26 @@ pub const PRICE_SCALE: u128 = 1_000_000_000;
 pub const MAX_FEE_BPS: u16 = 1_000; // 10%
 pub const MAX_TOKEN_DECIMALS: u8 = 9;
 
+// ---- Taxas do cofre (IMUTÁVEIS: constantes de código, sem setter) ----
+pub const CASA_FIXED_BPS: u16 = 150; // 1,5% — SEMPRE da Casa da Moeda (compra e venda)
+pub const DIST_BASE_BPS: u16 = 400; // 4,0% — distribuição inicial aos tokens (fica na reserva)
+pub const DIST_STEP_BPS: u16 = 50; // +0,5% por degrau (a cada 10% do supply vendido)
+pub const DIST_MAX_BPS: u16 = 850; // 8,5% — teto da distribuição
+pub const FEE_CAP_BPS: u16 = 1_000; // 10% — TRAVA permanente total
+pub const MODE_FIXED: u8 = 0; // Modo A — 5,5% fixo
+pub const MODE_EVOLUTIVE: u8 = 1; // Modo B — escada 5,5%..10%
+
+/// Taxa TOTAL de compra (bps) conforme o modo e o high-water-mark (`max_sold_bps`).
+/// Pura e determinística. Retorna None se o modo for inválido.
+pub fn buy_total_fee_bps(fee_mode: u8, max_sold_bps: u16) -> Option<u16> {
+    let dist = match fee_mode {
+        MODE_FIXED => DIST_BASE_BPS,
+        MODE_EVOLUTIVE => (DIST_BASE_BPS + (max_sold_bps / 1000) * DIST_STEP_BPS).min(DIST_MAX_BPS),
+        _ => return None,
+    };
+    Some(CASA_FIXED_BPS + dist)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MathError {
     Overflow,
@@ -91,7 +111,7 @@ fn mul_div_ceil(a: u128, b: u128, d: u128) -> Result<u128, MathError> {
     Ok(p / d + u128::from(p % d != 0))
 }
 
-fn fee_of(amount: u64, bps: u16) -> Result<u64, MathError> {
+pub fn fee_of(amount: u64, bps: u16) -> Result<u64, MathError> {
     to_u64(mul_div_floor(amount as u128, bps as u128, BPS as u128)?)
 }
 
@@ -225,7 +245,9 @@ pub fn quote_sell(s: &Snapshot, tokens_in: u64) -> Result<SellQuote, MathError> 
     if net == 0 {
         return Err(MathError::ZeroOutput);
     }
-    if net > s.quote_reserve {
+    // Tanto o líquido do vendedor quanto o 1,5% da Casa saem do cofre: o cofre
+    // precisa cobrir o bruto inteiro.
+    if gross > s.quote_reserve {
         return Err(MathError::InsufficientReserve);
     }
     Ok(SellQuote { gross_quote: gross, fee, net_quote: net })

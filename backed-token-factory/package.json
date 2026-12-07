@@ -4,7 +4,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "test:rust": "cargo test -p backed_token_factory && cargo test -p liquidity_pool",
+    "test:rust": "cargo test -p backed_token_factory && cargo test -p liquidity_pool && cargo test -p custom_token_factory",
     "test:integration": "bash scripts/localnet-test.sh",
     "dev:api": "ts-node pool-api/src/server.ts",
     "devnet:smoke": "ts-node scripts/devnet/04-smoke-test.ts"

@@ -79,6 +79,8 @@ const EnvSchema = z
     FACTORY_BUYER_SECRET_KEY: z.string().optional(),
     /** Mint da moeda de cotação (USDC) usada ao criar novos pools (initialize_pool). */
     FACTORY_QUOTE_MINT: z.string().optional(),
+    /** Carteira imutável da Casa da Moeda que recebe o 1,5% (compra e venda). Default: o signer. */
+    FACTORY_CASA_RECIPIENT: z.string().optional(),
     /** Mapa símbolo→mint no cluster do dispatcher, ex.: "BDC:...,VRC:...,ESCT:...". Sobrepõe os mints de mainnet. */
     SOLANA_TOKEN_MINTS: z
       .string()
@@ -94,6 +96,28 @@ const EnvSchema = z
             return acc;
           }, {}),
       ),
+
+    // ---------------------------------------------------------------- Lastro bancário off-chain (PROMPT_MESTRE v6)
+    /** RPC usada pelo cliente do lastro bancário (localnet por padrão). */
+    BANK_RESERVE_RPC_URL: z.string().url().default('http://127.0.0.1:8899'),
+    /** 0 = devnet/localnet, 1 = mainnet-beta. Entra na assinatura do relatório. */
+    BANK_RESERVE_CLUSTER_ID: z.coerce.number().int().min(0).max(1).default(0),
+    /** Keypair admin/registrar/releaser do lastro. Default: a tesouraria. */
+    BANK_ADMIN_KEYPAIR_PATH: z.string().optional(),
+    BANK_ADMIN_SECRET_KEY: z.string().optional(),
+    /** Operadores do oráculo (M-de-N): caminhos de arquivo ou base58, separados por vírgula. */
+    BANK_ORACLE_KEYS: csv(''),
+    /** M assinaturas exigidas. 0 = usar o número de operadores (todos). */
+    BANK_ORACLE_THRESHOLD: z.coerce.number().int().min(0).default(0),
+    /** Salt off-chain do fingerprint da conta bancária (nunca vai on-chain). */
+    BANK_FINGERPRINT_SALT: z.string().default('dev-salt-kiryat'),
+    /** Pool-alvo da demonstração (definidos pelo bootstrap). */
+    BANK_DEMO_TOKEN_MINT: z.string().optional(),
+    BANK_DEMO_RESERVE_MINT: z.string().optional(),
+    BANK_DEMO_TOKEN_DECIMALS: z.coerce.number().int().min(0).max(9).default(6),
+    BANK_DEMO_RESERVE_DECIMALS: z.coerce.number().int().min(0).max(9).default(6),
+    /** Versão de credencial ativa (deve casar com o set_credentials_ref do bootstrap). */
+    BANK_CREDENTIALS_VERSION: z.coerce.number().int().min(1).default(1),
 
     // E-mail transacional (Zoho SMTP). Sem SMTP_USER/SMTP_PASS em dev, os códigos vão para o log.
     SMTP_HOST: z.string().default('smtp.zoho.com'),

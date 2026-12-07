@@ -65,3 +65,89 @@ pub struct BuyPausedChanged {
     pub paused: bool,
     pub slot: u64,
 }
+
+// ===================== Lastro bancario off-chain (v6) =====================
+
+#[event]
+pub struct BankReserveConfigInitialized {
+    pub admin: Pubkey,
+    pub oracle_count: u8,
+    pub oracle_threshold: u8,
+    pub cluster_id: u8,
+    pub slot: u64,
+}
+
+#[event]
+pub struct BankReserveConfigChanged {
+    /// Nome do parametro alterado (ex.: "haircuts", "limits", "oracle_set").
+    pub param: String,
+    pub by: Pubkey,
+    pub slot: u64,
+}
+
+#[event]
+pub struct CredentialsRefSet {
+    pub version: u32,
+    pub by: Pubkey,
+    pub slot: u64,
+}
+
+#[event]
+pub struct CredentialsRevoked {
+    pub version: u32,
+    pub by: Pubkey,
+    pub slot: u64,
+}
+
+#[event]
+pub struct BankAccountRegistered {
+    pub pool: Pubkey,
+    pub account_fingerprint: [u8; 32],
+    pub currency_mode: u8,
+    pub segregation_status: u8,
+    pub slot: u64,
+}
+
+#[event]
+pub struct BankAccountPausedChanged {
+    pub pool: Pubkey,
+    pub paused: bool,
+    pub slot: u64,
+}
+
+#[event]
+pub struct AttestationAccepted {
+    pub pool: Pubkey,
+    pub sequence: u64,
+    pub as_of_ts: i64,
+    pub reserve_usd: u64,
+    pub signers: u8,
+    pub slot: u64,
+}
+
+#[event]
+pub struct ReserveStatusRefreshed {
+    pub pool: Pubkey,
+    pub status: u8,
+    pub slot: u64,
+}
+
+#[event]
+pub struct ReleasedWithBankReserve {
+    pub pool: Pubkey,
+    pub releaser: Pubkey,
+    pub recipient: Pubkey,
+    pub amount: u64,
+    pub released_by_bank: u64,
+    pub released_in_window: u64,
+    pub circulating_supply: u64,
+    pub slot: u64,
+}
+
+#[event]
+pub struct ReturnedToPool {
+    pub pool: Pubkey,
+    pub amount: u64,
+    pub released_by_bank: u64,
+    pub slot: u64,
+}

@@ -17,7 +17,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("FZ4dYHSvFs9eF1TnN9QLj5XUuhD3yWqM1us9itqjhrE9");
+declare_id!("BC3WUYCqQiBPW2MiBeJjQrRrHBjfZsQfdGzvvEbKy5p7");
 
 #[program]
 pub mod mastter_factory {

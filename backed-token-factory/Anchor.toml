@@ -11,11 +11,17 @@ skip-lint = false
 backed_token_factory = "2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz"
 pool_stub = "4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2"
 liquidity_pool = "8s6tidxYJf21N2MNeupmyGEoQpNSMKKimfnTtsX9SQcN"
+custom_token_factory = "9xb1cZs5BakzzBidR38mCk97pM3PvK3peCigDWD2EDix"
+custom_transfer_hook = "6DDT5sqxJRMg8DPZ9Wo6nEp8LnaGzQWuAgztubm1MhqN"
+verum_protocol = "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG"
 
 [programs.devnet]
 backed_token_factory = "2aKT3JZTFE6hFerKJjfzFAGdDGCmKNMwWH5q7Zs5Qocz"
 pool_stub = "4XqzcpByjz6fbrSpebyqeDudabo3F3NRu7Paa3kyDwg2"
 liquidity_pool = "8s6tidxYJf21N2MNeupmyGEoQpNSMKKimfnTtsX9SQcN"
+custom_token_factory = "9xb1cZs5BakzzBidR38mCk97pM3PvK3peCigDWD2EDix"
+custom_transfer_hook = "6DDT5sqxJRMg8DPZ9Wo6nEp8LnaGzQWuAgztubm1MhqN"
+verum_protocol = "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG"
 
 [registry]
 url = "https://api.apr.dev"

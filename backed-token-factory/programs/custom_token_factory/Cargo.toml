@@ -1,0 +1,27 @@
+[package]
+name = "custom_token_factory"
+version = "1.0.0"
+description = "Casa da Moeda Master Digital — Fabrica de tokens customizaveis (SPL / Token-2022): metadados, categoria, revogacao opcional de autoridades, taxa de transferencia, deflacao e reflexao"
+edition = "2021"
+rust-version = "1.84"
+license = "UNLICENSED"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "custom_token_factory"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+anchor-debug = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "=0.31.1", features = ["init-if-needed"] }
+anchor-spl = { version = "=0.31.1", features = ["token_2022", "token_2022_extensions"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }

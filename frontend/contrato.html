@@ -813,7 +813,7 @@ svg{max-width:100%;height:auto}
 
       <!-- Token-2022: taxa de transferência (Casa 1% automático + sua taxa 0–9%) -->
       <div class="feegrp" data-grp="manual" style="display:none">
-        <p class="hint">🔒 <b>1%</b> vai sempre para a <b>Casa da Moeda</b> (automático, on-chain). Abaixo você define a <b>sua taxa</b> (0–9%) e como dividi-la entre até 4 carteiras. <b>Taxa total = 1% + a sua.</b></p>
+        <p class="hint">🔒 <b>1%</b> vai sempre para a <b>Casa da Moeda</b> (automático, on-chain). Abaixo você define a <b>sua taxa</b> (0–9%), dividida entre até 4 carteiras. <b>Taxa total = 1% + a sua, cobrada UMA única vez por transferência</b> (o 1% da Casa e a sua parcela são fatias dessa mesma taxa — não há cobrança dupla). <br><b>Obs.:</b> o <b>repasse</b> das taxas às carteiras é, ele próprio, um transfer do token taxado, então sofre a taxa de novo e <b>recircula</b> — as carteiras recebem ~98% da fatia e o restante converge a 100% nos ciclos seguintes.</p>
         <div class="field" style="max-width:260px"><label for="feePct">Sua taxa de transação (%) <span class="need2022">Token-2022</span></label><input id="feePct" inputmode="decimal" value="0"><small class="hint">Máx. 9%. 0 = só o 1% da Casa.</small></div>
         <div class="field">
           <label>Suas carteiras recebedoras (até 4)</label>

@@ -361,6 +361,10 @@ svg{max-width:100%;height:auto}
         <div class="field"><label for="mint">Mint do token (identifica o pool)</label><input id="mint" class="mono" placeholder="endereço base58 do token"></div>
         <button class="btn sec" id="loadBtn">Carregar</button>
       </div>
+      <div id="poolIdent" style="display:none;align-items:center;gap:12px;margin:8px 0 2px">
+        <img id="poolIdentImg" alt="" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:rgba(255,255,255,.08)">
+        <div><b id="poolIdentName" style="font:700 15px var(--display)"></b> <span id="poolIdentSym" class="num" style="opacity:.7"></span><br><small id="poolIdentDesc" class="lots"></small></div>
+      </div>
       <span class="badge p1" id="phaseBadge">—</span>
       <div class="grid">
         <div><b id="s-price">—</b><span>Preço atual (US$/token)</span></div>
@@ -617,6 +621,18 @@ svg{max-width:100%;height:auto}
     <div class="card">
       <h2>Criar pool (<span class="num">initialize_pool</span>)</h2>
       <div class="grid">
+        <div class="field"><label for="c-name">Nome do token</label><input id="c-name" placeholder="ex.: Bode Coin" maxlength="32"></div>
+        <div class="field" style="max-width:170px"><label for="c-symbol">Símbolo</label><input id="c-symbol" placeholder="ex.: BDC" maxlength="10"></div>
+        <div class="field" style="grid-column:1/-1"><label for="c-desc">Descrição</label><input id="c-desc" placeholder="Utility token do seu ecossistema"></div>
+        <div class="field" style="grid-column:1/-1">
+          <label for="c-imgfile">Logo (imagem)</label>
+          <div style="display:flex;align-items:center;gap:10px">
+            <img id="c-imgprev" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:rgba(255,255,255,.08);display:none">
+            <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          </div>
+          <input id="c-image" type="hidden">
+          <small id="c-imgerr" class="hint" style="color:var(--bad)"></small>
+        </div>
         <div class="field"><label for="c-dec">Decimais</label><input id="c-dec" inputmode="numeric" value="9"></div>
         <div class="field"><label for="c-max">Supply total (tokens)</label><input id="c-max" inputmode="numeric" value="25.000.000" placeholder="ex.: 25.000.000"></div>
         <div class="field"><label for="c-price">Preço inicial (US$)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
@@ -1278,6 +1294,47 @@ async function reload(){
 }
 
 // Criar pool
+// ---- Identidade (nome/símbolo/logo) do token do pool — nível app, via Supabase (Fase 1) ----
+var POOL_BUCKET='token-assets';
+function _poolSupa(){ var E=window.CMMD_ENV||{}; return { url:(E.SUPABASE_URL||'').replace(/\/+$/,''), key:E.SUPABASE_ANON_KEY||'' }; }
+async function poolSupaPut(path, bytes, mime){
+  var s=_poolSupa(); if(!s.url||!s.key) throw new Error('Armazenamento Supabase não configurado.');
+  var r=await fetch(s.url+'/storage/v1/object/'+POOL_BUCKET+'/'+path, { method:'POST', headers:{ Authorization:'Bearer '+s.key, apikey:s.key, 'Content-Type':mime, 'x-upsert':'true' }, body:bytes });
+  if(!r.ok) throw new Error('Upload ('+r.status+')');
+  return s.url+'/storage/v1/object/public/'+POOL_BUCKET+'/'+path;
+}
+function poolSupaUrl(path){ var s=_poolSupa(); return s.url ? (s.url+'/storage/v1/object/public/'+POOL_BUCKET+'/'+path) : ''; }
+function _poolDataUrl(u){ var m=/^data:([^;,]*)(;base64)?,(.*)$/i.exec(u||''); if(!m) return null; var mime=m[1]||'application/octet-stream',d=m[3]; if(m[2]){ var b=atob(d),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return {bytes:a,mime:mime}; } return {bytes:new TextEncoder().encode(decodeURIComponent(d)),mime:mime}; }
+async function savePoolIdentity(mint){
+  var name=($('c-name').value||'').trim(), sym=($('c-symbol').value||'').trim(), desc=($('c-desc').value||'').trim(), img=($('c-image').value||'').trim();
+  if(!name && !sym && !img && !desc) return null;
+  var imageUrl=/^https?:/i.test(img)?img:'';
+  if(img && /^data:/i.test(img)){ var p=_poolDataUrl(img); var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':'png'; imageUrl=await poolSupaPut('img/'+mint+'.'+ext, p.bytes, p.mime); }
+  var meta={ name:name, symbol:sym, description:desc }; if(imageUrl) meta.image=imageUrl;
+  await poolSupaPut('md/'+mint+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
+  return meta;
+}
+async function loadPoolIdentity(mint){
+  var url=poolSupaUrl('md/'+mint+'.json'); if(!url) return null;
+  try{ var r=await fetch(url+'?cb='+Date.now()); if(!r.ok) return null; return await r.json(); }catch(_){ return null; }
+}
+function showPoolIdentity(id){
+  var box=$('poolIdent'); if(!box) return;
+  if(!id || !(id.name||id.symbol||id.image)){ box.style.display='none'; return; }
+  var img=$('poolIdentImg'); if(id.image){ img.src=id.image; img.style.display=''; } else { img.removeAttribute('src'); img.style.display='none'; }
+  $('poolIdentName').textContent=id.name||'(sem nome)';
+  $('poolIdentSym').textContent=id.symbol?('· '+id.symbol):'';
+  $('poolIdentDesc').textContent=id.description||'';
+  box.style.display='flex';
+}
+(function(){ var f=$('c-imgfile'); if(!f) return; f.addEventListener('change', function(e){
+  var file=e.target.files&&e.target.files[0], err=$('c-imgerr'); if(err) err.textContent='';
+  if(!file) return;
+  if(!/^image\//.test(file.type)){ if(err) err.textContent='Selecione uma imagem.'; return; }
+  if(file.size>2*1024*1024){ if(err) err.textContent='Imagem muito grande (máx. 2 MB).'; return; }
+  var fr=new FileReader(); fr.onload=function(){ $('c-image').value=fr.result; var pv=$('c-imgprev'); if(pv){ pv.src=fr.result; pv.style.display=''; } }; fr.readAsDataURL(file);
+}); })();
+
 async function doCreate(){
   const dec=Math.max(0,Math.min(9,parseInt($('c-dec').value||'9',10)));
   const maxDigits=onlyDigits($('c-max').value); const maxWhole=maxDigits?BigInt(maxDigits):0n;
@@ -1306,10 +1363,11 @@ async function doCreate(){
     if(fee1Wallet) body.feeRecipient1=fee1Wallet;
     if(fee2Wallet) body.feeRecipient2=fee2Wallet;
     const r=await apiPost('/api/factory/pool',body);
-    $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(r,null,2);
+    let ident=null; try{ ident=await savePoolIdentity(r.tokenMint); }catch(e){ gmsg('Pool criado, mas falhou salvar a identidade: '+e.message,false); }
+    $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(Object.assign({}, r, ident?{identidade:ident}:{}),null,2);
     $('mint').value=r.tokenMint; $('q-mint').value=r.tokenMint; $('a-mint').value=r.tokenMint;
     pushTx(`<b>Pool criado</b> ${short(r.tokenMint)} · <a href="${r.explorer}" target="_blank">tx</a>`);
-    gmsg('Pool criado on-chain! Mint: '+r.tokenMint,true); await reload();
+    gmsg('Pool criado on-chain'+(ident&&(ident.name||ident.symbol)?(': '+(ident.name||'')+(ident.symbol?(' ('+ident.symbol+')'):'')):'')+'! Mint: '+r.tokenMint,true); await reload();
   }catch(e){ gmsg('Criar pool: '+e.message,false); }
 }
 async function doPause(paused){
@@ -1384,7 +1442,7 @@ async function connectWallet(){
 }
 $('connectWalletBtn').addEventListener('click', connectWallet);
 $('saveCfg').addEventListener('click',()=>{ API.base=($('apiBase').value||API.base).trim(); API.key=$('opKey').value||''; localStorage.setItem('cmmd_api',API.base); localStorage.setItem('cmmd_key',API.key); gmsg('Configuração salva.',true); });
-$('loadBtn').addEventListener('click',async()=>{ try{ const m=($('mint').value||'').trim(); if(!m)throw new Error('Informe o mint'); if(MODE!=='real'){gmsg('Troque para "Devnet real" para carregar dados on-chain.',false);return;} const p=await apiGet('/api/factory/pool/'+m); VIEW=viewFromPool(p); $('q-mint').value=m; render(); gmsg('Pool carregado.',true);}catch(e){gmsg('Carregar: '+e.message,false);} });
+$('loadBtn').addEventListener('click',async()=>{ try{ const m=($('mint').value||'').trim(); if(!m)throw new Error('Informe o mint'); if(MODE!=='real'){gmsg('Troque para "Devnet real" para carregar dados on-chain.',false);return;} const p=await apiGet('/api/factory/pool/'+m); VIEW=viewFromPool(p); $('q-mint').value=m; render(); const id=await loadPoolIdentity(m); showPoolIdentity(id); gmsg(id&&(id.name||id.symbol)?('Pool carregado: '+(id.name||'')+(id.symbol?(' ('+id.symbol+')'):'')):'Pool carregado.',true);}catch(e){gmsg('Carregar: '+e.message,false);} });
 $('q-buy').addEventListener('click',doBuy); $('q-inject').addEventListener('click',doInject);
 $('createBtn').addEventListener('click',doCreate); $('pauseBtn').addEventListener('click',()=>doPause(true)); $('resumeBtn').addEventListener('click',()=>doPause(false));
 

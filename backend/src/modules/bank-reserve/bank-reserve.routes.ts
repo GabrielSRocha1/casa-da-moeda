@@ -37,19 +37,29 @@ export function bankReserveRoutes(
 ): Router {
   const r = Router();
 
-  r.get('/status', async (_req, res, next) => {
+  // Em produção (Vercel) o módulo de lastro depende de um RPC local/oráculos que
+  // não existem — as leituras falham. Degradamos para 200 "indisponível" em vez de
+  // 500 para não inundar o console do front com o polling de 6s.
+  r.get('/status', async (_req, res) => {
     try {
       res.json(await service.status());
-    } catch (err) {
-      next(err);
+    } catch {
+      res.json({
+        enabled: false,
+        available: false,
+        holderCnpj: '—',
+        oracle: { threshold: 0, operators: [] },
+        credentialsVersion: 0,
+        credentialsRevoked: false,
+      });
     }
   });
 
-  r.get('/view', async (_req, res, next) => {
+  r.get('/view', async (_req, res) => {
     try {
       res.json(await service.view());
-    } catch (err) {
-      next(err);
+    } catch {
+      res.json({ available: false, registered: false, account: null, liquidity: null, mock: null });
     }
   });
 

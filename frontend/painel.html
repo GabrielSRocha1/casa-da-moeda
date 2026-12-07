@@ -276,6 +276,88 @@
       })();
     </script>
 
+    <!-- ============ Comprar com CRIPTO (não-custodial, devnet) ============ -->
+    <section id="comprar-cripto" class="swp mt-8" data-i18n-skip aria-label="Comprar com cripto">
+      <div class="swp-head"><span class="swp-title">Comprar com cripto</span><span class="swp-sim">Devnet · você assina</span></div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
+        <div style="display:flex;gap:16px;font-size:13px;color:#fff">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="bcAsset" value="SOL" checked> Pagar com SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="bcAsset" value="USDC"> Pagar com USDC</label>
+        </div>
+        <input id="bcWant" class="swp-search" placeholder="Ativo que deseja comprar (ex.: BDC, VRC, ou um mint)" autocomplete="off">
+        <input id="bcAmount" class="swp-search" placeholder="Quanto pagar (SOL/USDC)" inputmode="decimal" autocomplete="off">
+        <button class="swp-cta" id="bcBuy" type="button">Comprar</button>
+        <div id="bcMsg" class="swp-legal" style="min-height:18px"></div>
+      </div>
+      <p class="swp-legal">Você assina o <b>pagamento</b> (SOL/USDC) na sua carteira — não-custodial, devnet. A entrega/liquidação do ativo é processada à parte (demo).</p>
+    </section>
+
+    <!-- ============ SWAP on-chain (perna de pagamento real, devnet) ============ -->
+    <section id="swap-real" class="swp mt-8" data-i18n-skip aria-label="Swap (on-chain)">
+      <div class="swp-head"><span class="swp-title">Swap (on-chain)</span><span class="swp-sim">Devnet · você assina</span></div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <button class="swp-cta" id="swConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
+        <div style="display:flex;gap:16px;font-size:13px;color:#fff">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swFrom" value="SOL" checked> De SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swFrom" value="USDC"> De USDC</label>
+        </div>
+        <input id="swTo" class="swp-search" placeholder="Para (símbolo ou mint do ativo de destino)" autocomplete="off">
+        <input id="swAmount" class="swp-search" placeholder="Quanto trocar (do ativo de origem)" inputmode="decimal" autocomplete="off">
+        <button class="swp-cta" id="swGo" type="button">Trocar</button>
+        <div id="swMsg" class="swp-legal" style="min-height:18px"></div>
+      </div>
+      <p class="swp-legal">Swap não-custodial de demonstração: você assina o envio do ativo de origem (devnet). Sem AMM on-chain nesta rede, a entrega do ativo de destino é etapa de liquidação (demo). O card <b>“Swap da Casa da Moeda”</b> acima é a pré-visualização de cotação.</p>
+    </section>
+
+    <!-- ============ Comprar com FIAT (Pix) ============ -->
+    <section id="comprar-fiat" class="swp mt-8" data-i18n-skip aria-label="Comprar com fiat (Pix)">
+      <div class="swp-head"><span class="swp-title">Comprar com fiat (Pix)</span><span class="swp-sim">Pix · sandbox</span></div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <p class="swp-legal" style="margin:0">Compra com <b>Pix</b> (fiat → cripto) é feita na <b>Mesa OTC</b>: você paga via Pix e recebe o ativo direto na sua Verum Wallet. No momento o Pix opera em <b>sandbox</b> (teste).</p>
+        <a class="swp-cta" id="fiatGo" href="index.html#p2p" style="text-align:center;text-decoration:none">Ir para a Mesa OTC (Pix)</a>
+      </div>
+      <p class="swp-legal">Quando houver um provedor de pagamento real contratado, o mesmo fluxo passa a liquidar Pix de verdade.</p>
+    </section>
+    <script>
+      (function () {
+        'use strict';
+        var $ = function (id) { return document.getElementById(id); };
+        var WA = window.WalletActions;
+        function mk(msgId) { return function (txt, ok) { var e = $(msgId); if (!e) return null; e.textContent = txt; e.style.color = ok === false ? '#ff8a8a' : (ok ? '#7cf0a0' : ''); return e; }; }
+        function short(a) { return a.slice(0, 4) + '…' + a.slice(-4); }
+        function linkify(e, url) { if (!e) return; var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'ver no Explorer'; a.style.color = '#F5C400'; a.style.textDecoration = 'underline'; e.appendChild(a); }
+        async function ensure(btn) { if (!WA.address()) { await WA.connect(); if (btn) btn.textContent = '🟢 ' + short(WA.address()); } }
+        function pick(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
+
+        // --- Comprar com cripto ---
+        var bcMsg = mk('bcMsg');
+        $('bcConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('bcConnect').textContent = '🟢 ' + short(a); bcMsg('Carteira conectada.', true); } catch (e) { bcMsg((e && e.message) || e, false); } });
+        $('bcBuy').addEventListener('click', async function () {
+          try {
+            await ensure($('bcConnect'));
+            var want = $('bcWant').value.trim(); if (!want) throw new Error('Informe o ativo que deseja comprar.');
+            $('bcBuy').disabled = true; bcMsg('Enviando pagamento… confirme na carteira.', true);
+            var r = await WA.payCasa({ asset: pick('bcAsset'), amount: $('bcAmount').value });
+            linkify(bcMsg('Pagamento de "' + want + '" enviado (devnet). ', true), r.explorer);
+          } catch (e) { bcMsg('Compra: ' + ((e && e.message) || e), false); } finally { $('bcBuy').disabled = false; }
+        });
+
+        // --- Swap (perna de pagamento real) ---
+        var swMsg = mk('swMsg');
+        $('swConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('swConnect').textContent = '🟢 ' + short(a); swMsg('Carteira conectada.', true); } catch (e) { swMsg((e && e.message) || e, false); } });
+        $('swGo').addEventListener('click', async function () {
+          try {
+            await ensure($('swConnect'));
+            var to = $('swTo').value.trim(); if (!to) throw new Error('Informe o ativo de destino.');
+            $('swGo').disabled = true; swMsg('Enviando ativo de origem… confirme na carteira.', true);
+            var r = await WA.payCasa({ asset: pick('swFrom'), amount: $('swAmount').value });
+            linkify(swMsg('Swap para "' + to + '" iniciado (devnet). ', true), r.explorer);
+          } catch (e) { swMsg('Swap: ' + ((e && e.message) || e), false); } finally { $('swGo').disabled = false; }
+        });
+      })();
+    </script>
+
     <!-- Seletor de ativos (modal) -->
     <div class="swp-modal" id="swpModal" role="dialog" aria-modal="true" aria-label="Selecionar ativo">
       <div class="swp-sheet swp">

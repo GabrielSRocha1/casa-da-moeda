@@ -160,6 +160,22 @@
     return { sig: sig, explorer: expl(sig), decimals: decimals };
   }
 
+  /* ---------- COMPRA/SWAP: perna de pagamento (real, não-custodial) ----------
+     DEMO devnet: sem AMM on-chain, o swap/compra atômico não é possível de forma
+     não-custodial. Aqui o usuário ASSINA o pagamento real (SOL/USDC) à tesouraria
+     da Casa; a entrega/liquidação do ativo é etapa de demonstração à parte. */
+  var CASA = E.CASA_TREASURY || 'AJzzH4oHWPbsMSCaCWD7Yy4ha64sYRwstWjdj1QfPrXv';
+  var USDC = E.USDC_DEVNET || '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
+
+  function mintOf(asset) { return asset === 'USDC' ? USDC : asset; }
+
+  // Paga `amount` do `asset` ('SOL' | 'USDC' | <mint base58>) para a tesouraria da Casa.
+  async function payCasa(opts) {
+    var dest = opts.to || CASA;
+    if (opts.asset === 'SOL') return transferSol({ amount: opts.amount, to: dest });
+    return transferToken({ mint: mintOf(opts.asset), amount: opts.amount, to: dest });
+  }
+
   window.WalletActions = {
     connect: connect,
     address: address,
@@ -168,6 +184,9 @@
     rpc: rpc,
     transferSol: transferSol,
     transferToken: transferToken,
+    payCasa: payCasa,
     explorer: expl,
+    CASA: CASA,
+    USDC: USDC,
   };
 })();

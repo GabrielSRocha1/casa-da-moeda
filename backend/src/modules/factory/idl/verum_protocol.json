@@ -4943,8 +4943,19 @@
           }
         },
         {
+          "name": "metadata",
+          "docs": [
+            "Conta de metadados (PDA do Metaplex). Criada por CPI nesta instrução."
+          ],
+          "writable": true
+        },
+        {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_metadata_program",
+          "address": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
         },
         {
           "name": "system_program",
@@ -6963,6 +6974,21 @@
       "type": {
         "kind": "struct",
         "fields": [
+          {
+            "name": "name",
+            "docs": [
+              "Identidade on-chain (Metaplex Token Metadata): nome, símbolo e URI do JSON."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "symbol",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
           {
             "name": "token_decimals",
             "type": "u8"

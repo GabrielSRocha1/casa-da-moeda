@@ -1305,14 +1305,18 @@ async function poolSupaPut(path, bytes, mime){
 }
 function poolSupaUrl(path){ var s=_poolSupa(); return s.url ? (s.url+'/storage/v1/object/public/'+POOL_BUCKET+'/'+path) : ''; }
 function _poolDataUrl(u){ var m=/^data:([^;,]*)(;base64)?,(.*)$/i.exec(u||''); if(!m) return null; var mime=m[1]||'application/octet-stream',d=m[3]; if(m[2]){ var b=atob(d),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return {bytes:a,mime:mime}; } return {bytes:new TextEncoder().encode(decodeURIComponent(d)),mime:mime}; }
-async function savePoolIdentity(mint){
-  var name=($('c-name').value||'').trim(), sym=($('c-symbol').value||'').trim(), desc=($('c-desc').value||'').trim(), img=($('c-image').value||'').trim();
-  if(!name && !sym && !img && !desc) return null;
-  var imageUrl=/^https?:/i.test(img)?img:'';
-  if(img && /^data:/i.test(img)){ var p=_poolDataUrl(img); var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':'png'; imageUrl=await poolSupaPut('img/'+mint+'.'+ext, p.bytes, p.mime); }
-  var meta={ name:name, symbol:sym, description:desc }; if(imageUrl) meta.image=imageUrl;
-  await poolSupaPut('md/'+mint+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
-  return meta;
+// Sobe o logo (se for data URL) e devolve a URL pública; '' se não houver.
+async function hostPoolImage(){
+  var img=($('c-image').value||'').trim();
+  if(/^https?:/i.test(img)) return img;
+  if(img && /^data:/i.test(img)){ var p=_poolDataUrl(img); var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':'png'; return await poolSupaPut('img/pool-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext, p.bytes, p.mime); }
+  return '';
+}
+// Sobe o JSON de metadados numa chave (slug ou mint) e devolve a URL pública (= URI on-chain).
+async function uploadPoolMetaJson(key, imageUrl){
+  var meta={ name:($('c-name').value||'').trim(), symbol:($('c-symbol').value||'').trim(), description:($('c-desc').value||'').trim() };
+  if(imageUrl) meta.image=imageUrl;
+  return await poolSupaPut('md/'+key+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
 }
 async function loadPoolIdentity(mint){
   var url=poolSupaUrl('md/'+mint+'.json'); if(!url) return null;
@@ -1359,11 +1363,21 @@ async function doCreate(){
     gmsg('Pool simulado criado (parâmetros aplicados).',true); return;
   }
   try{
+    const name=($('c-name').value||'').trim(), symbol=($('c-symbol').value||'').trim();
     const body={tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),feeBps1,feeBps2};
     if(fee1Wallet) body.feeRecipient1=fee1Wallet;
     if(fee2Wallet) body.feeRecipient2=fee2Wallet;
+    // Identidade on-chain: hospeda logo + JSON ANTES de criar (para ter a URI que vai no Metaplex).
+    let imageUrl='', poolUri='';
+    if(name||symbol||($('c-image').value||'').trim()){
+      try{ gmsg('Hospedando identidade (logo + metadados)…',true); imageUrl=await hostPoolImage(); const slug=((symbol||'token').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'token')+'-'+Date.now().toString(36); poolUri=await uploadPoolMetaJson(slug, imageUrl); }
+      catch(e){ gmsg('Falha ao hospedar identidade: '+e.message+' — criando sem metadados.',false); }
+    }
+    if(name) body.name=name; if(symbol) body.symbol=symbol; if(poolUri) body.uri=poolUri;
+    gmsg('Criando pool on-chain…',true);
     const r=await apiPost('/api/factory/pool',body);
-    let ident=null; try{ ident=await savePoolIdentity(r.tokenMint); }catch(e){ gmsg('Pool criado, mas falhou salvar a identidade: '+e.message,false); }
+    // Também grava md/<mint>.json para o Carregar exibir por mint (reusa o logo já hospedado).
+    let ident=null; try{ if(name||symbol||imageUrl){ await uploadPoolMetaJson(r.tokenMint, imageUrl); ident={name:name,symbol:symbol,image:imageUrl,uri:poolUri}; } }catch(_){}
     $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(Object.assign({}, r, ident?{identidade:ident}:{}),null,2);
     $('mint').value=r.tokenMint; $('q-mint').value=r.tokenMint; $('a-mint').value=r.tokenMint;
     pushTx(`<b>Pool criado</b> ${short(r.tokenMint)} · <a href="${r.explorer}" target="_blank">tx</a>`);

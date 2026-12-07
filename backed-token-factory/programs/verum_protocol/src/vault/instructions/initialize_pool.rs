@@ -1,4 +1,7 @@
 use anchor_lang::prelude::*;
+use anchor_spl::metadata::{
+    create_metadata_accounts_v3, mpl_token_metadata::types::DataV2, CreateMetadataAccountsV3, Metadata,
+};
 use anchor_spl::token::spl_token::instruction::AuthorityType;
 use anchor_spl::token::{self, Mint, MintTo, SetAuthority, Token, TokenAccount};
 
@@ -7,8 +10,12 @@ use crate::vault::events::VaultPoolInitialized;
 use crate::vault::math::{EXTRA_FEE_BPS, MAX_TOKEN_DECIMALS};
 use crate::vault::state::*;
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Debug)]
 pub struct InitializePoolParams {
+    /// Identidade on-chain (Metaplex Token Metadata): nome, símbolo e URI do JSON.
+    pub name: String,
+    pub symbol: String,
+    pub uri: String,
     pub token_decimals: u8,
     /// Teto de emissão em unidades atômicas. 100% é cunhado no estoque na criação.
     pub max_supply: u64,
@@ -82,7 +89,13 @@ pub struct VaultInitializePool<'info> {
     )]
     pub quote_vault: Box<Account<'info, TokenAccount>>,
 
+    /// Conta de metadados (PDA do Metaplex). Criada por CPI nesta instrução.
+    /// CHECK: o endereço (PDA) é validado pelo próprio Metaplex no CPI.
+    #[account(mut)]
+    pub metadata: UncheckedAccount<'info>,
+
     pub token_program: Program<'info, Token>,
+    pub token_metadata_program: Program<'info, Metadata>,
     pub system_program: Program<'info, System>,
     pub rent: Sysvar<'info, Rent>,
 }
@@ -159,6 +172,37 @@ pub fn vault_initialize_pool(ctx: Context<VaultInitializePool>, params: Initiali
         ),
         params.max_supply,
     )?;
+
+    // ---- Identidade on-chain (Metaplex): grava nome/símbolo/URI ANTES de queimar a
+    // autoridade de cunhagem (o Metaplex exige a assinatura da mint authority = pool). ----
+    create_metadata_accounts_v3(
+        CpiContext::new_with_signer(
+            ctx.accounts.token_metadata_program.to_account_info(),
+            CreateMetadataAccountsV3 {
+                metadata: ctx.accounts.metadata.to_account_info(),
+                mint: ctx.accounts.token_mint.to_account_info(),
+                mint_authority: ctx.accounts.pool.to_account_info(),
+                payer: ctx.accounts.authority.to_account_info(),
+                update_authority: ctx.accounts.pool.to_account_info(),
+                system_program: ctx.accounts.system_program.to_account_info(),
+                rent: ctx.accounts.rent.to_account_info(),
+            },
+            signer_seeds,
+        ),
+        DataV2 {
+            name: params.name.clone(),
+            symbol: params.symbol.clone(),
+            uri: params.uri.clone(),
+            seller_fee_basis_points: 0,
+            creators: None,
+            collection: None,
+            uses: None,
+        },
+        true, // is_mutable
+        true, // update_authority é signatário (o pool, via seeds)
+        None, // collection_details
+    )?;
+
     token::set_authority(
         CpiContext::new_with_signer(
             ctx.accounts.token_program.to_account_info(),

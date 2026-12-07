@@ -9,6 +9,9 @@ const uintStr = z.union([z.number().int().nonnegative(), z.string().regex(/^\d+$
 const posStr = z.union([z.number().int().positive(), z.string().regex(/^[1-9]\d*$/)]);
 
 const InitPoolSchema = z.object({
+  name: z.string().max(32).optional(),
+  symbol: z.string().max(10).optional(),
+  uri: z.string().max(200).optional(),
   quoteMint: base58.optional(),
   tokenDecimals: z.number().int().min(0).max(9),
   maxSupply: posStr,

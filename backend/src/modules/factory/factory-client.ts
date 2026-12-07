@@ -51,6 +51,10 @@ export interface FactoryClientConfig {
 }
 
 export interface InitializePoolInput {
+  /** Identidade on-chain (Metaplex): nome (≤32), símbolo (≤10), URI do JSON (≤200). */
+  name?: string;
+  symbol?: string;
+  uri?: string;
   /** Mint da moeda de cotação (USDC). Default: cfg.quoteMint. */
   quoteMint?: string;
   tokenDecimals: number;
@@ -316,7 +320,16 @@ export class FactoryClient {
     const feeRecipient2 = input.feeRecipient2 ? new PublicKey(input.feeRecipient2) : PublicKey.default;
     if (feeBps2 > 0 && feeRecipient2.equals(PublicKey.default))
       throw new Error('feeRecipient2 é obrigatório quando feeBps2 > 0.');
+    // Identidade on-chain (Metaplex Token Metadata). PDA: ["metadata", mpl, mint].
+    const TOKEN_METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
+    const [metadata] = PublicKey.findProgramAddressSync(
+      [Buffer.from('metadata'), TOKEN_METADATA_PROGRAM_ID.toBuffer(), tokenMint.toBuffer()],
+      TOKEN_METADATA_PROGRAM_ID,
+    );
     const params = {
+      name: String(input.name ?? '').slice(0, 32),
+      symbol: String(input.symbol ?? '').slice(0, 10),
+      uri: String(input.uri ?? '').slice(0, 200),
       tokenDecimals: input.tokenDecimals,
       maxSupply: new BN(input.maxSupply.toString()),
       initialPrice: new BN(input.initialPrice.toString()),
@@ -337,7 +350,9 @@ export class FactoryClient {
         quoteMint,
         tokenVault,
         quoteVault,
+        metadata,
         tokenProgram: TOKEN_PROGRAM_ID,
+        tokenMetadataProgram: TOKEN_METADATA_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
         rent: SYSVAR_RENT_PUBKEY,
       })

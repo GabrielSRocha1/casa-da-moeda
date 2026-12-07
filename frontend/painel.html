@@ -293,23 +293,6 @@
       <p class="swp-legal">Você assina o <b>pagamento</b> (SOL/USDC) na sua carteira — não-custodial, devnet. A entrega/liquidação do ativo é processada à parte (demo).</p>
     </section>
 
-    <!-- ============ SWAP on-chain (perna de pagamento real, devnet) ============ -->
-    <section id="swap-real" class="swp mt-8" data-i18n-skip aria-label="Swap (on-chain)">
-      <div class="swp-head"><span class="swp-title">Swap (on-chain)</span><span class="swp-sim">Devnet · você assina</span></div>
-      <div style="display:grid;gap:10px;margin-top:10px">
-        <button class="swp-cta" id="swConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
-        <div style="display:flex;gap:16px;font-size:13px;color:#fff">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swFrom" value="SOL" checked> De SOL</label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swFrom" value="USDC"> De USDC</label>
-        </div>
-        <input id="swTo" class="swp-search" placeholder="Para (símbolo ou mint do ativo de destino)" autocomplete="off">
-        <input id="swAmount" class="swp-search" placeholder="Quanto trocar (do ativo de origem)" inputmode="decimal" autocomplete="off">
-        <button class="swp-cta" id="swGo" type="button">Trocar</button>
-        <div id="swMsg" class="swp-legal" style="min-height:18px"></div>
-      </div>
-      <p class="swp-legal">Swap não-custodial de demonstração: você assina o envio do ativo de origem (devnet). Sem AMM on-chain nesta rede, a entrega do ativo de destino é etapa de liquidação (demo). O card <b>“Swap da Casa da Moeda”</b> acima é a pré-visualização de cotação.</p>
-    </section>
-
     <!-- ============ Comprar com FIAT (Pix) ============ -->
     <section id="comprar-fiat" class="swp mt-8" data-i18n-skip aria-label="Comprar com fiat (Pix)">
       <div class="swp-head"><span class="swp-title">Comprar com fiat (Pix)</span><span class="swp-sim">Pix · sandbox</span></div>
@@ -342,19 +325,6 @@
             linkify(bcMsg('Pagamento de "' + want + '" enviado (devnet). ', true), r.explorer);
           } catch (e) { bcMsg('Compra: ' + ((e && e.message) || e), false); } finally { $('bcBuy').disabled = false; }
         });
-
-        // --- Swap (perna de pagamento real) ---
-        var swMsg = mk('swMsg');
-        $('swConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('swConnect').textContent = '🟢 ' + short(a); swMsg('Carteira conectada.', true); } catch (e) { swMsg((e && e.message) || e, false); } });
-        $('swGo').addEventListener('click', async function () {
-          try {
-            await ensure($('swConnect'));
-            var to = $('swTo').value.trim(); if (!to) throw new Error('Informe o ativo de destino.');
-            $('swGo').disabled = true; swMsg('Enviando ativo de origem… confirme na carteira.', true);
-            var r = await WA.payCasa({ asset: pick('swFrom'), amount: $('swAmount').value });
-            linkify(swMsg('Swap para "' + to + '" iniciado (devnet). ', true), r.explorer);
-          } catch (e) { swMsg('Swap: ' + ((e && e.message) || e), false); } finally { $('swGo').disabled = false; }
-        });
       })();
     </script>
 
@@ -369,11 +339,16 @@
     <!-- Revisão antes de assinar (modal) -->
     <div class="swp-modal" id="swpReviewModal" role="dialog" aria-modal="true" aria-label="Revisar swap">
       <div class="swp-sheet swp">
-        <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim">Simulação</span></div>
+        <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim">Devnet · você assina</span></div>
         <div class="swp-info" id="swpReviewBody" style="border-top:0;padding-top:4px"></div>
-        <button class="swp-cta" id="swpConfirm" type="button">Confirmar (simular assinatura)</button>
+        <div style="display:flex;align-items:center;gap:16px;font-size:13px;color:#fff;margin:6px 0">
+          <span style="color:rgba(255,255,255,.7)">Pagar on-chain em:</span>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="SOL" checked> SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="USDC"> USDC</label>
+        </div>
+        <button class="swp-cta" id="swpConfirm" type="button">Confirmar e assinar (devnet)</button>
         <button class="swp-cta" id="swpCancel" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none;margin-top:8px">Voltar</button>
-        <p class="swp-legal">Isto é uma simulação da revisão que a Verum Wallet exibiria. Nenhuma assinatura real é solicitada e nenhum fundo é movido.</p>
+        <p class="swp-legal">Você assina na sua carteira a <b>perna de pagamento</b> (SOL/USDC, devnet). Não-custodial: a plataforma nunca move seus fundos. Sem AMM nesta rede, a entrega do ativo de destino é etapa de liquidação (demo).</p>
       </div>
     </div>
 
@@ -799,10 +774,19 @@
       ].map(function(r){ return '<div><span class="k">'+r[0]+'</span><span class="v'+(r[0]==='Lastro no cofre'?' swp-gold':'')+'">'+r[1]+'</span></div>'; }).join('');
       $('swpReviewModal').classList.add('on');
     }
-    function confirmSim(){
-      $('swpReviewModal').classList.remove('on');
-      var st=$('swpState'); st.className='swp-state on ok';
-      st.textContent='Simulação concluída: a transação seria enviada atomicamente com mínimo de '+(state.minOut||'—')+' '+state.to+'. Nenhum fundo foi movido.';
+    async function confirmSwap(){
+      var st=$('swpState');
+      var settle=(document.querySelector('input[name="swpSettle"]:checked')||{}).value||'SOL';
+      var amt=$('swpAmtFrom').value;
+      try{
+        if(!window.WalletActions) throw new Error('Carteira indisponível.');
+        st.className='swp-state on warn'; st.textContent='Conecte e assine na sua carteira…';
+        if(!WalletActions.address()) await WalletActions.connect();
+        var r=await WalletActions.payCasa({ asset: settle, amount: amt });
+        $('swpReviewModal').classList.remove('on');
+        st.className='swp-state on ok';
+        st.innerHTML='Swap assinado (devnet): perna de pagamento enviada em '+settle+'. A entrega de '+state.to+' é liquidação (demo). <a href="'+r.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
+      }catch(e){ st.className='swp-state on err'; st.textContent='Swap: '+((e&&e.message)||e); }
     }
 
     // ---- wiring ----
@@ -818,7 +802,7 @@
       $('swpModal').addEventListener('click', function(e){ if(e.target===$('swpModal')) closePicker(); });
       document.querySelectorAll('.swp-slip button').forEach(function(b){ b.addEventListener('click', function(){ document.querySelectorAll('.swp-slip button').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); state.slip=parseFloat(b.getAttribute('data-slip')); recompute(); }); });
       $('swpReview').addEventListener('click', openReview);
-      $('swpConfirm').addEventListener('click', confirmSim);
+      $('swpConfirm').addEventListener('click', confirmSwap);
       $('swpCancel').addEventListener('click', function(){ $('swpReviewModal').classList.remove('on'); });
       $('swpReviewModal').addEventListener('click', function(e){ if(e.target===$('swpReviewModal')) $('swpReviewModal').classList.remove('on'); });
       recompute();

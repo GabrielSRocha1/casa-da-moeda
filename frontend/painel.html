@@ -19,6 +19,7 @@
 
   <!-- Internacionalização (PT-BR / ES / EN) -->
   <script src="./assets/i18n.js"></script>
+  <script src="./assets/wallet-actions.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -217,6 +218,63 @@
         o valor mínimo a receber; a plataforma e o backend nunca movem fundos. Programa fixo no código; a transação é simulada antes da assinatura.
       </p>
     </section>
+
+    <!-- ============ Carteira: SAQUE (não-custodial, devnet) ============ -->
+    <section id="saque" class="swp mt-8" data-i18n-skip aria-label="Saque">
+      <div class="swp-head">
+        <span class="swp-title">Saque</span>
+        <span class="swp-sim">Devnet · você assina</span>
+      </div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <button class="swp-cta" id="sqConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
+        <div style="display:flex;gap:16px;font-size:13px;color:var(--ink,#fff)">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sqType" value="sol" checked> SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sqType" value="spl"> Token (SPL)</label>
+        </div>
+        <input id="sqMint" class="swp-search" placeholder="Endereço do token (mint)" style="display:none" autocomplete="off">
+        <input id="sqAmount" class="swp-search" placeholder="Valor a sacar" inputmode="decimal" autocomplete="off">
+        <input id="sqTo" class="swp-search" placeholder="Endereço de destino (carteira que vai receber)" autocomplete="off">
+        <button class="swp-cta" id="sqSend" type="button">Sacar</button>
+        <div id="sqMsg" class="swp-legal" style="min-height:18px"></div>
+      </div>
+      <p class="swp-legal">
+        Transferência <b>não-custodial</b>: a plataforma e o backend nunca tocam nos seus fundos — você assina o envio na sua
+        própria carteira (Verum). Rede: <b>devnet</b> (teste). Para token SPL, cole o endereço do mint; a conta de token do
+        destinatário é criada automaticamente se não existir (paga por você).
+      </p>
+    </section>
+    <script>
+      (function () {
+        'use strict';
+        var $ = function (id) { return document.getElementById(id); };
+        var WA = window.WalletActions;
+        function msg(txt, ok) { var e = $('sqMsg'); if (!e) return; e.textContent = txt; e.style.color = ok === false ? '#ff8a8a' : (ok ? '#7cf0a0' : ''); return e; }
+        function selType() { var r = document.querySelector('input[name="sqType"]:checked'); return r ? r.value : 'sol'; }
+        function shortAddr(a) { return a.slice(0, 4) + '…' + a.slice(-4); }
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="sqType"]'), function (r) {
+          r.addEventListener('change', function () { $('sqMint').style.display = selType() === 'spl' ? '' : 'none'; });
+        });
+        $('sqConnect').addEventListener('click', async function () {
+          try { var a = await WA.connect(); $('sqConnect').textContent = '🟢 ' + shortAddr(a); msg('Carteira conectada: ' + a, true); }
+          catch (e) { msg((e && e.message) || String(e), false); }
+        });
+        $('sqSend').addEventListener('click', async function () {
+          try {
+            if (!WA.address()) { await WA.connect(); $('sqConnect').textContent = '🟢 ' + shortAddr(WA.address()); }
+            var amount = $('sqAmount').value, to = $('sqTo').value.trim();
+            $('sqSend').disabled = true; msg('Enviando… confirme na sua carteira.', true);
+            var r = selType() === 'sol'
+              ? await WA.transferSol({ amount: amount, to: to })
+              : await WA.transferToken({ mint: $('sqMint').value.trim(), amount: amount, to: to });
+            var e = msg('Saque enviado! ', true);
+            var link = document.createElement('a'); link.href = r.explorer; link.target = '_blank'; link.rel = 'noopener';
+            link.textContent = 'ver no Explorer'; link.style.color = '#F5C400'; link.style.textDecoration = 'underline';
+            e.appendChild(link);
+          } catch (e) { msg('Saque: ' + ((e && e.message) || e), false); }
+          finally { $('sqSend').disabled = false; }
+        });
+      })();
+    </script>
 
     <!-- Seletor de ativos (modal) -->
     <div class="swp-modal" id="swpModal" role="dialog" aria-modal="true" aria-label="Selecionar ativo">

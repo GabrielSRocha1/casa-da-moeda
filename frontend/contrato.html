@@ -621,36 +621,69 @@ svg{max-width:100%;height:auto}
     <div class="card">
       <h2>Cunhagem SPL — criar token + pool (<span class="num">initialize_pool</span>)</h2>
       <p class="hint" style="margin-top:-2px"><b>Esta aba cria apenas tokens SPL clássicos</b>, já com <b>pool de liquidez</b> (curva de compra/venda), supply pré-cunhado e identidade on-chain (Metaplex). Para <b>Token-2022</b> (taxa de transferência própria, anti-baleia/anti-bot, revogar autoridades), use a aba <b>“Cunhagem Token-2022”</b>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Identidade do token</h2>
       <div class="grid">
-        <div class="field"><label for="c-name">Nome do token</label><input id="c-name" placeholder="ex.: Bode Coin" maxlength="32"></div>
-        <div class="field" style="max-width:170px"><label for="c-symbol">Símbolo</label><input id="c-symbol" placeholder="ex.: BDC" maxlength="10"></div>
+        <div class="field"><label for="c-name">Nome (≤ 32 bytes)</label><input id="c-name" placeholder="ex.: Bode Coin" maxlength="32"></div>
+        <div class="field" style="max-width:170px"><label for="c-symbol">Símbolo (≤ 10)</label><input id="c-symbol" placeholder="ex.: BDC" maxlength="10"></div>
         <div class="field" style="grid-column:1/-1"><label for="c-desc">Descrição</label><input id="c-desc" placeholder="Utility token do seu ecossistema"></div>
-        <div class="field" style="grid-column:1/-1">
-          <label for="c-imgfile">Logo (imagem)</label>
-          <div style="display:flex;align-items:center;gap:10px">
-            <img id="c-imgprev" alt="" style="width:48px;height:48px;border-radius:10px;object-fit:cover;background:rgba(255,255,255,.08);display:none">
-            <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-          </div>
-          <input id="c-image" type="hidden">
-          <small id="c-imgerr" class="hint" style="color:var(--bad)"></small>
+        <div class="field"><label for="c-imgurl">Imagem (URL)</label><input id="c-imgurl" class="mono" placeholder="https://…/logo.png"></div>
+        <div class="field"><label for="c-banner">Banner (URL)</label><input id="c-banner" class="mono" placeholder="https://…/banner.png"></div>
+        <div class="field"><label for="c-site">Site</label><input id="c-site" placeholder="https://…"></div>
+        <div class="field"><label for="c-tg">Telegram</label><input id="c-tg" placeholder="https://t.me/…"></div>
+        <div class="field"><label for="c-x">X</label><input id="c-x" placeholder="https://x.com/…"></div>
+        <div class="field" style="grid-column:1/-1"><label for="c-uri">URI do JSON de metadados on-chain (≤ 200 bytes)</label><input id="c-uri" class="mono" placeholder="https://…/metadata.json — vazio: geramos e hospedamos sozinhos"></div>
+      </div>
+      <div class="inrow" style="margin-top:8px">
+        <button class="btn sec" id="c-genjson" type="button">Gerar JSON de metadados</button>
+      </div>
+      <small class="hint">Padrão Metaplex (name, symbol, description, image, external_url, extensions). Só a <b>URI</b> vai on-chain; a imagem e o JSON vão para armazenamento permanente (Supabase). Preencha a <b>Imagem (URL)</b> ou envie um arquivo abaixo.</small>
+      <div class="field" style="margin-top:10px">
+        <label for="c-imgfile">Imagem do token (upload)</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <img id="c-imgprev" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.08);display:none">
+          <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
         </div>
-        <div class="field"><label for="c-site">Website (opcional)</label><input id="c-site" placeholder="https://…"></div>
-        <div class="field"><label for="c-banner">Banner — URL (opcional)</label><input id="c-banner" class="mono" placeholder="https://…/banner.png"></div>
-        <div class="field"><label for="c-tg">Telegram (opcional)</label><input id="c-tg" placeholder="https://t.me/…"></div>
-        <div class="field"><label for="c-x">X / Twitter (opcional)</label><input id="c-x" placeholder="https://x.com/…"></div>
-        <div class="field"><label for="c-cat">Categoria</label><select id="c-cat" class="num"><option value="utility_token">Utility token</option><option value="crypto_currency">Criptomoeda</option></select></div>
-        <div class="field"><label for="c-dec">Decimais</label><input id="c-dec" inputmode="numeric" value="9"></div>
-        <div class="field"><label for="c-max">Supply total (tokens)</label><input id="c-max" inputmode="numeric" value="25.000.000" placeholder="ex.: 25.000.000"></div>
-        <div class="field"><label for="c-price">Preço inicial (US$)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
+        <input id="c-image" type="hidden">
+        <small id="c-imgerr" class="hint" style="color:var(--bad)"></small>
+      </div>
+      <div class="field" style="margin-top:8px">
+        <label>Categoria do token</label>
+        <div style="display:flex;gap:20px;align-items:center">
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="c-catCrypto"> Cripto moeda</label>
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="c-catUtility" checked> Utility token</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Parâmetros do token</h2>
+      <div class="grid">
+        <div class="field"><label for="c-dec">Decimais (≤ 9)</label><input id="c-dec" inputmode="numeric" value="9"></div>
+        <div class="field"><label for="c-max">Supply inicial (tokens inteiros)</label><input id="c-max" inputmode="numeric" value="25.000.000" placeholder="ex.: 25.000.000"></div>
+      </div>
+      <small class="hint">100% do supply é pré-cunhado no estoque do cofre e a autoridade de cunhagem é <b>queimada</b> na criação (supply fixo, imutável).</small>
+    </div>
+
+    <div class="card">
+      <h2>Liquidez inicial / cofre <span class="badge p1">cofre</span></h2>
+      <div class="grid">
+        <div class="field"><label for="c-price">Preço inicial (US$/token)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
         <div class="field"><label>Carteira da Casa (recebe 1%)</label><input class="mono" value="definida automaticamente pelo backend" disabled></div>
         <div class="field"><label for="c-fee1">Carteira de taxa 1 (base58)</label><input id="c-fee1" class="mono" placeholder="vazio = carteira da Casa"></div>
         <div class="field"><label for="c-fee1pct">% da carteira 1</label><input id="c-fee1pct" inputmode="decimal" value="1"></div>
         <div class="field"><label for="c-fee2">Carteira de taxa 2 (opcional)</label><input id="c-fee2" class="mono" placeholder="base58 · vazio = nenhuma"></div>
         <div class="field"><label for="c-fee2pct">% da carteira 2</label><input id="c-fee2pct" inputmode="decimal" value="0"></div>
       </div>
-      <small class="hint">A taxa total é <b>fixa em 2%</b> (compra e venda), <b>imutável</b> on-chain: <b>1% da Casa</b> + <b>1%</b> rateado entre as carteiras de taxa (os % das carteiras 1 e 2 devem somar <b>1%</b>). Deixe a carteira da Casa vazia para usar o signer do backend (devnet).</small>
-      <button class="btn" id="createBtn">Criar pool</button>
-      <pre class="num" id="createOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
+      <small class="hint">A taxa total é <b>fixa em 2%</b> (compra e venda), <b>imutável</b> on-chain: <b>1% da Casa</b> + <b>1%</b> rateado entre as carteiras de taxa (os % das carteiras 1 e 2 devem somar <b>1%</b>).</small>
+    </div>
+
+    <div class="card">
+      <h2>Criar token + pool</h2>
+      <button class="btn" id="createBtn">Criar token + pool</button>
+      <pre class="num" id="createOut" style="margin:8px 0 0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
     </div>
     <div class="card">
       <h2>Administração</h2>
@@ -1312,24 +1345,32 @@ async function poolSupaPut(path, bytes, mime){
 }
 function poolSupaUrl(path){ var s=_poolSupa(); return s.url ? (s.url+'/storage/v1/object/public/'+POOL_BUCKET+'/'+path) : ''; }
 function _poolDataUrl(u){ var m=/^data:([^;,]*)(;base64)?,(.*)$/i.exec(u||''); if(!m) return null; var mime=m[1]||'application/octet-stream',d=m[3]; if(m[2]){ var b=atob(d),a=new Uint8Array(b.length); for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return {bytes:a,mime:mime}; } return {bytes:new TextEncoder().encode(decodeURIComponent(d)),mime:mime}; }
-// Sobe o logo (se for data URL) e devolve a URL pública; '' se não houver.
+function poolCategory(){ return ($('c-catCrypto')&&$('c-catCrypto').checked) ? 'crypto_currency' : 'utility_token'; }
+// Monta o objeto de metadados (padrão Metaplex) a partir dos campos.
+function poolMetaObj(imageUrl){
+  var gv=function(id){ return ($(id)&&$(id).value||'').trim(); };
+  var image=imageUrl||gv('c-imgurl');
+  var site=gv('c-site'), banner=gv('c-banner'), tg=gv('c-tg'), x=gv('c-x');
+  var ext={}; if(site)ext.website=site; if(banner)ext.banner=banner; if(tg)ext.telegram=tg; if(x)ext.x=x;
+  var meta={ name:gv('c-name'), symbol:gv('c-symbol'), description:gv('c-desc') };
+  if(image) meta.image=image;
+  if(site) meta.external_url=site;
+  meta.category=poolCategory();
+  if(Object.keys(ext).length) meta.extensions=ext;
+  return meta;
+}
+// Sobe o logo (Imagem URL tem prioridade; senão o arquivo) e devolve a URL pública; '' se não houver.
 async function hostPoolImage(){
-  var img=($('c-image').value||'').trim();
+  var urlField=($('c-imgurl')&&$('c-imgurl').value||'').trim();
+  if(/^https?:/i.test(urlField)) return urlField;
+  var img=($('c-image')&&$('c-image').value||'').trim();
   if(/^https?:/i.test(img)) return img;
-  if(img && /^data:/i.test(img)){ var p=_poolDataUrl(img); var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':'png'; return await poolSupaPut('img/pool-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext, p.bytes, p.mime); }
+  if(img && /^data:/i.test(img)){ var p=_poolDataUrl(img); var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':/svg/i.test(p.mime)?'svg':'png'; return await poolSupaPut('img/pool-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext, p.bytes, p.mime); }
   return '';
 }
 // Sobe o JSON de metadados numa chave (slug ou mint) e devolve a URL pública (= URI on-chain).
 async function uploadPoolMetaJson(key, imageUrl){
-  var gv=function(id){ return ($(id)&&$(id).value||'').trim(); };
-  var site=gv('c-site'), banner=gv('c-banner'), tg=gv('c-tg'), x=gv('c-x'), cat=($('c-cat')&&$('c-cat').value)||'';
-  var ext={}; if(site)ext.website=site; if(banner)ext.banner=banner; if(tg)ext.telegram=tg; if(x)ext.x=x;
-  var meta={ name:gv('c-name'), symbol:gv('c-symbol'), description:gv('c-desc') };
-  if(imageUrl) meta.image=imageUrl;
-  if(site) meta.external_url=site;
-  if(cat) meta.category=cat;
-  if(Object.keys(ext).length) meta.extensions=ext;
-  return await poolSupaPut('md/'+key+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
+  return await poolSupaPut('md/'+key+'.json', new TextEncoder().encode(JSON.stringify(poolMetaObj(imageUrl))), 'application/json');
 }
 async function loadPoolIdentity(mint){
   var url=poolSupaUrl('md/'+mint+'.json'); if(!url) return null;
@@ -1344,13 +1385,27 @@ function showPoolIdentity(id){
   $('poolIdentDesc').textContent=id.description||'';
   box.style.display='flex';
 }
-(function(){ var f=$('c-imgfile'); if(!f) return; f.addEventListener('change', function(e){
-  var file=e.target.files&&e.target.files[0], err=$('c-imgerr'); if(err) err.textContent='';
-  if(!file) return;
-  if(!/^image\//.test(file.type)){ if(err) err.textContent='Selecione uma imagem.'; return; }
-  if(file.size>2*1024*1024){ if(err) err.textContent='Imagem muito grande (máx. 2 MB).'; return; }
-  var fr=new FileReader(); fr.onload=function(){ $('c-image').value=fr.result; var pv=$('c-imgprev'); if(pv){ pv.src=fr.result; pv.style.display=''; } }; fr.readAsDataURL(file);
-}); })();
+(function(){
+  var f=$('c-imgfile');
+  if(f) f.addEventListener('change', function(e){
+    var file=e.target.files&&e.target.files[0], err=$('c-imgerr'); if(err) err.textContent='';
+    if(!file) return;
+    if(!/^image\//.test(file.type)){ if(err) err.textContent='Selecione uma imagem.'; return; }
+    if(file.size>2*1024*1024){ if(err) err.textContent='Imagem muito grande (máx. 2 MB).'; return; }
+    var fr=new FileReader(); fr.onload=function(){ $('c-image').value=fr.result; var pv=$('c-imgprev'); if(pv){ pv.src=fr.result; pv.style.display=''; } }; fr.readAsDataURL(file);
+  });
+  // Preview também quando colam a Imagem (URL).
+  var iu=$('c-imgurl'); if(iu) iu.addEventListener('input', function(){ var v=(iu.value||'').trim(); var pv=$('c-imgprev'); if(pv && /^https?:/i.test(v)){ pv.src=v; pv.style.display=''; } });
+  // Categoria: checkboxes exclusivos (uma sempre marcada).
+  var cc=$('c-catCrypto'), cu=$('c-catUtility');
+  if(cc&&cu){ cc.addEventListener('change', function(){ if(cc.checked) cu.checked=false; else if(!cu.checked) cu.checked=true; }); cu.addEventListener('change', function(){ if(cu.checked) cc.checked=false; else if(!cc.checked) cc.checked=true; }); }
+  // "Gerar JSON de metadados": monta o JSON e copia pro clipboard (pré-visualização).
+  var gj=$('c-genjson'); if(gj) gj.addEventListener('click', function(){
+    var meta=poolMetaObj(''); var json=JSON.stringify(meta, function(k,v){ return (v===''||v==null)?undefined:v; }, 2);
+    if(navigator.clipboard) navigator.clipboard.writeText(json).catch(function(){});
+    gmsg('JSON de metadados gerado (copiado). Ao criar, hospedamos e referenciamos on-chain automaticamente.', true);
+  });
+})();
 
 async function doCreate(){
   const dec=Math.max(0,Math.min(9,parseInt($('c-dec').value||'9',10)));
@@ -1377,14 +1432,20 @@ async function doCreate(){
   }
   try{
     const name=($('c-name').value||'').trim(), symbol=($('c-symbol').value||'').trim();
+    const manualUri=(($('c-uri')&&$('c-uri').value)||'').trim();
+    const hasImg=!!((($('c-image')&&$('c-image').value)||'').trim() || (($('c-imgurl')&&$('c-imgurl').value)||'').trim());
     const body={tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),feeBps1,feeBps2};
     if(fee1Wallet) body.feeRecipient1=fee1Wallet;
     if(fee2Wallet) body.feeRecipient2=fee2Wallet;
-    // Identidade on-chain: hospeda logo + JSON ANTES de criar (para ter a URI que vai no Metaplex).
+    // Identidade on-chain: se o usuário colou uma URI, usa-a; senão hospeda logo + JSON ANTES de criar.
     let imageUrl='', poolUri='';
-    if(name||symbol||($('c-image').value||'').trim()){
-      try{ gmsg('Hospedando identidade (logo + metadados)…',true); imageUrl=await hostPoolImage(); const slug=((symbol||'token').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'token')+'-'+Date.now().toString(36); poolUri=await uploadPoolMetaJson(slug, imageUrl); }
-      catch(e){ gmsg('Falha ao hospedar identidade: '+e.message+' — criando sem metadados.',false); }
+    if(name||symbol||hasImg||manualUri){
+      try{
+        gmsg('Preparando identidade…',true);
+        imageUrl=await hostPoolImage();
+        if(/^https?:/i.test(manualUri)){ poolUri=manualUri; }
+        else { const slug=((symbol||'token').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)||'token')+'-'+Date.now().toString(36); poolUri=await uploadPoolMetaJson(slug, imageUrl); }
+      }catch(e){ gmsg('Falha na identidade: '+e.message+' — criando sem metadados.',false); }
     }
     if(name) body.name=name; if(symbol) body.symbol=symbol; if(poolUri) body.uri=poolUri;
     gmsg('Criando pool on-chain…',true);

@@ -889,7 +889,8 @@ function quoteSell(v, tokensIn){
 }
 
 // ===================== estado / util =====================
-const API = { base: (window.CMMD_ENV && window.CMMD_ENV.API_URL) || 'http://localhost:3333', key: '' };
+// API_URL==='' significa MESMA ORIGEM (Vercel). Só cai no localhost em dev de verdade.
+const API = { base: (window.CMMD_ENV && typeof window.CMMD_ENV.API_URL === 'string') ? window.CMMD_ENV.API_URL : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : ''), key: '' };
 let MODE = 'sim';
 const $ = (id)=>document.getElementById(id);
 const txs = [];
@@ -1428,7 +1429,9 @@ document.querySelectorAll('.htabs button').forEach(b=> b.addEventListener('click
 window.addEventListener('resize', ()=>{ if(BM.running) bmResize(); });
 
 // init
-API.base=localStorage.getItem('cmmd_api')||API.base; API.key=localStorage.getItem('cmmd_key')||'';
+// Usa a base salva, MAS ignora um localhost salvo quando o site não está em localhost (evita "failed to fetch" em produção).
+(function(){ var sb=localStorage.getItem('cmmd_api'); var onLocal=/^(localhost|127\.0\.0\.1)$/.test(location.hostname); if(sb && !(/localhost|127\.0\.0\.1/.test(sb) && !onLocal)) API.base=sb; })();
+API.key=localStorage.getItem('cmmd_key')||'';
 $('apiBase').value=API.base; $('opKey').value=API.key;
 $('hPrice').value=HPRICE; bmInit(); renderHoldersTable(EMPTY_HOLDERS);
 VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
@@ -2192,7 +2195,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
   async function persistConfig(mintStr){
     try{
-      const base=(window.CMMD_ENV && window.CMMD_ENV.API_URL) || API.base || 'http://localhost:3333';
+      const base=(typeof API!=='undefined' && typeof API.base==='string') ? API.base : ((window.CMMD_ENV && typeof window.CMMD_ENV.API_URL==='string') ? window.CMMD_ENV.API_URL : '');
       const r=await fetch(base+'/api/token-configs',{ method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(toPayload(buildCfg())) });
       const j=await r.json().catch(()=>({}));
       if(r.ok && j.id && mintStr){
@@ -2813,7 +2816,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id);};
-  var base=function(){ return (window.CMMD_ENV&&window.CMMD_ENV.API_URL)||localStorage.getItem('cmmd_api')||'http://localhost:3333'; };
+  var base=function(){ var E=window.CMMD_ENV||{}; if(typeof E.API_URL==='string') return E.API_URL; var sb=localStorage.getItem('cmmd_api'); if(sb && !/localhost|127\.0\.0\.1/.test(sb)) return sb; return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:3333':''; };
   var busy=false;
   function usd(micro){ if(micro==null) return '—'; return 'US$ '+(Number(micro)/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
   function tok(b){ if(b==null) return '—'; return (Number(b)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:6}); }

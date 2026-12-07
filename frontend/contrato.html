@@ -2148,18 +2148,26 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     if(m[2]){ const b=atob(d), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return {bytes:a,mime}; }
     return {bytes:new TextEncoder().encode(decodeURIComponent(d)),mime}; }
   function _extOf(mime){ return /png/i.test(mime)?'png':/jpe?g/i.test(mime)?'jpg':/webp/i.test(mime)?'webp':/gif/i.test(mime)?'gif':/svg/i.test(mime)?'svg':'png'; }
-  // Hospeda a imagem (data URL do recorte) + o JSON de metadados; retorna {imageUrl, uri}.
+  // Remove um objeto do bucket (só funciona em arquivos recentes — policy de 30 min).
+  async function supaDelete(path){
+    const s=_supa(); if(!s.url||!s.key||!path) return false;
+    try{ const r=await fetch(s.url+'/storage/v1/object/'+STORAGE_BUCKET+'/'+path,{ method:'DELETE', headers:{ Authorization:'Bearer '+s.key, apikey:s.key } }); return r.ok; }catch(_){ return false; }
+  }
+  // Hospeda a imagem (data URL do recorte) + o JSON de metadados; retorna {imageUrl, uri, paths}.
+  // `paths` permite remover os arquivos caso a criação falhe (limpeza de órfãos).
   async function hostMetadata(slug){
     const raw=(gval('mkImage')||'').trim();
-    let imageUrl=/^https?:/i.test(raw)?raw:'';
+    let imageUrl=/^https?:/i.test(raw)?raw:''; const paths=[];
     if(raw && /^data:/i.test(raw)){
       const p=_dataUrlToBytes(raw); if(!p) throw new Error('Imagem inválida.');
-      imageUrl=await supaUpload('img/'+slug+'.'+_extOf(p.mime), p.bytes, p.mime);
+      const ip='img/'+slug+'.'+_extOf(p.mime);
+      imageUrl=await supaUpload(ip, p.bytes, p.mime); paths.push(ip);
     }
     const meta=buildMetadataObj();
     if(imageUrl) meta.image=imageUrl; else delete meta.image;   // nunca gravar data URL no JSON
-    const uri=await supaUpload('md/'+slug+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
-    return { imageUrl, uri };
+    const jp='md/'+slug+'.json';
+    const uri=await supaUpload(jp, new TextEncoder().encode(JSON.stringify(meta)), 'application/json'); paths.push(jp);
+    return { imageUrl, uri, paths };
   }
   async function onUpload(){
     try{
@@ -2312,6 +2320,8 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
   async function doCreateCustomToken(){
     const btn=$('cfgCreateBtn');
+    let orphanPaths=null;   // arquivos subidos ao storage antes da cunhagem
+    let tokenMinted=false;  // true após a Tx1 (token já existe → NÃO apagar os arquivos)
     try{
       if(locked){ cmsg('Token já criado nesta sessão.', false); return; }
       const v=validateLive();
@@ -2359,10 +2369,10 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
         if(/^data:/i.test(img)){
           if(!storageAvailable()) throw new Error('Para usar a imagem enviada, configure o armazenamento (bucket Supabase) ou cole a URI do JSON manualmente.');
           cmsg('Enviando imagem e metadados para o armazenamento…', true);
-          uri = (await hostMetadata(mint.toBase58())).uri;        // imagem + JSON no bucket
+          const h=await hostMetadata(mint.toBase58()); uri=h.uri; orphanPaths=h.paths;   // imagem + JSON no bucket
         } else if(/^https?:/i.test(img) && storageAvailable()){
           cmsg('Hospedando metadados…', true);
-          uri = (await hostMetadata(mint.toBase58())).uri;        // imagem já é URL; só o JSON é hospedado
+          const h=await hostMetadata(mint.toBase58()); uri=h.uri; orphanPaths=h.paths;   // imagem já é URL; só o JSON é hospedado
         } else {
           uri = img;                                              // fallback: usa a URL direta
         }
@@ -2387,6 +2397,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       ]});
       cmsg('Criando o token on-chain…', true);
       const sig1=await sendTx(c, provider, creator, [createIx], [mintKp]);
+      tokenMinted=true;   // token existe on-chain → os arquivos no storage são permanentes
 
       // ---------- Tx2: hook (política + extra metas + blacklist + isentos) ----------
       let sig2=null;
@@ -2463,6 +2474,11 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       cmsg('Token criado on-chain e configuração salva.', true);
       lockUI();
     }catch(e){
+      // Limpa órfãos: se subimos imagem/JSON mas o token NÃO foi cunhado (falha/cancelamento),
+      // remove os arquivos do storage para não acumular lixo.
+      if(orphanPaths && orphanPaths.length && !tokenMinted){
+        try{ for(const p of orphanPaths){ await supaDelete(p); } }catch(_){ }
+      }
       cmsg('Criar token: '+((e&&e.message)||e), false);
     }finally{ btn.disabled=locked; }
   }

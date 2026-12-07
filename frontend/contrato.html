@@ -634,6 +634,11 @@ svg{max-width:100%;height:auto}
           <input id="c-image" type="hidden">
           <small id="c-imgerr" class="hint" style="color:var(--bad)"></small>
         </div>
+        <div class="field"><label for="c-site">Website (opcional)</label><input id="c-site" placeholder="https://…"></div>
+        <div class="field"><label for="c-banner">Banner — URL (opcional)</label><input id="c-banner" class="mono" placeholder="https://…/banner.png"></div>
+        <div class="field"><label for="c-tg">Telegram (opcional)</label><input id="c-tg" placeholder="https://t.me/…"></div>
+        <div class="field"><label for="c-x">X / Twitter (opcional)</label><input id="c-x" placeholder="https://x.com/…"></div>
+        <div class="field"><label for="c-cat">Categoria</label><select id="c-cat" class="num"><option value="utility_token">Utility token</option><option value="crypto_currency">Criptomoeda</option></select></div>
         <div class="field"><label for="c-dec">Decimais</label><input id="c-dec" inputmode="numeric" value="9"></div>
         <div class="field"><label for="c-max">Supply total (tokens)</label><input id="c-max" inputmode="numeric" value="25.000.000" placeholder="ex.: 25.000.000"></div>
         <div class="field"><label for="c-price">Preço inicial (US$)</label><input id="c-price" inputmode="decimal" value="0.001"></div>
@@ -1316,8 +1321,14 @@ async function hostPoolImage(){
 }
 // Sobe o JSON de metadados numa chave (slug ou mint) e devolve a URL pública (= URI on-chain).
 async function uploadPoolMetaJson(key, imageUrl){
-  var meta={ name:($('c-name').value||'').trim(), symbol:($('c-symbol').value||'').trim(), description:($('c-desc').value||'').trim() };
+  var gv=function(id){ return ($(id)&&$(id).value||'').trim(); };
+  var site=gv('c-site'), banner=gv('c-banner'), tg=gv('c-tg'), x=gv('c-x'), cat=($('c-cat')&&$('c-cat').value)||'';
+  var ext={}; if(site)ext.website=site; if(banner)ext.banner=banner; if(tg)ext.telegram=tg; if(x)ext.x=x;
+  var meta={ name:gv('c-name'), symbol:gv('c-symbol'), description:gv('c-desc') };
   if(imageUrl) meta.image=imageUrl;
+  if(site) meta.external_url=site;
+  if(cat) meta.category=cat;
+  if(Object.keys(ext).length) meta.extensions=ext;
   return await poolSupaPut('md/'+key+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
 }
 async function loadPoolIdentity(mint){

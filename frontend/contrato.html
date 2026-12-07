@@ -2159,6 +2159,42 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     }catch{ return null; }
   }
 
+  // Converte vários formatos (Uint8Array, array, {type:'Buffer'}, base64) em bytes.
+  function _toU8(x){
+    if(!x && x!==0) return null;
+    if(x instanceof Uint8Array) return x;
+    if(Array.isArray(x)) { try{ return Uint8Array.from(x); }catch(_){ return null; } }
+    if(x.type==='Buffer' && Array.isArray(x.data)) return Uint8Array.from(x.data);
+    if(x.buffer && typeof x.byteLength==='number') return new Uint8Array(x.buffer, x.byteOffset||0, x.byteLength);
+    if(typeof x==='string'){ try{ const b=atob(x); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u; }catch(_){ return null; } }
+    return null;
+  }
+  // Extrai os bytes prontos para enviar a partir do que a carteira devolveu.
+  // `tx` já traz a assinatura parcial dos signers extras (ex.: o mint).
+  function _rawFromSigned(signed, tx){
+    if(signed && typeof signed.serialize==='function'){ try{ return signed.serialize(); }catch(_){ } }
+    // tx completa serializada (vários nomes de campo usados por carteiras)
+    const asBytes = _toU8(signed) || _toU8(signed&&signed.data) || _toU8(signed&&signed.signedTransaction)
+      || _toU8(signed&&signed.transaction) || _toU8(signed&&signed.serializedTransaction) || _toU8(signed&&signed.signedTx);
+    if(asBytes){ try{ return w3.Transaction.from(asBytes).serialize(); }catch(_){ return asBytes; } }
+    // A carteira devolveu só a(s) assinatura(s): aplica na nossa tx (que já tem a do mint).
+    let sigs=null;
+    if(signed && Array.isArray(signed.signatures)) sigs=signed.signatures;
+    else if(signed && signed.signature!=null) sigs=[{ publicKey: tx.feePayer, signature: signed.signature }];
+    if(sigs){
+      try{
+        sigs.forEach(s=>{
+          const sg=_toU8(s.signature!=null?s.signature:s); if(!sg) return;
+          let p=s.publicKey!=null?s.publicKey:tx.feePayer;
+          if(p && !p.toBytes) { try{ p=pk(p.toString?p.toString():p); }catch(_){ p=tx.feePayer; } }
+          tx.addSignature(p, sg.length>64? sg.slice(0,64) : (sg.length===64? sg : null) || sg);
+        });
+        return tx.serialize();
+      }catch(_){ }
+    }
+    return null;
+  }
+
   async function sendTx(c, provider, creator, ixs, extraSigners){
     const tx=new w3.Transaction();
     tx.add(w3.ComputeBudgetProgram.setComputeUnitLimit({units:600000}));
@@ -2167,32 +2203,29 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
     if(extraSigners && extraSigners.length) tx.partialSign(...extraSigners);
 
-    const isCancel=(e)=>/reject|denied|cancel|declin/i.test((e&&e.message)||'');
-    let sig=null;
+    const isCancel=(e)=>/reject|denied|cancel|declin|user rejected/i.test((e&&e.message)||'');
 
-    // Caminho preferido: a carteira ASSINA e ENVIA (Phantom/Verum/Solflare). Evita
-    // incompatibilidade de serialize e preserva o co-signer (mint) do partialSign.
+    // Caminho principal: a carteira ASSINA (não envia). Combinamos a assinatura dela
+    // com a do mint (já aplicada acima) e NÓS enviamos — assim nunca se perde o co-signer.
+    const signed=await provider.signTransaction(tx);
+    const raw=_rawFromSigned(signed, tx);
+    if(raw){
+      const sig=await c.sendRawTransaction(raw, {skipPreflight:false});
+      await c.confirmTransaction(sig,'confirmed');
+      return sig;
+    }
+
+    // Último recurso: deixar a carteira assinar E enviar (pode não suportar co-signer).
     if(typeof provider.signAndSendTransaction==='function'){
       try{
         const res=await provider.signAndSendTransaction(tx);
-        sig = (res && (res.signature || res.sig)) || (typeof res==='string' ? res : null);
-      }catch(e){ if(isCancel(e)) throw e; sig=null; /* cai no fallback */ }
+        const sig=(res && (res.signature || res.sig)) || (typeof res==='string' ? res : null);
+        if(sig){ await c.confirmTransaction(sig,'confirmed'); return sig; }
+      }catch(e){ if(isCancel(e)) throw e; }
     }
 
-    // Fallback: a carteira só assina; nós enviamos. Tolerante ao formato retornado.
-    if(!sig){
-      const signed=await provider.signTransaction(tx);
-      let raw=null;
-      if(signed && typeof signed.serialize==='function') raw=signed.serialize();
-      else if(signed instanceof Uint8Array) raw=signed;
-      else if(signed && signed.data instanceof Uint8Array) raw=signed.data;
-      else if(typeof tx.serialize==='function'){ try{ raw=tx.serialize(); }catch(_){ raw=null; } } // alguns wallets assinam o próprio objeto in-place
-      if(!raw) throw new Error('A carteira retornou a assinatura em formato não suportado (sem serialize).');
-      sig=await c.sendRawTransaction(raw, {skipPreflight:false});
-    }
-
-    await c.confirmTransaction(sig,'confirmed');
-    return sig;
+    try{ console.error('[sendTx] formato de assinatura não reconhecido:', signed, 'keys=', signed&&Object.keys(signed)); }catch(_){ }
+    throw new Error('A carteira retornou a assinatura em formato não suportado'+(signed?(' (keys: '+Object.keys(signed||{}).join(',')+')'):'')+'. Abra o Console (F12) para detalhes.');
   }
 
   async function doCreateCustomToken(){

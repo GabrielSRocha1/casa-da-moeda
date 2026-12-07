@@ -900,6 +900,7 @@ svg{max-width:100%;height:auto}
 
 <script src="assets/env.js"></script>
 <script src="assets/mint-logic.js"></script>
+<script src="assets/wallet-actions.js"></script>
 <script>
 // ===================== matemática (espelho de math.rs) =====================
 const PRICE_SCALE = 1_000_000_000n, BPS = 10_000n, QD = 6; // USDC 6 casas
@@ -1448,8 +1449,11 @@ async function doCreate(){
       }catch(e){ gmsg('Falha na identidade: '+e.message+' — criando sem metadados.',false); }
     }
     if(name) body.name=name; if(symbol) body.symbol=symbol; if(poolUri) body.uri=poolUri;
-    gmsg('Criando pool on-chain…',true);
-    const r=await apiPost('/api/factory/pool',body);
+    // NÃO-CUSTODIAL: exige a carteira e VOCÊ assina/paga a criação.
+    if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+    if(!WalletActions.address()){ gmsg('Conecte a carteira para assinar a criação…',true); await WalletActions.connect(); }
+    gmsg('Criando token + pool — confirme a transação na sua carteira (Verum)…',true);
+    const r=await WalletActions.createPool(body);
     // Também grava md/<mint>.json para o Carregar exibir por mint (reusa o logo já hospedado).
     let ident=null; try{ if(name||symbol||imageUrl){ await uploadPoolMetaJson(r.tokenMint, imageUrl); ident={name:name,symbol:symbol,image:imageUrl,uri:poolUri}; } }catch(_){}
     $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(Object.assign({}, r, ident?{identidade:ident}:{}),null,2);

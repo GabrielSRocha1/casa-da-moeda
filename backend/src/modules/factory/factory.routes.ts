@@ -42,6 +42,7 @@ const SellSchema = z.object({
 });
 
 // Monta a tx (não assina) para o USUÁRIO assinar — não-custodial.
+const PoolTxSchema = InitPoolSchema.extend({ mint: base58, authority: base58 });
 const BuyTxSchema = z.object({ tokenMint: base58, buyer: base58, quoteIn: posStr, minTokensOut: uintStr.optional() });
 const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: posStr, minQuoteOut: uintStr.optional() });
 
@@ -143,6 +144,15 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
       const data = parse(SellSchema, req.body);
       const result = await factory.sell(data);
       res.status(data.simulate ? 200 : 201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // NÃO-CUSTODIAL: monta a tx de criação do pool para o USUÁRIO assinar/pagar.
+  r.post('/pool-tx', async (req, res, next) => {
+    try {
+      res.json(await factory.buildInitPoolTx(parse(PoolTxSchema, req.body)));
     } catch (err) {
       next(err);
     }

@@ -367,6 +367,61 @@ export class FactoryClient {
     return { signature, explorer: this.explorerUrl(signature), tokenMint: tokenMint.toBase58(), pool: pool.toBase58() };
   }
 
+  /**
+   * NÃO-CUSTODIAL: monta (sem assinar) a tx de criação do pool com o USUÁRIO como
+   * `authority`/payer. O `mint` vem do cliente (keypair gerado lá, co-assina no cliente).
+   * O backend só constrói — quem assina/paga é o usuário.
+   */
+  async buildInitPoolTx(input: InitializePoolInput & { mint: string; authority: string }): Promise<{ txBase64: string; tokenMint: string; pool: string }> {
+    const quoteMint = input.quoteMint ? new PublicKey(input.quoteMint) : this.defaultQuoteMint;
+    if (!quoteMint) throw new Error('quoteMint é obrigatório.');
+    const tokenMint = new PublicKey(input.mint);
+    const authority = new PublicKey(input.authority);
+    const pool = this.poolPda(tokenMint);
+    const { tokenVault, quoteVault } = this.vaults(pool);
+
+    const casaRecipient = input.casaRecipient ? new PublicKey(input.casaRecipient) : this.casaRecipient;
+    const feeBps2 = input.feeBps2 ?? 0;
+    const feeBps1 = input.feeBps1 ?? 100 - feeBps2;
+    if (feeBps1 + feeBps2 !== 100) throw new Error('feeBps1 + feeBps2 deve somar 100 (1%).');
+    const feeRecipient1 = input.feeRecipient1 ? new PublicKey(input.feeRecipient1) : casaRecipient;
+    const feeRecipient2 = input.feeRecipient2 ? new PublicKey(input.feeRecipient2) : PublicKey.default;
+    if (feeBps2 > 0 && feeRecipient2.equals(PublicKey.default)) throw new Error('feeRecipient2 é obrigatório quando feeBps2 > 0.');
+
+    const TOKEN_METADATA_PROGRAM_ID = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
+    const [metadata] = PublicKey.findProgramAddressSync(
+      [Buffer.from('metadata'), TOKEN_METADATA_PROGRAM_ID.toBuffer(), tokenMint.toBuffer()],
+      TOKEN_METADATA_PROGRAM_ID,
+    );
+    const params = {
+      name: String(input.name ?? '').slice(0, 32),
+      symbol: String(input.symbol ?? '').slice(0, 10),
+      uri: String(input.uri ?? '').slice(0, 200),
+      tokenDecimals: input.tokenDecimals,
+      maxSupply: new BN(input.maxSupply.toString()),
+      initialPrice: new BN(input.initialPrice.toString()),
+      casaRecipient, feeRecipient1, feeBps1, feeRecipient2, feeBps2,
+    };
+
+    const ix = await (this.program.methods as any)
+      .vaultInitializePool(params)
+      .accountsStrict({
+        authority, pool, tokenMint, quoteMint, tokenVault, quoteVault, metadata,
+        tokenProgram: TOKEN_PROGRAM_ID, tokenMetadataProgram: TOKEN_METADATA_PROGRAM_ID,
+        systemProgram: SystemProgram.programId, rent: SYSVAR_RENT_PUBKEY,
+      })
+      .instruction();
+
+    const tx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), ix);
+    tx.feePayer = authority;
+    tx.recentBlockhash = (await this.conn.getLatestBlockhash('confirmed')).blockhash;
+    return {
+      txBase64: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
+      tokenMint: tokenMint.toBase58(),
+      pool: pool.toBase58(),
+    };
+  }
+
   /** Compra tokens pagando em USDC (dinheiro entra, token sai). */
   async buy(input: BuyInput): Promise<{ signature: string; explorer: string; signer: string }> {
     const tokenMint = new PublicKey(input.tokenMint);

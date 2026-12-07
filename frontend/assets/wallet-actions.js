@@ -223,6 +223,20 @@
     return signBackendTx('/api/factory/sell-tx', { tokenMint: opts.tokenMint, seller: WALLET, tokensIn: tokensIn.toString(), minQuoteOut: '0' });
   }
 
+  // Cria o pool NÃO-CUSTODIAL: gera o mint no cliente, o backend monta a tx com o
+  // usuário como authority/payer, e o usuário ASSINA (o mint co-assina no cliente).
+  async function createPool(params) {
+    if (!WALLET) await connect();
+    await loadW3(); var c = rpc(); var p = getProvider();
+    var mintKp = w3.Keypair.generate();
+    var body = Object.assign({}, params || {}, { mint: mintKp.publicKey.toBase58(), authority: WALLET });
+    var out = await apiPost('/api/factory/pool-tx', body);
+    if (!out || !out.txBase64) throw new Error('Backend não retornou a transação do pool.');
+    var built = w3.Transaction.from(b64ToBytes(out.txBase64));
+    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, [mintKp]);
+    return { sig: sig, tokenMint: out.tokenMint, pool: out.pool, explorer: expl(sig) };
+  }
+
   window.WalletActions = {
     connect: connect,
     address: address,
@@ -234,6 +248,7 @@
     payCasa: payCasa,
     buyToken: buyToken,
     sellToken: sellToken,
+    createPool: createPool,
     explorer: expl,
     CASA: CASA,
     USDC: USDC,

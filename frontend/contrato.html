@@ -2225,21 +2225,28 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
     // Caminho principal: a carteira ASSINA (não envia). Combinamos a assinatura dela
     // com a do mint (já aplicada acima) e NÓS enviamos — assim nunca se perde o co-signer.
+    const SENDTX_VER='v7-b58';
     const signed=await provider.signTransaction(tx);
+    let shape='?';
     try{
-      const shape = signed==null ? 'null'
+      shape = signed==null ? 'null'
         : (signed instanceof Uint8Array ? ('Uint8Array['+signed.length+']')
         : (typeof signed==='string' ? ('string(len '+signed.length+')')
         : (typeof signed+' keys=['+Object.keys(signed).join(',')+']'
            +(signed.signature!=null?' signature:'+(typeof signed.signature)+(typeof signed.signature==='string'?('(len '+signed.signature.length+')'):''):'')
+           +(Array.isArray(signed.signatures)?' signatures['+signed.signatures.length+']':'')
            +(typeof signed.serialize==='function'?' hasSerialize':''))));
       console.log('[sendTx] retorno da carteira →', shape, signed);
     }catch(_){ }
     const raw=_rawFromSigned(signed, tx);
     if(raw){
-      const sig=await c.sendRawTransaction(raw, {skipPreflight:false});
-      await c.confirmTransaction(sig,'confirmed');
-      return sig;
+      try{
+        const sig=await c.sendRawTransaction(raw, {skipPreflight:false});
+        await c.confirmTransaction(sig,'confirmed');
+        return sig;
+      }catch(e){
+        throw new Error(((e&&e.message)||String(e))+' || diag['+SENDTX_VER+'] carteira: '+shape);
+      }
     }
 
     // Último recurso: deixar a carteira assinar E enviar (pode não suportar co-signer).

@@ -27,7 +27,7 @@
     'Mesa OTC': { es: 'Mesa OTC', en: 'OTC Desk' },
     'Para negócios': { es: 'Para negocios', en: 'For business' },
     'Aviso legal': { es: 'Aviso legal', en: 'Legal notice' },
-    'Crie o Utility Token do seu Negócio': { es: 'Crea el Utility Token de tu Negocio', en: "Create your Business's Utility Token" },
+    'Crie o Utility Token BCashBack': { es: 'Crea el Utility Token BCashBack', en: 'Create the BCashBack Utility Token' },
     'Criar token': { es: 'Crear token', en: 'Create token' },
     'Navegação principal': { es: 'Navegación principal', en: 'Main navigation' },
     'Casa da Moeda Master Digital — início': { es: 'Casa da Moeda Master Digital — inicio', en: 'Casa da Moeda Master Digital — home' },

@@ -331,8 +331,8 @@ svg{max-width:100%;height:auto}
     <button role="tab" data-tab="history" aria-selected="false">Histórico</button>
     <button role="tab" data-tab="chart_txns" id="tab-perps" aria-selected="false" hidden>Perpétuos</button>
     <button role="tab" data-tab="holders_map" aria-selected="false">Mapa de Holders</button>
-    <button role="tab" data-tab="admin_create" aria-selected="false">Admin / Criar</button>
-    <button role="tab" data-tab="mint_create" aria-selected="false">Cunhagem</button>
+    <button role="tab" data-tab="admin_create" aria-selected="false">Cunhagem SPL</button>
+    <button role="tab" data-tab="mint_create" aria-selected="false">Cunhagem Token-2022</button>
   </nav>
 </header>
 
@@ -616,10 +616,11 @@ svg{max-width:100%;height:auto}
     </div>
   </section>
 
-  <!-- TAB: Admin / Criar -->
+  <!-- TAB: Cunhagem SPL (ex Admin / Criar) -->
   <section class="panel" data-panel="admin_create">
     <div class="card">
-      <h2>Criar pool (<span class="num">initialize_pool</span>)</h2>
+      <h2>Cunhagem SPL — criar token + pool (<span class="num">initialize_pool</span>)</h2>
+      <p class="hint" style="margin-top:-2px"><b>Esta aba cria apenas tokens SPL clássicos</b>, já com <b>pool de liquidez</b> (curva de compra/venda), supply pré-cunhado e identidade on-chain (Metaplex). Para <b>Token-2022</b> (taxa de transferência própria, anti-baleia/anti-bot, revogar autoridades), use a aba <b>“Cunhagem Token-2022”</b>.</p>
       <div class="grid">
         <div class="field"><label for="c-name">Nome do token</label><input id="c-name" placeholder="ex.: Bode Coin" maxlength="32"></div>
         <div class="field" style="max-width:170px"><label for="c-symbol">Símbolo</label><input id="c-symbol" placeholder="ex.: BDC" maxlength="10"></div>
@@ -660,7 +661,8 @@ svg{max-width:100%;height:auto}
   <!-- TAB: Cunhagem (create_backed_token) -->
   <section class="panel" data-panel="mint_create">
     <div class="card">
-      <h2>Criar token Solana</h2>
+      <h2>Cunhagem Token-2022 — criar token Solana</h2>
+      <p class="hint" style="margin-top:-2px"><b>Esta aba cria tokens Token-2022</b> (taxa de transferência própria da Casa 1% + sua, anti-baleia/anti-bot, revogar autoridades, metadados no próprio mint). Para um token <b>SPL clássico com pool de liquidez</b>, use a aba <b>“Cunhagem SPL”</b>.</p>
       <p class="hint">Crie um token <b>SPL</b> ou <b>Token-2022</b> com identidade imutável, categoria, revogação opcional de autoridades, taxa de transação, deflação, reflexão e limites de negociação (anti-baleia com isentos, anti-bot e lista negra). Preencha abaixo e use <b>Criar token</b> no final.</p>
     </div>
 
@@ -791,7 +793,7 @@ svg{max-width:100%;height:auto}
           <b>Taxa do cofre — 2%</b>
           <span>Tokens <b>SPL clássicos</b> não têm taxa no próprio token. A taxa (1% Casa + 1% carteiras) é a do <b>cofre/pool</b>, definida ao criar o pool.</span>
         </div>
-        <p class="hint">Configure as carteiras do cofre na aba <b>Criar pool</b>. Para ter taxa no próprio token, escolha o tipo <b>Token-2022</b> acima.</p>
+        <p class="hint">Configure as carteiras do cofre na aba <b>Cunhagem SPL</b>. Para ter taxa no próprio token, escolha o tipo <b>Token-2022</b> acima.</p>
       </div>
     </div>
 

@@ -44,10 +44,12 @@ const PUBLIC_KEYS = {
 const publicEnv = {};
 for (const key of Object.keys(PUBLIC_KEYS)) publicEnv[key] = env[key] || PUBLIC_KEYS[key];
 
-// Na Vercel, um API_URL apontando para localhost (ex.: .env copiado para o painel)
-// quebraria o site publicado — força same-origin nesse caso.
-if (process.env.VERCEL && /localhost|127\.0\.0\.1/.test(publicEnv.API_URL)) {
-  console.warn('API_URL aponta para localhost em deploy Vercel — ignorando (same-origin).');
+// Na Vercel o site e a API são servidos na MESMA origem. Qualquer API_URL absoluto
+// (localhost, OU um domínio antigo copiado para o painel que depois mudou) aponta o
+// front para fora e quebra o site publicado. Força same-origin nesse caso — assim o
+// site funciona em qualquer domínio que o sirva, imune a troca de domínio.
+if (process.env.VERCEL && /^https?:\/\//i.test(publicEnv.API_URL || '')) {
+  console.warn(`API_URL absoluto (${publicEnv.API_URL}) em deploy Vercel — ignorando (same-origin).`);
   publicEnv.API_URL = '';
 }
 

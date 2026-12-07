@@ -96,6 +96,14 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(req.params.mint)) throw badRequest('INVALID_MINT', 'mint inválido.');
       res.json(await factory.getPool(req.params.mint));
     } catch (err) {
+      // Caso comum: o mint não tem pool no mastter_factory (ex.: token criado pelo
+      // criador de tokens, que não gera pool). Devolve 404 limpo em vez de 500.
+      const msg = (err as Error)?.message || '';
+      if (/does not exist|has no data|could not find|account not found|não existe/i.test(msg)) {
+        return res.status(404).json({
+          error: { code: 'POOL_NOT_FOUND', message: 'Nenhum pool de liquidez encontrado para este mint. Este token não possui um pool no mastter_factory — crie um pool antes de carregar.' },
+        });
+      }
       next(err);
     }
   });

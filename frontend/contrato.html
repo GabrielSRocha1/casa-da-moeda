@@ -2129,16 +2129,50 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     if(navigator.clipboard) navigator.clipboard.writeText(json).catch(()=>{});
     if(typeof gmsg==='function') gmsg('JSON de metadados gerado (copiado). Hospede-o e cole a URI no campo da Identidade.', true);
   }
+
+  // ---------- armazenamento público (Supabase Storage) ----------
+  // Sobe imagem + JSON direto do navegador usando a chave pública (anon) do Supabase.
+  // Requer um bucket público "token-assets" com policy de INSERT para o papel anon.
+  const STORAGE_BUCKET='token-assets';
+  function _supa(){ const E=window.CMMD_ENV||{}; return { url:(E.SUPABASE_URL||'').replace(/\/+$/,''), key:E.SUPABASE_ANON_KEY||E.SUPABASE_PUBLISHABLE_KEY||'' }; }
+  function storageAvailable(){ const s=_supa(); return !!(s.url && s.key); }
+  async function supaUpload(path, bytes, mime){
+    const s=_supa(); if(!s.url||!s.key) throw new Error('Armazenamento Supabase não configurado (SUPABASE_URL/ANON_KEY).');
+    const r=await fetch(s.url+'/storage/v1/object/'+STORAGE_BUCKET+'/'+path, {
+      method:'POST', headers:{ Authorization:'Bearer '+s.key, apikey:s.key, 'Content-Type':mime, 'x-upsert':'true' }, body:bytes });
+    if(!r.ok){ const t=await r.text().catch(()=> ''); throw new Error('Upload ('+r.status+'): '+(t||'').slice(0,160)); }
+    return s.url+'/storage/v1/object/public/'+STORAGE_BUCKET+'/'+path;
+  }
+  function _dataUrlToBytes(u){ const m=/^data:([^;,]*)(;base64)?,(.*)$/i.exec(u||''); if(!m) return null;
+    const mime=m[1]||'application/octet-stream', d=m[3];
+    if(m[2]){ const b=atob(d), a=new Uint8Array(b.length); for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return {bytes:a,mime}; }
+    return {bytes:new TextEncoder().encode(decodeURIComponent(d)),mime}; }
+  function _extOf(mime){ return /png/i.test(mime)?'png':/jpe?g/i.test(mime)?'jpg':/webp/i.test(mime)?'webp':/gif/i.test(mime)?'gif':/svg/i.test(mime)?'svg':'png'; }
+  // Hospeda a imagem (data URL do recorte) + o JSON de metadados; retorna {imageUrl, uri}.
+  async function hostMetadata(slug){
+    const raw=(gval('mkImage')||'').trim();
+    let imageUrl=/^https?:/i.test(raw)?raw:'';
+    if(raw && /^data:/i.test(raw)){
+      const p=_dataUrlToBytes(raw); if(!p) throw new Error('Imagem inválida.');
+      imageUrl=await supaUpload('img/'+slug+'.'+_extOf(p.mime), p.bytes, p.mime);
+    }
+    const meta=buildMetadataObj();
+    if(imageUrl) meta.image=imageUrl; else delete meta.image;   // nunca gravar data URL no JSON
+    const uri=await supaUpload('md/'+slug+'.json', new TextEncoder().encode(JSON.stringify(meta)), 'application/json');
+    return { imageUrl, uri };
+  }
   async function onUpload(){
-    const url=E.STORAGE_URL;
-    if(!url){ if(typeof gmsg==='function') gmsg('Sem serviço de armazenamento (CMMD_ENV.STORAGE_URL). Hospede o JSON e cole a URI.', false); return; }
     try{
-      const r=await fetch(url,{ method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ metadata:buildMetadataObj(), image:gval('mkImage') }) });
-      const j=await r.json(); if(!r.ok || !j.uri) throw new Error(j.message||('HTTP '+r.status));
-      if($('mkUri')) $('mkUri').value=j.uri; if($('mkImage') && j.image) $('mkImage').value=j.image;
+      if(!storageAvailable()){ if(typeof gmsg==='function') gmsg('Armazenamento não configurado. Cole a URI do JSON manualmente.', false); return; }
+      if(!(gval('mkImage'))){ if(typeof gmsg==='function') gmsg('Escolha uma imagem primeiro.', false); return; }
+      if(typeof gmsg==='function') gmsg('Enviando imagem e metadados…', true);
+      const slug=((gval('mkSymbol')||'token').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)||'token')+'-'+Math.random().toString(36).slice(2,8);
+      const { imageUrl, uri }=await hostMetadata(slug);
+      if($('mkUri')) $('mkUri').value=uri;
+      if($('mkImage') && imageUrl) $('mkImage').value=imageUrl;
       syncImagePreview(); refreshCounters(); validateLive();
-      if(typeof gmsg==='function') gmsg('Metadados enviados. URI preenchida.', true);
-    }catch(e){ if(typeof gmsg==='function') gmsg('Upload: '+e.message, false); }
+      if(typeof gmsg==='function') gmsg('Imagem e metadados hospedados. URI preenchida.', true);
+    }catch(e){ if(typeof gmsg==='function') gmsg('Upload: '+((e&&e.message)||e), false); }
   }
   function refreshCounters(){
     const set=(id,len,max)=>{ const el=$(id); if(el){ el.textContent=len+'/'+max+' bytes'; el.style.color=len>max?'var(--bad)':''; } };
@@ -2317,8 +2351,23 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       const tokenInfo=seedsPda([strSeed('info'), mint.toBytes()], factory);
       const supplyBase = whole * (10n ** BigInt(decimals));
 
-      // URI on-chain = URI do JSON de metadados (fallback: imagem).
-      const uri = gval('mkUri') || cfg.imageUrl || '';
+      // URI on-chain = URI do JSON de metadados. Se o usuário não colou uma URI e
+      // escolheu uma imagem, hospedamos imagem + JSON automaticamente (Supabase Storage).
+      let uri = gval('mkUri');
+      const img = (cfg.imageUrl||'').trim();
+      if(!uri && img){
+        if(/^data:/i.test(img)){
+          if(!storageAvailable()) throw new Error('Para usar a imagem enviada, configure o armazenamento (bucket Supabase) ou cole a URI do JSON manualmente.');
+          cmsg('Enviando imagem e metadados para o armazenamento…', true);
+          uri = (await hostMetadata(mint.toBase58())).uri;        // imagem + JSON no bucket
+        } else if(/^https?:/i.test(img) && storageAvailable()){
+          cmsg('Hospedando metadados…', true);
+          uri = (await hostMetadata(mint.toBase58())).uri;        // imagem já é URL; só o JSON é hospedado
+        } else {
+          uri = img;                                              // fallback: usa a URL direta
+        }
+      }
+      uri = uri || '';
       if(ML.byteLen(uri) > 200) throw new Error('URI do JSON de metadados acima de 200 bytes.');
 
       // ---------- Tx1: create_custom_token ----------

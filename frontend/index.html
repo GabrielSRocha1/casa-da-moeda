@@ -13,9 +13,26 @@
   <!-- Variáveis públicas geradas do .env (Supabase). Veja scripts/env.mjs -->
   <script src="./assets/env.js"></script>
 
-  <!-- Autenticação: exige login antes de exibir o site -->
+  <!-- Autenticação: a HOME é PÚBLICA. O login só é exigido ao clicar num botão de ação. -->
   <script src="./assets/auth.js"></script>
-  <script>CMMDAuth.requireAuth();</script>
+  <script>
+    (function () {
+      // Controles de "chrome" (idioma, conta/sair) nunca exigem login.
+      // Use data-no-auth em qualquer botão que deva ficar livre também.
+      var CHROME = '.cmmd-lang-btn, .lang-switch, #cmmdUserChip, #cmmdLogoutBtn, [data-no-auth]';
+      document.addEventListener('click', function (e) {
+        try { if (window.CMMDAuth && CMMDAuth.getSession()) return; } catch (_) {} // logado → fluxo normal
+        var t = e.target;
+        var el = t && t.closest && t.closest('button, .btn, [role="button"], input[type="submit"], a[data-action]');
+        if (!el || el.closest(CHROME)) return;
+        // Deslogado + clicou num botão de ação → bloqueia a ação e manda pro login (volta à home depois).
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (window.CMMDAuth && CMMDAuth.requireAuth) CMMDAuth.requireAuth();
+        else location.href = 'login.html?next=index.html';
+      }, true); // fase de captura: roda ANTES do onclick do próprio botão
+    })();
+  </script>
 
   <!-- Internacionalização (PT-BR / ES / EN) -->
   <script src="./assets/i18n.js"></script>

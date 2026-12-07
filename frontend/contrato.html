@@ -2159,14 +2159,32 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     }catch{ return null; }
   }
 
-  // Converte vários formatos (Uint8Array, array, {type:'Buffer'}, base64) em bytes.
+  // Decodifica base58 (alfabeto Bitcoin/Solana). Retorna null se tiver char inválido.
+  function _b58decode(str){
+    const A='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const bytes=[0];
+    for(const ch of str){
+      const val=A.indexOf(ch); if(val<0) return null;
+      let carry=val;
+      for(let j=0;j<bytes.length;j++){ carry+=bytes[j]*58; bytes[j]=carry&0xff; carry=carry>>8; }
+      while(carry){ bytes.push(carry&0xff); carry=carry>>8; }
+    }
+    for(let k=0;k<str.length && str[k]==='1';k++) bytes.push(0);
+    return Uint8Array.from(bytes.reverse());
+  }
+  // Converte vários formatos (Uint8Array, array, {type:'Buffer'}, base58, base64) em bytes.
   function _toU8(x){
     if(!x && x!==0) return null;
     if(x instanceof Uint8Array) return x;
     if(Array.isArray(x)) { try{ return Uint8Array.from(x); }catch(_){ return null; } }
     if(x.type==='Buffer' && Array.isArray(x.data)) return Uint8Array.from(x.data);
     if(x.buffer && typeof x.byteLength==='number') return new Uint8Array(x.buffer, x.byteOffset||0, x.byteLength);
-    if(typeof x==='string'){ try{ const b=atob(x); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u; }catch(_){ return null; } }
+    if(typeof x==='string'){
+      // Assinaturas/chaves Solana vêm em base58; txs serializadas costumam vir em base64.
+      // base58 é estrito (sem 0 O I l + / =), então uma string base64 real falha aqui e cai no atob.
+      const b58=_b58decode(x); if(b58) return b58;
+      try{ const b=atob(x); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u; }catch(_){ return null; }
+    }
     return null;
   }
   // Extrai os bytes prontos para enviar a partir do que a carteira devolveu.
@@ -2208,6 +2226,15 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     // Caminho principal: a carteira ASSINA (não envia). Combinamos a assinatura dela
     // com a do mint (já aplicada acima) e NÓS enviamos — assim nunca se perde o co-signer.
     const signed=await provider.signTransaction(tx);
+    try{
+      const shape = signed==null ? 'null'
+        : (signed instanceof Uint8Array ? ('Uint8Array['+signed.length+']')
+        : (typeof signed==='string' ? ('string(len '+signed.length+')')
+        : (typeof signed+' keys=['+Object.keys(signed).join(',')+']'
+           +(signed.signature!=null?' signature:'+(typeof signed.signature)+(typeof signed.signature==='string'?('(len '+signed.signature.length+')'):''):'')
+           +(typeof signed.serialize==='function'?' hasSerialize':''))));
+      console.log('[sendTx] retorno da carteira →', shape, signed);
+    }catch(_){ }
     const raw=_rawFromSigned(signed, tx);
     if(raw){
       const sig=await c.sendRawTransaction(raw, {skipPreflight:false});

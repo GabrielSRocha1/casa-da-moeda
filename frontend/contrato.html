@@ -2166,8 +2166,31 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     tx.feePayer=creator;
     tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
     if(extraSigners && extraSigners.length) tx.partialSign(...extraSigners);
-    const signed=await provider.signTransaction(tx);
-    const sig=await c.sendRawTransaction(signed.serialize(), {skipPreflight:false});
+
+    const isCancel=(e)=>/reject|denied|cancel|declin/i.test((e&&e.message)||'');
+    let sig=null;
+
+    // Caminho preferido: a carteira ASSINA e ENVIA (Phantom/Verum/Solflare). Evita
+    // incompatibilidade de serialize e preserva o co-signer (mint) do partialSign.
+    if(typeof provider.signAndSendTransaction==='function'){
+      try{
+        const res=await provider.signAndSendTransaction(tx);
+        sig = (res && (res.signature || res.sig)) || (typeof res==='string' ? res : null);
+      }catch(e){ if(isCancel(e)) throw e; sig=null; /* cai no fallback */ }
+    }
+
+    // Fallback: a carteira só assina; nós enviamos. Tolerante ao formato retornado.
+    if(!sig){
+      const signed=await provider.signTransaction(tx);
+      let raw=null;
+      if(signed && typeof signed.serialize==='function') raw=signed.serialize();
+      else if(signed instanceof Uint8Array) raw=signed;
+      else if(signed && signed.data instanceof Uint8Array) raw=signed.data;
+      else if(typeof tx.serialize==='function'){ try{ raw=tx.serialize(); }catch(_){ raw=null; } } // alguns wallets assinam o próprio objeto in-place
+      if(!raw) throw new Error('A carteira retornou a assinatura em formato não suportado (sem serialize).');
+      sig=await c.sendRawTransaction(raw, {skipPreflight:false});
+    }
+
     await c.confirmTransaction(sig,'confirmed');
     return sig;
   }
@@ -2291,7 +2314,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
           {pubkey:tokenProgram,isSigner:false,isWritable:false},
           {pubkey:pk(SYS),isSigner:false,isWritable:false},
         ]});
-        cmsg('Registrando taxa/deflação/reflexão on-chain…', true);
+        cmsg('Registrando a taxa do token on-chain…', true);
         sig3=await sendTx(c, provider, creator, [feeIx], []);
       }
 

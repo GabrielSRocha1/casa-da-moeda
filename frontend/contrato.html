@@ -819,7 +819,7 @@ svg{max-width:100%;height:auto}
       </div>
       <p class="hint">Cria o token on-chain via <b>custom_token_factory</b> (SPL ou Token-2022), aplica as revogações e a taxa, e — havendo limites/blacklist — anexa o <b>Transfer Hook</b> e inicializa a política. A configuração também é salva no backend.</p>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="cfgConfirm"> Entendo que <b>imagem, categoria e tipo são imutáveis</b> e que as revogações marcadas são <b>permanentes</b>.</label>
-      <button class="btn" id="cfgCreateBtn" type="button" style="margin-top:4px">🔗 Conectar carteira</button>
+      <button class="btn" id="cfgCreateBtn" type="button" style="margin-top:4px">Criar token</button>
       <div class="msg" id="cfgMsg" role="status"></div>
       <pre class="num" id="cfgOut" style="margin:0;background:var(--text);color:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto;display:none"></pre>
       <p class="legal">Aviso legal: os tokens emitidos são <b>utility tokens</b> de uso dentro do ecossistema, sem garantia de lucro e sem caráter de valor mobiliário. Esta ferramenta não constitui oferta pública nem recomendação de investimento.</p>
@@ -2069,6 +2069,10 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     $('feeWalletErr').textContent = (byField.feeWallets||[]).join(' ');
     const need2022 = (($('awEnable').checked || $('abEnable').checked) && standard!=='token-2022') ? ['Anti-baleia/Anti-bot exigem Token-2022.'] : [];
     $('limErr').textContent = [].concat(need2022, byField.maxWalletPct||[], byField.maxTxPct||[], byField.antiWhaleExempt||[], byField.antiBotWindow||[]).join(' ');
+    // Nome/Símbolo não têm linha de erro própria — destaca o campo e o contador quando inválidos.
+    const markId=(id,errs)=>{ const el=$(id); if(!el) return; const bad=(errs&&errs.length); el.style.borderColor = bad?'var(--bad)':''; const c=$(id+'Len'); if(c && bad){ c.textContent=errs.join(' '); c.style.color='var(--bad)'; } };
+    markId('mkName', byField.name);
+    markId('mkSymbol', byField.symbol);
     return v;
   }
 
@@ -2098,7 +2102,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     document.querySelectorAll('#tokStdSeg button, #feeWallets input, #feeWallets button').forEach(b=> b.setAttribute('disabled','disabled'));
   }
   function digits(s){ return String(s==null?'':s).replace(/[^\d]/g,'') || '0'; }
-  function syncCreateBtn(){ const b=$('cfgCreateBtn'); if(!b) return; b.textContent = (typeof WALLET!=='undefined' && WALLET) ? 'Criar token' : '🔗 Conectar carteira'; }
+  function syncCreateBtn(){ const b=$('cfgCreateBtn'); if(!b) return; b.textContent = 'Criar token'; b.title = (typeof WALLET!=='undefined' && WALLET) ? 'Criar o token on-chain' : 'Conecta a carteira e cria o token'; }
   function loadProgramDisplay(){ const el=$('cfgProgram'); if(el) el.value = net().factory || '(não implantado nesta rede)'; }
   // Esmaece os cards que só existem no Token-2022 quando SPL está selecionado.
   function syncStandardUI(){
@@ -2173,7 +2177,16 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     try{
       if(locked){ cmsg('Token já criado nesta sessão.', false); return; }
       const v=validateLive();
-      if(!v || !v.ok) throw new Error('Corrija os campos destacados antes de criar.');
+      if(!v || !v.ok){
+        const msgs=(v&&v.errors||[]).map(e=>CFG_ERR[e.code]||e.code);
+        // leva o usuário ao primeiro campo com problema
+        const first=(v&&v.errors||[])[0];
+        const focusMap={ name:'mkName', symbol:'mkSymbol', uri:'mkUri', category:'catUtility',
+          feePct:'feePct', feeWallets:'feeWallets', maxWalletPct:'awMaxWallet', maxTxPct:'awMaxTx', antiBotWindow:'abWindow' };
+        const fel=first && $(focusMap[first.field]);
+        if(fel){ try{ fel.scrollIntoView({behavior:'smooth',block:'center'}); fel.focus({preventScroll:true}); }catch(_){ } }
+        throw new Error('Corrija: '+(msgs.join(' · ')||'dados inválidos'));
+      }
       const decimals=Math.max(0, Math.min(9, parseInt($('cfgDecimals').value||'0',10)||0));
       const whole=BigInt(digits($('cfgSupply').value));
       if(whole<=0n){ $('cfgParamErr').textContent='Supply inicial deve ser maior que zero.'; throw new Error('Supply inicial inválido.'); }
@@ -2395,7 +2408,11 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     ['cfgDecimals','cfgSupply'].forEach(id=> $(id).addEventListener('input', ()=>{ $('cfgParamErr').textContent=''; }));
     $('cfgCluster').addEventListener('change', e=>{ cluster2=e.target.value; conn2=null; loadProgramDisplay(); });
     $('cfgCreateBtn').addEventListener('click', async ()=>{
-      if(typeof WALLET==='undefined' || !WALLET){ if(typeof connectWallet==='function'){ await connectWallet(); } syncCreateBtn(); return; }
+      if(typeof WALLET==='undefined' || !WALLET){
+        if(typeof connectWallet==='function'){ await connectWallet(); }
+        syncCreateBtn();
+        if(typeof WALLET==='undefined' || !WALLET){ cmsg('Conecte a carteira para criar o token.', false); return; }
+      }
       await doCreateCustomToken();
     });
     const cwb=$('connectWalletBtn'); if(cwb) cwb.addEventListener('click', ()=> setTimeout(syncCreateBtn, 400));

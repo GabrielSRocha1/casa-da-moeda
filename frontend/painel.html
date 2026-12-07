@@ -277,20 +277,19 @@
     </script>
 
     <!-- ============ Comprar com CRIPTO (não-custodial, devnet) ============ -->
-    <section id="comprar-cripto" class="swp mt-8" data-i18n-skip aria-label="Comprar com cripto">
-      <div class="swp-head"><span class="swp-title">Comprar com cripto</span><span class="swp-sim">Devnet · você assina</span></div>
+    <section id="comprar-cripto" class="swp mt-8" data-i18n-skip aria-label="Comprar/Vender com cripto">
+      <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim">Devnet · atômico · você assina</span></div>
       <div style="display:grid;gap:10px;margin-top:10px">
         <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
-        <div style="display:flex;gap:16px;font-size:13px;color:#fff">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="bcAsset" value="SOL" checked> Pagar com SOL</label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="bcAsset" value="USDC"> Pagar com USDC</label>
+        <input id="bcWant" class="swp-search" placeholder="Mint do token do pool (ex.: 21tVrz… do pool que você criou)" autocomplete="off">
+        <input id="bcAmount" class="swp-search" placeholder="Comprar: valor em USDC · Vender: qtd. de tokens" inputmode="decimal" autocomplete="off">
+        <div style="display:flex;gap:10px">
+          <button class="swp-cta" id="bcBuy" type="button" style="flex:1">Comprar</button>
+          <button class="swp-cta" id="bcSell" type="button" style="flex:1;background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">Vender</button>
         </div>
-        <input id="bcWant" class="swp-search" placeholder="Ativo que deseja comprar (ex.: BDC, VRC, ou um mint)" autocomplete="off">
-        <input id="bcAmount" class="swp-search" placeholder="Quanto pagar (SOL/USDC)" inputmode="decimal" autocomplete="off">
-        <button class="swp-cta" id="bcBuy" type="button">Comprar</button>
         <div id="bcMsg" class="swp-legal" style="min-height:18px"></div>
       </div>
-      <p class="swp-legal">Você assina o <b>pagamento</b> (SOL/USDC) na sua carteira — não-custodial, devnet. A entrega/liquidação do ativo é processada à parte (demo).</p>
+      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC devnet)</b> e recebe o token; venda faz o inverso. Taxa do cofre 2% (1% Casa + 1% carteiras). Precisa de <b>USDC de devnet</b> para comprar.</p>
     </section>
 
     <!-- ============ Comprar com FIAT (Pix) ============ -->
@@ -316,15 +315,21 @@
         // --- Comprar com cripto ---
         var bcMsg = mk('bcMsg');
         $('bcConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('bcConnect').textContent = '🟢 ' + short(a); bcMsg('Carteira conectada.', true); } catch (e) { bcMsg((e && e.message) || e, false); } });
-        $('bcBuy').addEventListener('click', async function () {
+        async function trade(kind) {
           try {
             await ensure($('bcConnect'));
-            var want = $('bcWant').value.trim(); if (!want) throw new Error('Informe o ativo que deseja comprar.');
-            $('bcBuy').disabled = true; bcMsg('Enviando pagamento… confirme na carteira.', true);
-            var r = await WA.payCasa({ asset: pick('bcAsset'), amount: $('bcAmount').value });
-            linkify(bcMsg('Pagamento de "' + want + '" enviado (devnet). ', true), r.explorer);
-          } catch (e) { bcMsg('Compra: ' + ((e && e.message) || e), false); } finally { $('bcBuy').disabled = false; }
-        });
+            var mint = $('bcWant').value.trim(); if (!mint) throw new Error('Cole o mint do token do pool.');
+            $('bcBuy').disabled = true; $('bcSell').disabled = true;
+            bcMsg((kind === 'buy' ? 'Comprando' : 'Vendendo') + '… confirme na carteira.', true);
+            var r = kind === 'buy'
+              ? await WA.buyToken({ tokenMint: mint, amount: $('bcAmount').value })
+              : await WA.sellToken({ tokenMint: mint, amount: $('bcAmount').value });
+            linkify(bcMsg((kind === 'buy' ? 'Compra' : 'Venda') + ' concluída on-chain (devnet). ', true), r.explorer);
+          } catch (e) { bcMsg((kind === 'buy' ? 'Compra' : 'Venda') + ': ' + ((e && e.message) || e), false); }
+          finally { $('bcBuy').disabled = false; $('bcSell').disabled = false; }
+        }
+        $('bcBuy').addEventListener('click', function () { trade('buy'); });
+        $('bcSell').addEventListener('click', function () { trade('sell'); });
       })();
     </script>
 

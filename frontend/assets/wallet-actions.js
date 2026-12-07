@@ -176,6 +176,53 @@
     return transferToken({ mint: mintOf(opts.asset), amount: opts.amount, to: dest });
   }
 
+  /* ---------- COMPRA/VENDA ATÔMICA via o pool (opção 1) ----------
+     NÃO-CUSTODIAL: o backend MONTA a transação (Anchor, com o usuário como buyer/seller)
+     e devolve NÃO-ASSINADA; o usuário assina aqui na carteira e envia. O backend nunca
+     assina nem guarda fundos. */
+  var API = (E.API_URL || '').replace(/\/+$/, ''); // '' = mesma origem (Vercel)
+  async function apiGet(path) {
+    var r = await fetch(API + path); var t = await r.text(); var j; try { j = JSON.parse(t); } catch (_) { j = {}; }
+    if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); return j;
+  }
+  async function apiPost(path, body) {
+    var r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    var t = await r.text(); var j; try { j = JSON.parse(t); } catch (_) { j = {}; }
+    if (!r.ok) throw new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); return j;
+  }
+  function b64ToBytes(b64) { var s = atob(b64); var u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+  // Pede a tx montada ao backend, reconstrói, e ASSINA/ENVIA pela carteira (fluxo à prova de Verum).
+  async function signBackendTx(path, body) {
+    await loadW3(); var c = rpc(); var p = getProvider();
+    if (!WALLET) throw new Error('Conecte a carteira primeiro.');
+    var out = await apiPost(path, body);
+    if (!out || !out.txBase64) throw new Error('Backend não retornou a transação.');
+    var built = w3.Transaction.from(b64ToBytes(out.txBase64));
+    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, []);
+    return { sig: sig, explorer: expl(sig) };
+  }
+
+  // Compra `tokenMint` pagando `amount` do quote do pool (ex.: USDC devnet). Atômico, não-custodial.
+  async function buyToken(opts) {
+    if (!WALLET) await connect();
+    var pool = await apiGet('/api/factory/pool/' + opts.tokenMint); // quoteDecimals, etc.
+    var qDec = Number(pool.quoteDecimals != null ? pool.quoteDecimals : 6);
+    var quoteIn = BigInt(Math.round(Number(opts.amount) * Math.pow(10, qDec)));
+    if (!(quoteIn > 0n)) throw new Error('Informe um valor maior que zero.');
+    return signBackendTx('/api/factory/buy-tx', { tokenMint: opts.tokenMint, buyer: WALLET, quoteIn: quoteIn.toString(), minTokensOut: '0' });
+  }
+
+  // Vende `amount` tokens de `tokenMint` recebendo o quote do pool. Atômico, não-custodial.
+  async function sellToken(opts) {
+    if (!WALLET) await connect();
+    var pool = await apiGet('/api/factory/pool/' + opts.tokenMint);
+    var tDec = Number(pool.tokenDecimals != null ? pool.tokenDecimals : 6);
+    var tokensIn = BigInt(Math.round(Number(opts.amount) * Math.pow(10, tDec)));
+    if (!(tokensIn > 0n)) throw new Error('Informe um valor maior que zero.');
+    return signBackendTx('/api/factory/sell-tx', { tokenMint: opts.tokenMint, seller: WALLET, tokensIn: tokensIn.toString(), minQuoteOut: '0' });
+  }
+
   window.WalletActions = {
     connect: connect,
     address: address,
@@ -185,6 +232,8 @@
     transferSol: transferSol,
     transferToken: transferToken,
     payCasa: payCasa,
+    buyToken: buyToken,
+    sellToken: sellToken,
     explorer: expl,
     CASA: CASA,
     USDC: USDC,

@@ -9,11 +9,13 @@ import {
   PublicKey,
   SystemProgram,
   SYSVAR_RENT_PUBKEY,
+  Transaction,
   type Commitment,
 } from '@solana/web3.js';
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync,
   getOrCreateAssociatedTokenAccount,
 } from '@solana/spl-token';
@@ -433,6 +435,96 @@ export class FactoryClient {
     const signature: string = await builder.rpc();
     this.cfg.logger.info({ tokenMint: input.tokenMint, tokensIn: input.tokensIn.toString(), signature }, 'sell enviado on-chain');
     return { signature, explorer: this.explorerUrl(signature), signer: this.signerAddress };
+  }
+
+  /**
+   * Monta (sem assinar) a transação de COMPRA com `buyer` como signatário.
+   * NÃO-CUSTODIAL: o backend só constrói; quem assina é o usuário na própria carteira.
+   * Inclui pre-instruções idempotentes para criar as ATAs de quote necessárias (pagas pelo buyer).
+   */
+  async buildBuyTx(input: { tokenMint: string; buyer: string; quoteIn: string | number; minTokensOut?: string | number }): Promise<{ txBase64: string }> {
+    const tokenMint = new PublicKey(input.tokenMint);
+    const buyer = new PublicKey(input.buyer);
+    const pool = this.poolPda(tokenMint);
+    const p: any = await (this.program.account as any).pool.fetch(pool);
+    const quoteMint: PublicKey = p.quoteMint;
+    const { tokenVault, quoteVault } = this.vaults(pool);
+
+    const buyerQuoteAccount = getAssociatedTokenAddressSync(quoteMint, buyer, false, TOKEN_PROGRAM_ID);
+    const buyerTokenAccount = getAssociatedTokenAddressSync(tokenMint, buyer, false, TOKEN_PROGRAM_ID);
+    const casaRecipient: PublicKey = p.casaRecipient;
+    const feeRecipient1: PublicKey = p.feeRecipient1;
+    const feeRecipient2: PublicKey = p.feeRecipient2;
+    const casaQuoteAccount = getAssociatedTokenAddressSync(quoteMint, casaRecipient, false, TOKEN_PROGRAM_ID);
+    const feeAccount1 = getAssociatedTokenAddressSync(quoteMint, feeRecipient1, false, TOKEN_PROGRAM_ID);
+    const hasFee2 = Number(p.feeBps2 ?? 0) > 0 && !feeRecipient2.equals(PublicKey.default);
+    const feeAccount2 = hasFee2 ? getAssociatedTokenAddressSync(quoteMint, feeRecipient2, false, TOKEN_PROGRAM_ID) : null;
+
+    const pre = [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+      createAssociatedTokenAccountIdempotentInstruction(buyer, buyerQuoteAccount, buyer, quoteMint, TOKEN_PROGRAM_ID),
+      createAssociatedTokenAccountIdempotentInstruction(buyer, casaQuoteAccount, casaRecipient, quoteMint, TOKEN_PROGRAM_ID),
+      createAssociatedTokenAccountIdempotentInstruction(buyer, feeAccount1, feeRecipient1, quoteMint, TOKEN_PROGRAM_ID),
+    ];
+    if (hasFee2 && feeAccount2) pre.push(createAssociatedTokenAccountIdempotentInstruction(buyer, feeAccount2, feeRecipient2, quoteMint, TOKEN_PROGRAM_ID));
+
+    const buyIx = await (this.program.methods as any)
+      .buy(new BN(String(input.quoteIn)), new BN(String(input.minTokensOut ?? 0)))
+      .accountsStrict({
+        buyer, pool, tokenMint, quoteMint, tokenVault, quoteVault,
+        buyerQuoteAccount, buyerTokenAccount, casaQuoteAccount, feeAccount1,
+        feeAccount2, // null → Anchor usa o programId (conta opcional)
+        tokenProgram: TOKEN_PROGRAM_ID, associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
+      })
+      .instruction();
+
+    const tx = new Transaction().add(...pre, buyIx);
+    tx.feePayer = buyer;
+    tx.recentBlockhash = (await this.conn.getLatestBlockhash('confirmed')).blockhash;
+    return { txBase64: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64') };
+  }
+
+  /** Monta (sem assinar) a transação de VENDA com `seller` como signatário. Não-custodial. */
+  async buildSellTx(input: { tokenMint: string; seller: string; tokensIn: string | number; minQuoteOut?: string | number }): Promise<{ txBase64: string }> {
+    const tokenMint = new PublicKey(input.tokenMint);
+    const seller = new PublicKey(input.seller);
+    const pool = this.poolPda(tokenMint);
+    const p: any = await (this.program.account as any).pool.fetch(pool);
+    const quoteMint: PublicKey = p.quoteMint;
+    const { tokenVault, quoteVault } = this.vaults(pool);
+
+    const sellerTokenAccount = getAssociatedTokenAddressSync(tokenMint, seller, false, TOKEN_PROGRAM_ID);
+    const sellerQuoteAccount = getAssociatedTokenAddressSync(quoteMint, seller, false, TOKEN_PROGRAM_ID);
+    const casaRecipient: PublicKey = p.casaRecipient;
+    const feeRecipient1: PublicKey = p.feeRecipient1;
+    const feeRecipient2: PublicKey = p.feeRecipient2;
+    const casaQuoteAccount = getAssociatedTokenAddressSync(quoteMint, casaRecipient, false, TOKEN_PROGRAM_ID);
+    const feeAccount1 = getAssociatedTokenAddressSync(quoteMint, feeRecipient1, false, TOKEN_PROGRAM_ID);
+    const hasFee2 = Number(p.feeBps2 ?? 0) > 0 && !feeRecipient2.equals(PublicKey.default);
+    const feeAccount2 = hasFee2 ? getAssociatedTokenAddressSync(quoteMint, feeRecipient2, false, TOKEN_PROGRAM_ID) : null;
+
+    const pre = [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+      createAssociatedTokenAccountIdempotentInstruction(seller, sellerQuoteAccount, seller, quoteMint, TOKEN_PROGRAM_ID),
+      createAssociatedTokenAccountIdempotentInstruction(seller, casaQuoteAccount, casaRecipient, quoteMint, TOKEN_PROGRAM_ID),
+      createAssociatedTokenAccountIdempotentInstruction(seller, feeAccount1, feeRecipient1, quoteMint, TOKEN_PROGRAM_ID),
+    ];
+    if (hasFee2 && feeAccount2) pre.push(createAssociatedTokenAccountIdempotentInstruction(seller, feeAccount2, feeRecipient2, quoteMint, TOKEN_PROGRAM_ID));
+
+    const sellIx = await (this.program.methods as any)
+      .sell(new BN(String(input.tokensIn)), new BN(String(input.minQuoteOut ?? 0)))
+      .accountsStrict({
+        seller, pool, tokenMint, quoteMint, tokenVault, quoteVault,
+        sellerTokenAccount, sellerQuoteAccount, casaQuoteAccount, feeAccount1,
+        feeAccount2,
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .instruction();
+
+    const tx = new Transaction().add(...pre, sellIx);
+    tx.feePayer = seller;
+    tx.recentBlockhash = (await this.conn.getLatestBlockhash('confirmed')).blockhash;
+    return { txBase64: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64') };
   }
 
   /** Injeta USDC no cofre sem emitir tokens (idempotente por referência). */

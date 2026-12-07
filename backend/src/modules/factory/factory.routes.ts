@@ -38,6 +38,10 @@ const SellSchema = z.object({
   simulate: z.boolean().optional(),
 });
 
+// Monta a tx (não assina) para o USUÁRIO assinar — não-custodial.
+const BuyTxSchema = z.object({ tokenMint: base58, buyer: base58, quoteIn: posStr, minTokensOut: uintStr.optional() });
+const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: posStr, minQuoteOut: uintStr.optional() });
+
 const InjectSchema = z.object({
   tokenMint: base58,
   amount: posStr,
@@ -136,6 +140,24 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
       const data = parse(SellSchema, req.body);
       const result = await factory.sell(data);
       res.status(data.simulate ? 200 : 201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // NÃO-CUSTODIAL: monta a tx de compra para o USUÁRIO assinar (sem guard: não move fundos).
+  r.post('/buy-tx', async (req, res, next) => {
+    try {
+      res.json(await factory.buildBuyTx(parse(BuyTxSchema, req.body)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // NÃO-CUSTODIAL: monta a tx de venda para o USUÁRIO assinar.
+  r.post('/sell-tx', async (req, res, next) => {
+    try {
+      res.json(await factory.buildSellTx(parse(SellTxSchema, req.body)));
     } catch (err) {
       next(err);
     }

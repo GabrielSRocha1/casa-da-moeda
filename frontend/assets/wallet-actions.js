@@ -94,7 +94,20 @@
     }
     return null;
   }
-  async function sendTx(c, provider, feePayer, ixs, extraSigners) {
+  // Repete em erro de rate limit (429) da RPC com backoff exponencial.
+  async function _retry429(fn, tries) {
+    tries = tries || 5; var delay = 500;
+    for (var i = 0; i < tries; i++) {
+      try { return await fn(); }
+      catch (e) {
+        var m = (e && e.message) || '';
+        if (i === tries - 1 || !/429|rate limit|Too Many Requests/i.test(m)) throw e;
+        await new Promise(function (r) { setTimeout(r, delay); }); delay *= 2;
+      }
+    }
+  }
+
+  async function sendTx(c, provider, feePayer, ixs, extraSigners, blockhash) {
     var tx = new w3.Transaction();
     // Só adiciona ComputeBudget se as instruções (ex.: vindas do backend) ainda não tiverem uma,
     // senão a Solana rejeita a tx por "duplicate instruction".
@@ -103,14 +116,16 @@
     if (!hasCU) tx.add(w3.ComputeBudgetProgram.setComputeUnitLimit({ units: 400000 }));
     ixs.forEach(function (ix) { tx.add(ix); });
     tx.feePayer = feePayer;
-    tx.recentBlockhash = (await c.getLatestBlockhash('confirmed')).blockhash;
+    // Reaproveita o blockhash que o backend já pôs na tx (evita um getLatestBlockhash que
+    // frequentemente dá 429 na RPC pública); só busca um novo se não vier.
+    tx.recentBlockhash = blockhash || (await _retry429(function () { return c.getLatestBlockhash('confirmed'); })).blockhash;
     if (extraSigners && extraSigners.length) tx.partialSign.apply(tx, extraSigners);
     var isCancel = function (e) { return /reject|denied|cancel|declin|user rejected/i.test((e && e.message) || ''); };
     var signed = await provider.signTransaction(tx);
     var raw = _rawFromSigned(signed, tx, extraSigners);
     if (raw) {
-      var sig = await c.sendRawTransaction(raw, { skipPreflight: false });
-      await c.confirmTransaction(sig, 'confirmed');
+      var sig = await _retry429(function () { return c.sendRawTransaction(raw, { skipPreflight: false }); });
+      await _retry429(function () { return c.confirmTransaction(sig, 'confirmed'); });
       return sig;
     }
     if (typeof provider.signAndSendTransaction === 'function') {
@@ -203,7 +218,7 @@
     var out = await apiPost(path, body);
     if (!out || !out.txBase64) throw new Error('Backend não retornou a transação.');
     var built = w3.Transaction.from(b64ToBytes(out.txBase64));
-    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, []);
+    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, [], built.recentBlockhash);
     return { sig: sig, explorer: expl(sig) };
   }
 
@@ -232,7 +247,7 @@
     var out = await apiPost('/api/factory/pool-tx', body);
     if (!out || !out.txBase64) throw new Error('Backend não retornou a transação do pool.');
     var built = w3.Transaction.from(b64ToBytes(out.txBase64));
-    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, [mintKp]);
+    var sig = await sendTx(c, p, new w3.PublicKey(WALLET), built.instructions, [mintKp], built.recentBlockhash);
     return { sig: sig, tokenMint: out.tokenMint, pool: out.pool, explorer: expl(sig) };
   }
 

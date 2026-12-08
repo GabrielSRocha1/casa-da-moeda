@@ -32,8 +32,11 @@ async function bootstrap() {
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
   const database = await createDatabase(env.DATABASE_URL, { ssl: env.DATABASE_SSL });
-  await database.migrate();
-  await seedNativeTokens(database.db);
+  // migrate NÃO-bloqueante: o schema já está aplicado em produção, e o advisory lock
+  // no pooler do Supabase (pgbouncer transaction mode) pode TRAVAR o cold start (~60-120s → 504).
+  // Roda em background; se houver migration nova, aplica logo após o boot.
+  database.migrate().catch((err) => logger.warn({ err }, 'migrate em background falhou/pulou (schema já aplicado?)'));
+  await seedNativeTokens(database.db).catch((err) => logger.warn({ err }, 'seed de tokens nativos pulado'));
 
   if (env.PRICE_FEED_MODE === 'live') {
     priceFeed = new LivePriceFeed(database.db, logger);

@@ -100,6 +100,15 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
     }
   });
 
+  // Lista todos os pools on-chain (para o seletor de moedas do swap no painel).
+  r.get('/pools', async (_req, res, next) => {
+    try {
+      res.json({ pools: await factory.listPools() });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   r.get('/pool/:mint', async (req, res, next) => {
     try {
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(req.params.mint)) throw badRequest('INVALID_MINT', 'mint inválido.');

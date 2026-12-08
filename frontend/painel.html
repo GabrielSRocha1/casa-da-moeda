@@ -281,7 +281,8 @@
       <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim">Devnet · atômico · você assina</span></div>
       <div style="display:grid;gap:10px;margin-top:10px">
         <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
-        <input id="bcWant" class="swp-search" placeholder="Mint do token do pool (ex.: 21tVrz… do pool que você criou)" autocomplete="off">
+        <select id="bcPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select>
+        <input id="bcWant" class="swp-search" placeholder="Ou cole o mint do token do pool" autocomplete="off">
         <input id="bcAmount" class="swp-search" placeholder="Comprar: valor em USDC · Vender: qtd. de tokens" inputmode="decimal" autocomplete="off">
         <div style="display:flex;gap:10px">
           <button class="swp-cta" id="bcBuy" type="button" style="flex:1">Comprar</button>
@@ -314,6 +315,33 @@
 
         // --- Comprar com cripto ---
         var bcMsg = mk('bcMsg');
+        // --- Lista de moedas/pools criados na plataforma (on-chain) + identidade (Supabase) ---
+        var ENV = window.CMMD_ENV || {};
+        var API_BASE = (ENV.API_URL || '').replace(/\/+$/, '');
+        var SUPA_BASE = (ENV.SUPABASE_URL || '').replace(/\/+$/, '');
+        function poolMetaUrl(mint) { return SUPA_BASE ? (SUPA_BASE + '/storage/v1/object/public/token-assets/md/' + mint + '.json') : ''; }
+        async function loadPools() {
+          var sel = $('bcPoolList'); if (!sel) return;
+          try {
+            var r = await fetch(API_BASE + '/api/factory/pools'); var j = await r.json();
+            var pools = (j && j.pools) || [];
+            var withId = await Promise.all(pools.map(async function (p) {
+              var id = null; try { var ir = await fetch(poolMetaUrl(p.tokenMint) + '?cb=' + Date.now()); if (ir.ok) id = await ir.json(); } catch (_) {}
+              return { p: p, id: id };
+            }));
+            sel.length = 1;
+            withId.forEach(function (x) {
+              var m = x.p.tokenMint;
+              var nm = (x.id && (x.id.name || x.id.symbol)) ? ((x.id.name || '') + (x.id.symbol ? (' (' + x.id.symbol + ')') : '')) : ('Token');
+              var opt = document.createElement('option'); opt.value = m;
+              opt.textContent = nm + ' · ' + m.slice(0, 4) + '…' + m.slice(-4);
+              sel.appendChild(opt);
+            });
+            if (withId.length === 0) sel.options[0].textContent = '— nenhum pool encontrado —';
+          } catch (e) { sel.options[0].textContent = '— não foi possível carregar os pools —'; }
+        }
+        $('bcPoolList').addEventListener('change', function () { if (this.value) $('bcWant').value = this.value; });
+        loadPools();
         $('bcConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('bcConnect').textContent = '🟢 ' + short(a); bcMsg('Carteira conectada.', true); } catch (e) { bcMsg((e && e.message) || e, false); } });
         async function trade(kind) {
           try {

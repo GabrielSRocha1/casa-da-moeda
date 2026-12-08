@@ -19,6 +19,7 @@ import {
   getAssociatedTokenAddressSync,
   getOrCreateAssociatedTokenAccount,
 } from '@solana/spl-token';
+import bs58 from 'bs58';
 import { loadTreasuryKeypair } from '../p2p/custody/solana-dispatcher.js';
 import type { Logger } from '../../shared/logger.js';
 
@@ -185,6 +186,34 @@ export class FactoryClient {
 
   explorerUrl(sig: string): string {
     return `https://explorer.solana.com/tx/${sig}${EXPLORER_SUFFIX[this.cfg.cluster] ?? ''}`;
+  }
+
+  /** Lista TODOS os pools on-chain. Decodifica conta a conta com try/catch (pula layouts antigos). */
+  async listPools(): Promise<Array<{ pool: string; tokenMint: string; quoteMint: string; tokenDecimals: number; quoteDecimals: number; initialPrice: string; maxSupply: string }>> {
+    const idlAcc: any = ((this.program as any).idl?.accounts ?? []).find((a: any) => String(a.name).toLowerCase() === 'pool');
+    if (!idlAcc?.discriminator) return [];
+    const discB58 = bs58.encode(Buffer.from(idlAcc.discriminator as number[]));
+    const accounts = await this.conn.getProgramAccounts(this.programId, {
+      filters: [{ memcmp: { offset: 0, bytes: discB58 } }],
+    });
+    const out: Array<{ pool: string; tokenMint: string; quoteMint: string; tokenDecimals: number; quoteDecimals: number; initialPrice: string; maxSupply: string }> = [];
+    for (const { pubkey, account } of accounts) {
+      try {
+        const a: any = (this.program as any).coder.accounts.decode(idlAcc.name, account.data);
+        out.push({
+          pool: pubkey.toBase58(),
+          tokenMint: a.tokenMint.toBase58(),
+          quoteMint: a.quoteMint.toBase58(),
+          tokenDecimals: Number(a.tokenDecimals),
+          quoteDecimals: Number(a.quoteDecimals),
+          initialPrice: a.initialPrice.toString(),
+          maxSupply: a.maxSupply.toString(),
+        });
+      } catch {
+        /* conta com layout incompatível (pool antigo) — ignora */
+      }
+    }
+    return out;
   }
 
   async status() {

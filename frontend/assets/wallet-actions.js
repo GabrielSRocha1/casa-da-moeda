@@ -96,7 +96,11 @@
   }
   async function sendTx(c, provider, feePayer, ixs, extraSigners) {
     var tx = new w3.Transaction();
-    tx.add(w3.ComputeBudgetProgram.setComputeUnitLimit({ units: 400000 }));
+    // Só adiciona ComputeBudget se as instruções (ex.: vindas do backend) ainda não tiverem uma,
+    // senão a Solana rejeita a tx por "duplicate instruction".
+    var CB = 'ComputeBudget111111111111111111111111111111';
+    var hasCU = ixs.some(function (ix) { try { return ix.programId.toBase58() === CB; } catch (_) { return false; } });
+    if (!hasCU) tx.add(w3.ComputeBudgetProgram.setComputeUnitLimit({ units: 400000 }));
     ixs.forEach(function (ix) { tx.add(ix); });
     tx.feePayer = feePayer;
     tx.recentBlockhash = (await c.getLatestBlockhash('confirmed')).blockhash;

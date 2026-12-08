@@ -1,10 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
-import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import { drizzle as drizzlePg } from 'drizzle-orm/node-postgres';
 import { migrate as migratePg } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
@@ -65,6 +62,11 @@ export async function createDatabase(url: string, opts: { ssl?: boolean } = {}):
 
   // Cria a pasta-pai (ex.: ./data) caso ainda não exista.
   if (dataDir) mkdirSync(path.dirname(path.resolve(dataDir)), { recursive: true });
+  // PGlite (Postgres em WASM) só é carregado AQUI (dev/teste). Import dinâmico para
+  // não pesar o cold start em produção (que usa node-postgres acima).
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { drizzle: drizzlePglite } = await import('drizzle-orm/pglite');
+  const { migrate: migratePglite } = await import('drizzle-orm/pglite/migrator');
   const client = new PGlite(dataDir);
   await client.waitReady;
   const pgliteDb = drizzlePglite(client, { schema });

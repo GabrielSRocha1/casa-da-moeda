@@ -512,12 +512,19 @@ export class FactoryClient {
    * NÃO-CUSTODIAL: o backend só constrói; quem assina é o usuário na própria carteira.
    * Inclui pre-instruções idempotentes para criar as ATAs de quote necessárias (pagas pelo buyer).
    */
-  async buildBuyTx(input: { tokenMint: string; buyer: string; quoteIn: string | number; minTokensOut?: string | number }): Promise<{ txBase64: string }> {
+  async buildBuyTx(input: { tokenMint: string; buyer: string; quoteIn?: string | number; quoteUi?: string | number; minTokensOut?: string | number }): Promise<{ txBase64: string }> {
     const tokenMint = new PublicKey(input.tokenMint);
     const buyer = new PublicKey(input.buyer);
     const pool = this.poolPda(tokenMint);
     const p: any = await (this.program.account as any).pool.fetch(pool);
     const quoteMint: PublicKey = p.quoteMint;
+    // Aceita valor em UI (quoteUi) e converte com as casas decimais do pool — evita o
+    // frontend ter que chamar GET /pool antes (o que deixava a compra lenta/504).
+    const quoteDecimals = Number(p.quoteDecimals ?? 6);
+    const quoteInBase = input.quoteUi != null
+      ? BigInt(Math.round(Number(input.quoteUi) * Math.pow(10, quoteDecimals)))
+      : BigInt(String(input.quoteIn ?? 0));
+    if (!(quoteInBase > 0n)) throw new Error('Valor de compra inválido.');
     const { tokenVault, quoteVault } = this.vaults(pool);
 
     const buyerQuoteAccount = getAssociatedTokenAddressSync(quoteMint, buyer, false, TOKEN_PROGRAM_ID);
@@ -539,7 +546,7 @@ export class FactoryClient {
     if (hasFee2 && feeAccount2) pre.push(createAssociatedTokenAccountIdempotentInstruction(buyer, feeAccount2, feeRecipient2, quoteMint, TOKEN_PROGRAM_ID));
 
     const buyIx = await (this.program.methods as any)
-      .buy(new BN(String(input.quoteIn)), new BN(String(input.minTokensOut ?? 0)))
+      .buy(new BN(quoteInBase.toString()), new BN(String(input.minTokensOut ?? 0)))
       .accountsStrict({
         buyer, pool, tokenMint, quoteMint, tokenVault, quoteVault,
         buyerQuoteAccount, buyerTokenAccount, casaQuoteAccount, feeAccount1,
@@ -555,12 +562,17 @@ export class FactoryClient {
   }
 
   /** Monta (sem assinar) a transação de VENDA com `seller` como signatário. Não-custodial. */
-  async buildSellTx(input: { tokenMint: string; seller: string; tokensIn: string | number; minQuoteOut?: string | number }): Promise<{ txBase64: string }> {
+  async buildSellTx(input: { tokenMint: string; seller: string; tokensIn?: string | number; tokensUi?: string | number; minQuoteOut?: string | number }): Promise<{ txBase64: string }> {
     const tokenMint = new PublicKey(input.tokenMint);
     const seller = new PublicKey(input.seller);
     const pool = this.poolPda(tokenMint);
     const p: any = await (this.program.account as any).pool.fetch(pool);
     const quoteMint: PublicKey = p.quoteMint;
+    const tokenDecimals = Number(p.tokenDecimals ?? 6);
+    const tokensInBase = input.tokensUi != null
+      ? BigInt(Math.round(Number(input.tokensUi) * Math.pow(10, tokenDecimals)))
+      : BigInt(String(input.tokensIn ?? 0));
+    if (!(tokensInBase > 0n)) throw new Error('Quantidade de venda inválida.');
     const { tokenVault, quoteVault } = this.vaults(pool);
 
     const sellerTokenAccount = getAssociatedTokenAddressSync(tokenMint, seller, false, TOKEN_PROGRAM_ID);
@@ -582,7 +594,7 @@ export class FactoryClient {
     if (hasFee2 && feeAccount2) pre.push(createAssociatedTokenAccountIdempotentInstruction(seller, feeAccount2, feeRecipient2, quoteMint, TOKEN_PROGRAM_ID));
 
     const sellIx = await (this.program.methods as any)
-      .sell(new BN(String(input.tokensIn)), new BN(String(input.minQuoteOut ?? 0)))
+      .sell(new BN(tokensInBase.toString()), new BN(String(input.minQuoteOut ?? 0)))
       .accountsStrict({
         seller, pool, tokenMint, quoteMint, tokenVault, quoteVault,
         sellerTokenAccount, sellerQuoteAccount, casaQuoteAccount, feeAccount1,

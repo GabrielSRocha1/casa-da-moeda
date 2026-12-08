@@ -43,8 +43,9 @@ const SellSchema = z.object({
 
 // Monta a tx (não assina) para o USUÁRIO assinar — não-custodial.
 const PoolTxSchema = InitPoolSchema.extend({ mint: base58, authority: base58 });
-const BuyTxSchema = z.object({ tokenMint: base58, buyer: base58, quoteIn: posStr, minTokensOut: uintStr.optional() });
-const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: posStr, minQuoteOut: uintStr.optional() });
+const amountUi = z.union([z.number().positive(), z.string().regex(/^\d*\.?\d+$/)]);
+const BuyTxSchema = z.object({ tokenMint: base58, buyer: base58, quoteIn: posStr.optional(), quoteUi: amountUi.optional(), minTokensOut: uintStr.optional() });
+const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: posStr.optional(), tokensUi: amountUi.optional(), minQuoteOut: uintStr.optional() });
 
 const InjectSchema = z.object({
   tokenMint: base58,

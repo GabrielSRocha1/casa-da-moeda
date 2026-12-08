@@ -208,23 +208,18 @@
   }
 
   // Compra `tokenMint` pagando `amount` do quote do pool (ex.: USDC devnet). Atômico, não-custodial.
+  // Envia o valor em UI; o backend converte com as casas do pool (sem GET /pool lento no cliente).
   async function buyToken(opts) {
     if (!WALLET) await connect();
-    var pool = await apiGet('/api/factory/pool/' + opts.tokenMint); // quoteDecimals, etc.
-    var qDec = Number(pool.quoteDecimals != null ? pool.quoteDecimals : 6);
-    var quoteIn = BigInt(Math.round(Number(opts.amount) * Math.pow(10, qDec)));
-    if (!(quoteIn > 0n)) throw new Error('Informe um valor maior que zero.');
-    return signBackendTx('/api/factory/buy-tx', { tokenMint: opts.tokenMint, buyer: WALLET, quoteIn: quoteIn.toString(), minTokensOut: '0' });
+    if (!(Number(opts.amount) > 0)) throw new Error('Informe um valor maior que zero.');
+    return signBackendTx('/api/factory/buy-tx', { tokenMint: opts.tokenMint, buyer: WALLET, quoteUi: String(opts.amount), minTokensOut: '0' });
   }
 
   // Vende `amount` tokens de `tokenMint` recebendo o quote do pool. Atômico, não-custodial.
   async function sellToken(opts) {
     if (!WALLET) await connect();
-    var pool = await apiGet('/api/factory/pool/' + opts.tokenMint);
-    var tDec = Number(pool.tokenDecimals != null ? pool.tokenDecimals : 6);
-    var tokensIn = BigInt(Math.round(Number(opts.amount) * Math.pow(10, tDec)));
-    if (!(tokensIn > 0n)) throw new Error('Informe um valor maior que zero.');
-    return signBackendTx('/api/factory/sell-tx', { tokenMint: opts.tokenMint, seller: WALLET, tokensIn: tokensIn.toString(), minQuoteOut: '0' });
+    if (!(Number(opts.amount) > 0)) throw new Error('Informe um valor maior que zero.');
+    return signBackendTx('/api/factory/sell-tx', { tokenMint: opts.tokenMint, seller: WALLET, tokensUi: String(opts.amount), minQuoteOut: '0' });
   }
 
   // Cria o pool NÃO-CUSTODIAL: gera o mint no cliente, o backend monta a tx com o

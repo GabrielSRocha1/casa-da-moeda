@@ -14,7 +14,8 @@
   var E = window.CMMD_ENV || {};
   var WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
   var SPL_URL = E.SPL_URL || 'https://esm.sh/@solana/spl-token@0.4.9?deps=@solana/web3.js@1.98.0';
-  var RPC = E.RPC_DEVNET || 'https://api.devnet.solana.com';
+  // RPC de devnet: Helius (sem os rate limits da pública). Pode sobrescrever via CMMD_ENV.RPC_DEVNET.
+  var RPC = E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0';
 
   var w3 = null, spl = null, WALLET = null;
 

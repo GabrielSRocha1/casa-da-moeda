@@ -1595,7 +1595,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 (function(){
   const E = (window.CMMD_ENV||{});
   const API = (E.POOL_API_URL || 'http://localhost:3334').replace(/\/$/,'');
-  const RPC = E.RPC_DEVNET || 'https://api.devnet.solana.com';
+  const RPC = E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0';
   const WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
   const EXP = '?cluster=devnet';
   let w3=null;
@@ -1717,7 +1717,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   const VERUM_DEVNET = E.VERUM_PROGRAM_ID || '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG';
   const VERUM_MAINNET = E.VERUM_PROGRAM_ID_MAINNET || '';
   const NET = {
-    devnet:{ rpc: E.RPC_DEVNET || 'https://api.devnet.solana.com',
+    devnet:{ rpc: E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0',
       factory: VERUM_DEVNET,
       poolProgram: VERUM_DEVNET, suffix:'?cluster=devnet' },
     mainnet:{ rpc: E.RPC_MAINNET || 'https://api.mainnet-beta.solana.com',
@@ -2048,7 +2048,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   const VERUM_DEVNET = E.VERUM_PROGRAM_ID || '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG';
   const VERUM_MAINNET = E.VERUM_PROGRAM_ID_MAINNET || '';
   const NETC = {
-    devnet:{ rpc: E.RPC_DEVNET || 'https://api.devnet.solana.com',
+    devnet:{ rpc: E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0',
       factory: VERUM_DEVNET,
       hook: VERUM_DEVNET, suffix:'?cluster=devnet' },
     mainnet:{ rpc: E.RPC_MAINNET || 'https://api.mainnet-beta.solana.com',

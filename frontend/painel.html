@@ -212,66 +212,12 @@
       <button class="swp-cta" id="swpReview" type="button">Revisar swap</button>
       <div class="swp-state" id="swpState" role="status"></div>
 
-      <!-- Negociação REAL (on-chain) das moedas dos pools criados na plataforma -->
-      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px">
-        <div class="swp-head" style="margin:0"><span class="swp-title" style="font-size:14px">Moedas da plataforma — comprar/vender (real)</span><span class="swp-sim">Devnet · você assina</span></div>
-        <button class="swp-cta" id="spConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
-        <select id="spPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select>
-        <input id="spAmount" class="swp-search" placeholder="Comprar: valor no quote do pool · Vender: qtd. de tokens" inputmode="decimal" autocomplete="off">
-        <div style="display:flex;gap:10px">
-          <button class="swp-cta" id="spBuy" type="button" style="flex:1">Comprar</button>
-          <button class="swp-cta" id="spSell" type="button" style="flex:1;background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">Vender</button>
-        </div>
-        <div id="spMsg" class="swp-legal" style="min-height:16px"></div>
-      </div>
-
       <p class="swp-legal">
         Utility token: sem promessa de lucro, valor mobiliário ou garantia financeira. Rota e preços seguem a regra do cofre
         (fase primária a preço fixo; depois pelo lastro). O lastro inicial é piso permanente do cofre. O usuário sempre assina
         o valor mínimo a receber; a plataforma e o backend nunca movem fundos. Programa fixo no código; a transação é simulada antes da assinatura.
       </p>
     </section>
-    <script>
-      (function () {
-        'use strict';
-        var $ = function (id) { return document.getElementById(id); };
-        var WA = window.WalletActions;
-        var E = window.CMMD_ENV || {};
-        var API_BASE = (E.API_URL || '').replace(/\/+$/, '');
-        var SUPA = (E.SUPABASE_URL || '').replace(/\/+$/, '');
-        function metaUrl(m) { return SUPA ? (SUPA + '/storage/v1/object/public/token-assets/md/' + m + '.json') : ''; }
-        function msg(t, ok) { var e = $('spMsg'); if (!e) return null; e.textContent = t; e.style.color = ok === false ? '#ff8a8a' : (ok ? '#7cf0a0' : ''); return e; }
-        function short(a) { return a.slice(0, 4) + '…' + a.slice(-4); }
-        function linkify(e, url) { if (!e) return; var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'ver no Explorer'; a.style.color = '#F5C400'; a.style.textDecoration = 'underline'; e.appendChild(a); }
-        async function loadPools() {
-          var sel = $('spPoolList'); if (!sel) return;
-          try {
-            var r = await fetch(API_BASE + '/api/factory/pools'); var j = await r.json(); var pools = (j && j.pools) || [];
-            var withId = await Promise.all(pools.map(async function (p) { var id = null; try { var ir = await fetch(metaUrl(p.tokenMint) + '?cb=' + Date.now()); if (ir.ok) id = await ir.json(); } catch (_) {} return { p: p, id: id }; }));
-            sel.length = 1;
-            withId.forEach(function (x) { var m = x.p.tokenMint; var nm = (x.id && (x.id.name || x.id.symbol)) ? ((x.id.name || '') + (x.id.symbol ? (' (' + x.id.symbol + ')') : '')) : 'Token'; var o = document.createElement('option'); o.value = m; o.textContent = nm + ' · ' + short(m); sel.appendChild(o); });
-            if (withId.length === 0) sel.options[0].textContent = '— nenhum pool encontrado —';
-          } catch (e) { sel.options[0].textContent = '— não foi possível carregar os pools —'; }
-        }
-        if ($('spPoolList') && WA) {
-          loadPools();
-          $('spConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('spConnect').textContent = '🟢 ' + short(a); msg('Carteira conectada.', true); } catch (e) { msg((e && e.message) || e, false); } });
-          var trade = async function (kind) {
-            try {
-              if (!WA.address()) { await WA.connect(); $('spConnect').textContent = '🟢 ' + short(WA.address()); }
-              var mint = $('spPoolList').value; if (!mint) throw new Error('Escolha uma moeda do pool.');
-              $('spBuy').disabled = true; $('spSell').disabled = true;
-              msg((kind === 'buy' ? 'Comprando' : 'Vendendo') + '… confirme na carteira.', true);
-              var r = kind === 'buy' ? await WA.buyToken({ tokenMint: mint, amount: $('spAmount').value }) : await WA.sellToken({ tokenMint: mint, amount: $('spAmount').value });
-              linkify(msg((kind === 'buy' ? 'Compra' : 'Venda') + ' concluída on-chain. ', true), r.explorer);
-            } catch (e) { msg((kind === 'buy' ? 'Compra' : 'Venda') + ': ' + ((e && e.message) || e), false); }
-            finally { $('spBuy').disabled = false; $('spSell').disabled = false; }
-          };
-          $('spBuy').addEventListener('click', function () { trade('buy'); });
-          $('spSell').addEventListener('click', function () { trade('sell'); });
-        }
-      })();
-    </script>
 
     <!-- ============ Carteira: SAQUE (não-custodial, devnet) ============ -->
     <section id="saque" class="swp mt-8" data-i18n-skip aria-label="Saque">
@@ -770,20 +716,42 @@
 
     // ===================== UI =====================
     var $=function(id){ return document.getElementById(id); };
-    var state={ from:'USDC', to:'BDC', slip:0.5, picking:null, q:null, ttlTimer:null, ttlLeft:0 };
-    function iconLabel(a){ return a.kind==='stable' ? '$' : a.id[0]; }
-    function typeLabel(a){ return a.kind==='stable' ? 'stable' : a.kind; }
+    var state={ from:'USDC', to:'BDC', slip:0.5, picking:null, q:null, ttlTimer:null, ttlLeft:0, onchain:null };
+    var POOLS=[]; // moedas dos pools criados na plataforma (kind:'pool'), carregadas on-chain
+    function iconLabel(a){ return a.kind==='stable' ? '$' : (a.kind==='pool' ? (a.sym||a.id)[0] : a.id[0]); }
+    function typeLabel(a){ return a.kind==='stable' ? 'stable' : (a.kind==='pool' ? 'pool' : a.kind); }
+    function dispSym(a){ return a.kind==='pool' ? (a.sym||a.id) : a.id; }
 
     function setPick(side, id){
-      var a=ALL[id];
-      $('swp'+(side==='from'?'Sym':'Sym')+(side==='from'?'From':'To')); // noop guard
-      if(side==='from'){ $('swpSymFrom').textContent=a.id; $('swpIconFrom').textContent=iconLabel(a); $('swpTypeFrom').textContent=' · '+typeLabel(a); }
-      else { $('swpSymTo').textContent=a.id; $('swpIconTo').textContent=iconLabel(a); $('swpTypeTo').textContent=' · '+typeLabel(a); }
+      var a=ALL[id]; if(!a) return;
+      if(side==='from'){ $('swpSymFrom').textContent=dispSym(a); $('swpIconFrom').textContent=iconLabel(a); $('swpTypeFrom').textContent=' · '+typeLabel(a); }
+      else { $('swpSymTo').textContent=dispSym(a); $('swpIconTo').textContent=iconLabel(a); $('swpTypeTo').textContent=' · '+typeLabel(a); }
     }
     function fmtUsd(v){ return v==null?'—':('US$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})); }
 
+    // Cotação/execução ON-CHAIN quando um dos lados é uma moeda de pool da plataforma.
+    function recomputePool(fa, ta, amt){
+      var cta=$('swpReview'); var st=$('swpState'); st.className='swp-state'; st.textContent='';
+      var buying = !!(ta && ta.kind==='pool');
+      var pool = buying ? ta : fa;
+      var n=Number(String(amt||'').replace(',','.'));
+      state.onchain={ action: buying?'buy':'sell', mint: pool.mint, amount: amt, toSym: (buying? dispSym(pool) : (ta?dispSym(ta):'quote')) };
+      if(state.ttlTimer) clearInterval(state.ttlTimer);
+      var price=(pool.price>0?pool.price:0);
+      var est = (n>0 && price>0) ? (buying ? (n/price)*0.98 : (n*price)*0.98) : 0;
+      $('swpRoute').innerHTML='<span class="hop">on-chain</span> <span style="opacity:.5">→</span> <span class="hop">pool</span>';
+      $('swpPrice').textContent = price>0 ? ('~ '+price.toFixed(6)+' quote/token') : 'on-chain';
+      $('swpFee').textContent='2% (cofre)'; $('swpLastro').textContent='on-chain'; $('swpTtl').textContent='on-chain';
+      if(!amt || !(n>0)){ $('swpAmtTo').value=''; $('swpMin').textContent='—'; cta.disabled=true; cta.textContent='Informe um valor'; return; }
+      $('swpAmtTo').value = est ? est.toFixed(6) : '—';
+      $('swpMin').textContent = (est? est.toFixed(6):'—')+' (estimado)';
+      cta.disabled=false; cta.textContent = buying ? 'Comprar (on-chain)' : 'Vender (on-chain)';
+    }
     function recompute(){
       var amt=$('swpAmtFrom').value;
+      var fa=ALL[state.from], ta=ALL[state.to];
+      if((fa&&fa.kind==='pool')||(ta&&ta.kind==='pool')) return recomputePool(fa, ta, amt);
+      state.onchain=null;
       var q=quote(state.from, state.to, amt);
       state.q=q;
       var cta=$('swpReview'); var st=$('swpState');
@@ -824,7 +792,7 @@
     function lastroOf(a){ if(a.kind!=='token') return ''; return fromAtom(poolAtoms(a).Rat, poolAtoms(a).sdec)+' '+a.lastro; }
     function renderList(term){
       term=(term||'').toLowerCase();
-      function match(a){ return !term || a.id.toLowerCase().indexOf(term)>=0 || a.name.toLowerCase().indexOf(term)>=0 || a.mint.toLowerCase().indexOf(term)>=0; }
+      function match(a){ return !term || a.id.toLowerCase().indexOf(term)>=0 || (a.name||'').toLowerCase().indexOf(term)>=0 || (a.mint||'').toLowerCase().indexOf(term)>=0 || (a.sym&&a.sym.toLowerCase().indexOf(term)>=0); }
       function item(a){
         return '<button class="swp-item" data-pick="'+a.id+'">'
           +'<span class="tk">'+iconLabel(a)+'</span>'
@@ -833,9 +801,21 @@
           +'<span class="rg">'+(a.kind==='token'?('<span class="swp-gold">'+lastroOf(a)+'</span><br>'):'')+a.mint.slice(0,4)+'…'+a.mint.slice(-4)+'</span>'
           +'</button>';
       }
+      function poolItem(a){
+        return '<button class="swp-item" data-pick="'+a.id+'">'
+          +'<span class="tk">'+iconLabel(a)+'</span>'
+          +'<span><span class="nm">'+a.name+' <span style="color:var(--muted);font-weight:700">'+(a.sym||'')+'</span></span>'
+          +'<span class="mt">pool da plataforma · on-chain</span></span>'
+          +'<span class="rg">'+a.mint.slice(0,4)+'…'+a.mint.slice(-4)+'</span>'
+          +'</button>';
+      }
       var sh=STABLES.filter(match).map(item).join('');
       var th=TOKENS.filter(match).map(item).join('');
-      $('swpList').innerHTML=(sh?'<div class="swp-group">Stablecoins</div>'+sh:'')+(th?'<div class="swp-group">Tokens da Casa da Moeda</div>'+th:'')+((!sh&&!th)?'<p class="swp-sub" style="margin:16px 4px">Nenhum ativo encontrado.</p>':'');
+      var ph=POOLS.filter(match).map(poolItem).join('');
+      $('swpList').innerHTML=(sh?'<div class="swp-group">Stablecoins</div>'+sh:'')
+        +(th?'<div class="swp-group">Tokens da Casa da Moeda</div>'+th:'')
+        +(ph?'<div class="swp-group">Moedas da plataforma (pools)</div>'+ph:'')
+        +((!sh&&!th&&!ph)?'<p class="swp-sub" style="margin:16px 4px">Nenhum ativo encontrado.</p>':'');
     }
     function choose(id){
       var side=state.picking;
@@ -847,6 +827,17 @@
 
     // ---- revisão / confirmação (simulação) ----
     function openReview(){
+      if(state.onchain){
+        $('swpReviewBody').innerHTML=[
+          ['Ação', state.onchain.action==='buy'?'Comprar (on-chain)':'Vender (on-chain)'],
+          ['Você paga', ($('swpAmtFrom').value||'0')+' '+(state.onchain.action==='buy'?'(quote do pool)':dispSym(ALL[state.from]||{id:state.from}))],
+          ['Você recebe (estimado)', ($('swpAmtTo').value||'—')],
+          ['Taxa do cofre', '2% (1% Casa + 1% carteiras)'],
+          ['Rede', 'devnet · você assina na carteira'],
+        ].map(function(r){ return '<div><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>'; }).join('');
+        $('swpReviewModal').classList.add('on');
+        return;
+      }
       if(!state.q || state.q.err || state.q.empty) return;
       $('swpReviewBody').innerHTML=[
         ['Você paga', ($('swpAmtFrom').value||'0')+' '+state.from],
@@ -867,6 +858,18 @@
       var amt=$('swpAmtFrom').value;
       try{
         if(!window.WalletActions) throw new Error('Carteira indisponível.');
+        // Moeda de pool: compra/venda REAL atômica contra o pool.
+        if(state.onchain){
+          st.className='swp-state on warn'; st.textContent=(state.onchain.action==='buy'?'Comprando':'Vendendo')+' — confirme na sua carteira…';
+          if(!WalletActions.address()) await WalletActions.connect();
+          var rr = state.onchain.action==='buy'
+            ? await WalletActions.buyToken({ tokenMint: state.onchain.mint, amount: state.onchain.amount })
+            : await WalletActions.sellToken({ tokenMint: state.onchain.mint, amount: state.onchain.amount });
+          $('swpReviewModal').classList.remove('on');
+          st.className='swp-state on ok';
+          st.innerHTML=(state.onchain.action==='buy'?'Compra':'Venda')+' concluída on-chain (devnet). <a href="'+rr.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
+          return;
+        }
         st.className='swp-state on warn'; st.textContent='Conecte e assine na sua carteira…';
         if(!WalletActions.address()) await WalletActions.connect();
         var r=await WalletActions.payCasa({ asset: settle, amount: amt });
@@ -874,6 +877,26 @@
         st.className='swp-state on ok';
         st.innerHTML='Swap assinado (devnet): perna de pagamento enviada em '+settle+'. A entrega de '+state.to+' é liquidação (demo). <a href="'+r.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
       }catch(e){ st.className='swp-state on err'; st.textContent='Swap: '+((e&&e.message)||e); }
+    }
+
+    // Carrega as moedas dos pools criados (on-chain) + identidade (Supabase) para o seletor.
+    async function loadSwapPools(){
+      try{
+        var E=window.CMMD_ENV||{};
+        var api=(E.API_URL||'').replace(/\/+$/,'');
+        var supa=(E.SUPABASE_URL||'').replace(/\/+$/,'');
+        var r=await fetch(api+'/api/factory/pools'); var j=await r.json(); var pools=(j&&j.pools)||[];
+        var withId=await Promise.all(pools.map(async function(p){ var id=null; try{ var ir=await fetch(supa+'/storage/v1/object/public/token-assets/md/'+p.tokenMint+'.json?cb='+Date.now()); if(ir.ok) id=await ir.json(); }catch(_){} return {p:p,id:id}; }));
+        POOLS=withId.map(function(x){
+          var m=x.p.tokenMint;
+          var sym=(x.id&&x.id.symbol)||m.slice(0,4);
+          var nm=(x.id&&x.id.name)||'Token do pool';
+          var price=Number(x.p.initialPrice)/1e9/Math.pow(10, Number(x.p.quoteDecimals||6));
+          return { id:m, sym:sym, name:nm, mint:m, dec:Number(x.p.tokenDecimals), kind:'pool', quoteMint:x.p.quoteMint, quoteDec:Number(x.p.quoteDecimals), price:price };
+        });
+        POOLS.forEach(function(a){ ALL[a.id]=a; });
+        if(state.picking) renderList(($('swpSearch')||{}).value||'');
+      }catch(e){ /* best-effort — pools não bloqueiam o swap */ }
     }
 
     // ---- wiring ----
@@ -893,6 +916,7 @@
       $('swpCancel').addEventListener('click', function(){ $('swpReviewModal').classList.remove('on'); });
       $('swpReviewModal').addEventListener('click', function(e){ if(e.target===$('swpReviewModal')) $('swpReviewModal').classList.remove('on'); });
       recompute();
+      loadSwapPools();
     }
 
     // API pública: selecionar uma moeda a partir do painel de ativos → abre o swap comprando-a.

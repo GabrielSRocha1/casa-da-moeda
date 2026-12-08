@@ -39,13 +39,13 @@ async function bootstrap() {
     priceFeed = new LivePriceFeed(database.db, logger);
     feedLogger = logger;
     refreshIntervalMs = Math.max(env.PRICE_FEED_INTERVAL_MS, 15_000);
-    // Primeiro tick ainda no cold start: substitui o preço do seed antes de cotar ordens.
-    try {
-      await priceFeed.tick();
-      lastTickAt = Date.now();
-    } catch (err) {
-      logger.warn({ err }, 'Preços reais indisponíveis no boot; usando os persistidos');
-    }
+    // NÃO bloqueia o boot: o primeiro tick (APIs externas) roda em BACKGROUND.
+    // Antes era `await` e, num cold start lento, estourava a maxDuration (30s) → 504
+    // na primeira requisição (ex.: GET /api/factory/pool). Usa os preços persistidos até o tick chegar.
+    priceFeed
+      .tick()
+      .then(() => { lastTickAt = Date.now(); })
+      .catch((err) => logger.warn({ err }, 'Preços reais indisponíveis no boot; usando os persistidos'));
   }
 
   logger.info({ driver: database.driver }, 'Banco pronto (serverless)');

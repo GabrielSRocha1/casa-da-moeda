@@ -1300,11 +1300,13 @@ async function doBuy(){
       VIEW=SIM; render(); pushTx(`<b>[sim] Cunhagem</b> US$ ${fmt(q.charged,QD,2)} → ${fmt(q.tokens,SIM.td,0)} tokens${to?` → ${short(to)}`:''}${q.completes?' · <b>100% → Fase 2</b>':''}`);
       gmsg('Cunhagem simulada'+(to?' · destino '+short(to):'')+'.',true);
     } else {
-      const body={tokenMint:mustMint(),quoteIn:String(Math.round(raw*10**QD))}; if(to) body.recipient=to;
-      const r=await apiPost('/api/factory/buy',body);
-      pushTx(`<b>Cunhagem</b> US$ ${raw}${to?` → ${short(to)}`:''} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Cunhagem enviada on-chain.',true); await reload();
+      // NÃO-CUSTODIAL: você assina a compra na sua carteira (atômico, contra o pool).
+      if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+      gmsg('Comprando — confirme a transação na sua carteira (Verum)…',true);
+      const r=await WalletActions.buyToken({ tokenMint:mustMint(), amount: raw });
+      pushTx(`<b>Compra</b> ${raw} (quote) · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Compra concluída on-chain.',true); await reload();
     }
-  }catch(e){ gmsg('Cunhar: '+e.message,false); }
+  }catch(e){ gmsg('Comprar: '+e.message,false); }
 }
 async function doSell(){
   try{
@@ -1314,8 +1316,11 @@ async function doSell(){
       const q=quoteSell(SIM,t); SIM.inventory+=t; SIM.reserve-=q.net;
       VIEW=SIM; render(); pushTx(`<b>[sim] Venda</b> ${fmt(t,SIM.td,0)} tokens → US$ ${fmt(q.net,QD,2)}`); gmsg('Venda simulada.',true);
     } else {
-      const v=VIEW; const t=String(Math.round(raw*10**(v.td||9)));
-      const r=await apiPost('/api/factory/sell',{tokenMint:mustMint(),tokensIn:t}); pushTx(`<b>Venda</b> ${raw} tokens · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Venda enviada on-chain.',true); await reload();
+      // NÃO-CUSTODIAL: você assina a venda na sua carteira (atômico, contra o pool).
+      if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+      gmsg('Vendendo — confirme a transação na sua carteira (Verum)…',true);
+      const r=await WalletActions.sellToken({ tokenMint:mustMint(), amount: raw });
+      pushTx(`<b>Venda</b> ${raw} tokens · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Venda concluída on-chain.',true); await reload();
     }
   }catch(e){ gmsg('Venda: '+e.message,false); }
 }
@@ -1644,30 +1649,20 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   async function doAction(action){
     try{
       if(MODE!=='real'){ tvmsg('Troque para o modo Devnet para operar on-chain.',false); return; }
-      const mint=currentMint(); if(!mint) throw new Error('Informe o mint do token.');
-      if(!WALLET) { await connectWallet(); if(!WALLET) return; }
-      const provider=getSolanaProvider(); if(!provider||typeof provider.signTransaction!=='function') throw new Error('Carteira não suporta assinatura.');
-      const slipBps=Math.max(0,Math.round(Number(($('tvSlip').value||'0.5').replace(',','.'))*100));
-      let amountAtom, side;
-      if(action==='buy'){ amountAtom=toAtomUsdc($('tvBuy').value).toString(); side='buy'; }
-      else if(action==='sell'){ const v=await getPoolView(mint); amountAtom=BigInt(Math.round(Number(($('tvSell').value||'0').replace(',','.'))*10**v.tokenDecimals)).toString(); side='sell'; }
-      else { amountAtom=toAtomUsdc($('tvInject').value).toString(); side='inject'; }
-      if(BigInt(amountAtom)<=0n) throw new Error('Valor deve ser maior que zero.');
-      if(action!=='inject') await preview(mint, side, amountAtom, slipBps);
-      tvmsg('Montando transação…', true);
-      const r=await api('/api/v1/pool/'+mint+'/build-tx', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action, user:WALLET, amount:amountAtom, slippageBps:slipBps})});
-      if(r.simulation && r.simulation.ok===false) throw new Error(r.simulation.error||'Simulação falhou.');
-      await loadW3();
-      const tx=w3.VersionedTransaction.deserialize(b64ToBytes(r.tx));
-      const signed=await provider.signTransaction(tx);
-      const conn=new w3.Connection(RPC,'confirmed');
-      tvmsg('Enviando…', true);
-      const sig=await conn.sendRawTransaction(signed.serialize());
-      await conn.confirmTransaction({signature:sig, blockhash:r.blockhash, lastValidBlockHeight:r.lastValidBlockHeight},'confirmed');
-      tvmsg((action==='buy'?'Compra':action==='sell'?'Venda':'Injeção')+' confirmada.', true);
-      pushTx(`<b>${action}</b> ${short(mint)} · <a href="https://explorer.solana.com/tx/${sig}${EXP}" target="_blank">tx</a>`);
-      refresh();
-    }catch(e){ tvmsg((action)+': '+(e.message||e), false); }
+      const mint=currentMint(); if(!mint) throw new Error('Informe o mint do token (carregue o pool acima).');
+      if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+      if(action==='inject'){ tvmsg('Injeção não disponível aqui — use o painel/admin.', false); return; }
+      // NÃO-CUSTODIAL: compra/venda atômica contra o pool; VOCÊ assina na carteira.
+      const amount=Number(String((action==='buy'?$('tvBuy').value:$('tvSell').value)||'0').replace(',','.'));
+      if(!(amount>0)) throw new Error('Valor deve ser maior que zero.');
+      tvmsg((action==='buy'?'Comprando':'Vendendo')+' — confirme a transação na sua carteira (Verum)…', true);
+      const r=(action==='buy')
+        ? await WalletActions.buyToken({ tokenMint:mint, amount:amount })
+        : await WalletActions.sellToken({ tokenMint:mint, amount:amount });
+      tvmsg((action==='buy'?'Compra':'Venda')+' concluída on-chain.', true);
+      pushTx(`<b>${action}</b> ${short(mint)} · <a href="${r.explorer}" target="_blank">tx</a>`);
+      if(typeof refresh==='function') refresh();
+    }catch(e){ tvmsg((action)+': '+((e&&e.message)||e), false); }
   }
 
   async function holders(mint){

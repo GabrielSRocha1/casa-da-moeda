@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transparência de Reservas — KUSP · Kiryat Bit</title>
+<meta name="description" content="Página pública de transparência das stablecoins do Kiryat Universal Stablecoin Protocol: preço de referência, redes oficiais, supply e Proof of Reserves.">
+<link rel="icon" type="image/png" href="./logo-128px-MD.png">
+<script src="./assets/env.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Transparência — tema claro, limpo e profissional ===== */
+:root{
+  color-scheme:light;
+  --bg:#F5F7FA; --card:#FFFFFF; --soft:#EEF2F7; --line:#DCE3EC;
+  --navy:#13263F; --text:#1C2A3A; --muted:#5B6B80; --faint:#8C99AB;
+  --gold:#B8923C; --gold-wash:#FBF5E6;
+  --ok:#1E8E5A; --ok-wash:#E7F5EE;
+  --warn:#9A6B13; --warn-wash:#FCF3DE;
+  --info:#1D63A8; --info-wash:#E8F1FA;
+  --bad:#B3352C; --bad-wash:#FBEAE8;
+  --display:"Sora",system-ui,sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:400 15px/1.6 var(--body)}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+p{margin:0}
+a{color:var(--info)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+
+header.hero{background:linear-gradient(135deg,var(--navy),#1E3A5F);color:#F2F6FB;padding:30px 0 34px}
+.hero .brandline{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.hero .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#E3C06A,#B8923C);display:grid;place-items:center;color:#13263F;font:800 14px var(--display)}
+.hero .brandline b{font:700 15px var(--display)}
+.hero .brandline span{display:block;font:500 10.5px var(--body);color:#AFC2D8;letter-spacing:.07em;text-transform:uppercase}
+.hero h1{font-size:clamp(22px,4vw,30px);font-weight:800}
+.hero p.sub{color:#C2D1E2;max-width:640px;margin-top:8px;font-size:14.5px}
+
+main{padding:26px 0 48px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 28px -22px rgba(19,38,63,.35)}
+.card>h2{font-size:17px;font-weight:700}
+.card>h3{font-size:14px;font-weight:600;color:var(--muted)}
+
+.bdg{display:inline-flex;align-items:center;gap:5px;font:700 11px var(--display);letter-spacing:.02em;border-radius:99px;padding:3px 11px;white-space:nowrap;vertical-align:middle}
+.bdg.ok{background:var(--ok-wash);color:var(--ok);border:1px solid #BCE2CE}
+.bdg.warn{background:var(--warn-wash);color:var(--warn);border:1px solid #EBD6A4}
+.bdg.info{background:var(--info-wash);color:var(--info);border:1px solid #BDD6EE}
+.bdg.bad{background:var(--bad-wash);color:var(--bad);border:1px solid #EFC2BE}
+.bdg.mut{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.bdg.gold{background:var(--gold-wash);color:var(--gold);border:1px solid #E8D5A4}
+
+.notice{border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.6;display:flex;gap:10px;align-items:flex-start}
+.notice.warn{background:var(--warn-wash);border:1px solid #EBD6A4;color:#6E4E10}
+.notice.info{background:var(--info-wash);border:1px solid #BDD6EE;color:#174B7E}
+
+/* lista de ativos */
+.assetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+a.assetcard{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-decoration:none;color:var(--text);transition:box-shadow .15s,transform .15s;box-shadow:0 8px 24px -20px rgba(19,38,63,.4)}
+a.assetcard:hover{transform:translateY(-2px);box-shadow:0 14px 32px -18px rgba(19,38,63,.45)}
+.assetcard .top{display:flex;align-items:center;gap:12px}
+.assetcard .ic{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font:800 15px var(--display);color:var(--navy);overflow:hidden;flex:0 0 auto}
+.assetcard .ic img{width:100%;height:100%;object-fit:cover}
+.assetcard b.code{font:700 16px var(--display)}
+.assetcard .nm{font-size:12.5px;color:var(--muted)}
+.assetcard .px{font:600 14px var(--mono)}
+.assetcard .nets{display:flex;gap:5px;flex-wrap:wrap}
+
+/* ficha do ativo */
+.assethead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.assethead .ic{width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font:800 20px var(--display);color:var(--navy);overflow:hidden;flex:0 0 auto}
+.assethead .ic img{width:100%;height:100%;object-fit:cover}
+.assethead h2{font-size:22px}
+.assethead .sym{color:var(--muted);font:600 13px var(--display)}
+.pricebox{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.pricebox .val{font:800 30px var(--display);color:var(--navy)}
+.pricebox .meta{font-size:12px;color:var(--muted)}
+
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:3px}
+.stat span{font:600 10.5px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat b{font:700 17px var(--mono);overflow-wrap:anywhere}
+.stat small{font-size:11px;color:var(--faint)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.tb{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+table.tb th{background:var(--soft);color:var(--muted);font:600 11px var(--display);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 13px;white-space:nowrap}
+table.tb td{padding:11px 13px;border-top:1px solid var(--line);vertical-align:middle}
+table.tb td.r,table.tb th.r{text-align:right}
+
+.netrow{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.netrow .l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.netrow .l b{font:700 13.5px var(--display)}
+.netrow .addr{font:500 12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.netrow .acts{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.cbtn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 12px;font:600 12px var(--display);cursor:pointer;color:var(--text)}
+.cbtn:hover{background:var(--soft)}
+a.cbtn{text-decoration:none}
+
+.covbox{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.covbox .pct{font:800 34px var(--display);color:var(--navy)}
+.footerbox{font-size:12px;color:var(--muted);line-height:1.7}
+.footerbox code{font:500 11px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;display:inline-block;max-width:100%}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:spin .8s linear infinite;margin:40px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.backlink{font:600 13px var(--display);text-decoration:none;display:inline-flex;align-items:center;gap:6px;color:#C2D1E2}
+.backlink:hover{color:#fff}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--navy);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 12px 30px -12px rgba(0,0,0,.4);animation:tin .25s ease both}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+footer.site{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--faint);font-size:12px}
+@media(max-width:560px){.pricebox .val{font-size:24px}.covbox .pct{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brandline">
+      <div class="mark">K</div>
+      <div><b>KUSP — Transparência</b><span>Kiryat Universal Stablecoin Protocol</span></div>
+    </div>
+    <div id="heroBody">
+      <h1>Transparência de Reservas</h1>
+      <p class="sub">Dados públicos e verificáveis das stablecoins do protocolo: preço de referência, redes oficiais, supply em circulação e relatórios de Proof of Reserves.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="spin" aria-label="Carregando"></div>
+</main>
+
+<footer class="site">
+  <div class="wrap" id="siteFoot">Kiryat Bit · Casa da Moeda Master Digital — página pública, sem necessidade de login.</div>
+</footer>
+
+<div id="toasts"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // API_URL === '' significa mesma origem (Vercel); em dev local o site estático roda em outra porta.
+  var API_BASE = (window.CMMD_ENV && typeof window.CMMD_ENV.API_URL === 'string')
+    ? window.CMMD_ENV.API_URL.replace(/\/+$/, '')
+    : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : '');
+  var API = API_BASE + '/api/kusp/public';
+  var main = document.getElementById('main');
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(function () { t.remove(); }, 3500);
+  }
+  window.TRcopy = function (txt) {
+    navigator.clipboard.writeText(txt).then(function () { toast('Endereço copiado.'); }, function () { toast('Não foi possível copiar.'); });
+  };
+
+  async function pub(path) {
+    var res = await fetch(API + path, { headers: { accept: 'application/json' } });
+    var json = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var e = json && json.error || {};
+      var err = new Error(e.message || ('HTTP ' + res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return json; // { data, meta? }
+  }
+
+  /* ---------- formatação pt-BR ---------- */
+  function fmtBps(bps) {
+    if (bps === null || bps === undefined) return '—';
+    return (Number(bps) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  }
+  function fmtUnits(baseStr, decimals) {
+    if (baseStr === null || baseStr === undefined || baseStr === '') return '—';
+    var d = Number(decimals || 0);
+    var s = String(baseStr).replace(/[^\d]/g, '') || '0';
+    if (d === 0) return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    while (s.length <= d) s = '0' + s;
+    var ints = s.slice(0, -d).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    var frac = s.slice(-d).replace(/0+$/, '');
+    return ints + (frac ? ',' + frac : '');
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var dt = new Date(iso);
+    if (isNaN(dt)) return esc(iso);
+    return dt.toLocaleDateString('pt-BR') + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function fmtPrice(v, cur) {
+    var n = Number(v);
+    if (isNaN(n)) return esc(v) + ' ' + esc(cur || '');
+    return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 6 }) + ' ' + esc(cur || '');
+  }
+  function levelBadge(level) {
+    if (level === 'AUDITED') return '<span class="bdg ok">✓ Auditado</span>';
+    if (level === 'ATTESTED') return '<span class="bdg info">Atestado</span>';
+    if (level === 'DECLARED') return '<span class="bdg warn">Declarado — sem auditoria independente</span>';
+    return '<span class="bdg mut">' + esc(level || '—') + '</span>';
+  }
+  function iconHtml(a, cls) {
+    if (a.iconUrl) return '<span class="ic ' + (cls || '') + '"><img src="' + esc(a.iconUrl) + '" alt="" loading="lazy"></span>';
+    return '<span class="ic ' + (cls || '') + '">' + esc(String(a.symbol || a.assetCode || '?').slice(0, 3)) + '</span>';
+  }
+
+  /* ================= LISTA DE ATIVOS ================= */
+  async function renderList() {
+    var r = await pub('/assets');
+    var assets = r.data || [];
+    var notice = r.meta && r.meta.notice;
+
+    var cards = assets.map(function (a) {
+      var nets = (a.networks || []).map(function (n) {
+        return '<span class="bdg mut">' + esc(n.chainName || n.chain) + (n.isCanonical ? ' ★' : '') + '</span>';
+      }).join('');
+      return '<a class="assetcard" href="transparencia.html?ativo=' + encodeURIComponent(a.assetCode) + '">' +
+        '<div class="top">' + iconHtml(a) +
+          '<div><b class="code">' + esc(a.assetCode) + '</b><div class="nm">' + esc(a.name) + '</div></div></div>' +
+        '<div class="px">Referência: ' + fmtPrice(a.referencePrice, a.referenceCurrency) + '</div>' +
+        '<div class="nets">' + (nets || '<span class="bdg mut">sem redes publicadas</span>') + '</div>' +
+        (a.redeemable ? '<span class="bdg ok" style="align-self:flex-start">Resgatável</span>' : '<span class="bdg mut" style="align-self:flex-start">Não resgatável</span>') +
+        '</a>';
+    }).join('');
+
+    main.innerHTML =
+      (notice ? '<div class="notice info"><span>ℹ️</span><div>' + esc(notice) + '</div></div>' : '') +
+      (assets.length
+        ? '<div class="assetgrid">' + cards + '</div>'
+        : '<div class="card"><div class="empty"><b>Nenhum ativo publicado.</b><br>Quando houver stablecoins com dados públicos, elas aparecerão aqui.</div></div>');
+  }
+
+  /* ================= FICHA DE UM ATIVO ================= */
+  async function renderAsset(code) {
+    document.getElementById('heroBody').innerHTML =
+      '<a class="backlink" href="transparencia.html">← Todos os ativos</a>' +
+      '<h1 style="margin-top:8px">Transparência — ' + esc(code) + '</h1>';
+
+    var detail, reserves, porHist, priceHist, status;
+    try {
+      detail = (await pub('/assets/' + encodeURIComponent(code))).data;
+    } catch (err) {
+      main.innerHTML = '<div class="card"><div class="empty"><b>' + (err.status === 404 ? 'Ativo não encontrado.' : 'Não foi possível carregar os dados.') + '</b><br>' + esc(err.message) + '<br><br><a href="transparencia.html">Ver todos os ativos</a></div></div>';
+      return;
+    }
+    var rRes = await pub('/assets/' + encodeURIComponent(code) + '/reserves').catch(function () { return { data: null }; });
+    reserves = rRes.data;
+    porHist = ((await pub('/assets/' + encodeURIComponent(code) + '/por-history').catch(function () { return { data: [] }; })).data) || [];
+    priceHist = ((await pub('/assets/' + encodeURIComponent(code) + '/price-history').catch(function () { return { data: [] }; })).data) || [];
+    status = (await pub('/status').catch(function () { return { data: null }; })).data;
+
+    var a = detail;
+    var html = '';
+
+    /* --- cabeçalho do ativo --- */
+    html += '<div class="card"><div class="assethead">' + iconHtml(a) +
+      '<div><h2>' + esc(a.name) + '</h2><span class="sym">' + esc(a.assetCode) + (a.symbol && a.symbol !== a.assetCode ? ' · ' + esc(a.symbol) : '') + '</span> ' +
+      (a.redeemable ? '<span class="bdg ok">Resgatável</span>' : '<span class="bdg mut">Não resgatável</span>') +
+      '</div></div>' +
+      (a.description ? '<p style="color:var(--muted);font-size:14px">' + esc(a.description) + '</p>' : '') +
+      '</div>';
+
+    /* --- preço de referência --- */
+    var pr = a.referencePrice;
+    if (pr && typeof pr === 'object') {
+      html += '<div class="card"><h2>Preço de referência</h2>' +
+        '<div class="pricebox">' +
+          '<div class="val">' + fmtPrice(pr.value, pr.currency) +
+            (pr.stale ? ' <span class="bdg warn">DESATUALIZADO (stale)</span>' : '') +
+            (pr.signed ? ' <span class="bdg ok">assinado ✓</span>' : '') + '</div>' +
+          '<div class="meta">Publicado em ' + fmtDate(pr.publishedAt) +
+            (pr.signerPubkey ? ' · assinador: <span class="mono">' + esc(pr.signerPubkey) + '</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="notice warn"><span>⚠️</span><div><b>Aviso obrigatório:</b> ' +
+          esc(pr.notice || 'Este é um preço de REFERÊNCIA publicado pelo emissor — não é cotação de mercado nem garantia de conversão. O valor efetivo de negociação pode variar.') +
+        '</div></div></div>';
+    } else if (pr != null) {
+      html += '<div class="card"><h2>Preço de referência</h2>' +
+        '<div class="pricebox"><div class="val">' + fmtPrice(pr, a.referenceCurrency) + '</div></div>' +
+        '<div class="notice warn"><span>⚠️</span><div><b>Aviso obrigatório:</b> este é um preço de REFERÊNCIA publicado pelo emissor — não é cotação de mercado nem garantia de conversão.</div></div></div>';
+    }
+
+    /* --- redes oficiais --- */
+    var nets = a.networks || [];
+    html += '<div class="card"><h2>Redes e contratos oficiais</h2>' +
+      '<div class="notice info"><span>🛡️</span><div>Confira sempre o endereço do contrato antes de negociar. Somente os endereços listados abaixo são oficiais deste ativo.</div></div>' +
+      (nets.length ? nets.map(function (n) {
+        return '<div class="netrow"><div class="l">' +
+          '<b>' + esc(n.chainName || n.chain) + (n.isCanonical ? ' <span class="bdg gold">Canônico</span>' : '') +
+          (n.tokenStandard ? ' <span class="bdg mut">' + esc(n.tokenStandard) + '</span>' : '') + '</b>' +
+          '<span class="addr">' + esc(n.contractAddress) + '</span>' +
+          '<span style="font-size:11px;color:var(--faint)">decimais: ' + esc(n.decimals) + '</span></div>' +
+          '<div class="acts">' +
+            '<button class="cbtn" type="button" onclick="TRcopy(\'' + esc(n.contractAddress) + '\')">Copiar</button>' +
+            (n.explorerUrl ? '<a class="cbtn" href="' + esc(n.explorerUrl) + '" target="_blank" rel="noopener noreferrer">Explorer ↗</a>' : '') +
+          '</div></div>';
+      }).join('') : '<div class="empty">Nenhuma rede publicada para este ativo.</div>') +
+      '</div>';
+
+    /* --- supply --- */
+    var sup = a.supply;
+    var dec = nets.length ? nets[0].decimals : a.decimals;
+    html += '<div class="card"><h2>Supply ' +
+      (sup ? (sup.verified ? '<span class="bdg ok">verificado on-chain ✓</span>' : '<span class="bdg warn">declarado — não verificado on-chain</span>') : '') +
+      '</h2>' +
+      (sup ?
+        '<div class="statrow">' +
+          '<div class="stat"><span>Total emitido</span><b>' + fmtUnits(sup.total, dec) + '</b></div>' +
+          '<div class="stat"><span>Em circulação</span><b>' + fmtUnits(sup.circulating, dec) + '</b></div>' +
+          '<div class="stat"><span>No cofre (tesouraria)</span><b>' + fmtUnits(sup.treasuryInventory, dec) + '</b></div>' +
+          '<div class="stat"><span>Capturado em</span><b style="font-size:13px">' + fmtDate(sup.capturedAt) + '</b><small>fonte: ' + esc(sup.source || '—') + '</small></div>' +
+        '</div>'
+        : '<div class="empty">Nenhum dado de supply publicado ainda.</div>') +
+      '</div>';
+
+    /* --- cobertura / Proof of Reserves --- */
+    html += '<div class="card"><h2>Cobertura das reservas (Proof of Reserves)</h2>';
+    if (reserves && reserves.reserves === null) {
+      html += '<div class="notice warn"><span>⚠️</span><div>' + esc(reserves.notice || 'Ainda não há relatório de reservas publicado para este ativo. Sem relatório, a cobertura NÃO pode ser considerada comprovada.') + '</div></div>';
+    } else if (reserves && (reserves.coverageBps != null || reserves.verificationLevel)) {
+      html += '<div class="covbox">' +
+        '<div class="pct">' + fmtBps(reserves.coverageBps) + '</div>' +
+        '<div>' + levelBadge(reserves.verificationLevel) +
+          '<div style="font-size:12px;color:var(--muted);margin-top:6px">Relatório de ' + fmtDate(reserves.reportedAt || reserves.publishedAt) +
+          (reserves.attestor ? ' · atestado por <b>' + esc(reserves.attestor) + '</b>' : '') +
+          (reserves.auditor ? ' · auditado por <b>' + esc(reserves.auditor) + '</b>' : '') + '</div></div>' +
+        '</div>';
+      if (reserves.verificationLevel === 'DECLARED') {
+        html += '<div class="notice warn"><span>⚠️</span><div>Relatório <b>autodeclarado</b> pelo emissor, sem verificação por terceiro independente. Avalie o risco com cautela.</div></div>';
+      }
+      if (reserves.notice) html += '<div class="notice info"><span>ℹ️</span><div>' + esc(reserves.notice) + '</div></div>';
+    } else {
+      var fallbackNotice = (a.proofOfReserves && a.proofOfReserves.notice) || 'Ainda não há relatório de reservas publicado para este ativo. Sem relatório, a cobertura NÃO pode ser considerada comprovada.';
+      html += '<div class="notice warn"><span>⚠️</span><div>' + esc(fallbackNotice) + '</div></div>';
+    }
+    html += '</div>';
+
+    /* --- histórico de relatórios --- */
+    var porRows = porHist.map(function (p) {
+      return '<tr><td>' + fmtDate(p.reportedAt || p.publishedAt || p.createdAt) + '</td>' +
+        '<td class="r mono">' + fmtBps(p.coverageBps) + '</td>' +
+        '<td>' + levelBadge(p.verificationLevel) + '</td>' +
+        '<td>' + esc(p.attestor || p.auditor || '—') + '</td></tr>';
+    }).join('');
+    html += '<div class="card"><h2>Histórico de relatórios</h2>' +
+      (porRows ? '<div class="tablewrap"><table class="tb"><thead><tr><th>Data</th><th class="r">Cobertura</th><th>Nível</th><th>Atestador / Auditor</th></tr></thead><tbody>' + porRows + '</tbody></table></div>'
+        : '<div class="empty">Nenhum relatório publicado até o momento.</div>') +
+      '</div>';
+
+    /* --- histórico de preço --- */
+    if (priceHist.length) {
+      var pxRows = priceHist.slice(0, 30).map(function (p) {
+        return '<tr><td>' + fmtDate(p.publishedAt || p.createdAt) + '</td>' +
+          '<td class="r mono">' + fmtPrice(p.price || p.value, p.currency) + '</td>' +
+          '<td>' + (p.signed ? '<span class="bdg ok">assinado ✓</span>' : '<span class="bdg mut">—</span>') +
+          (p.revokedAt ? ' <span class="bdg bad">revogado</span>' : '') + '</td></tr>';
+      }).join('');
+      html += '<div class="card"><h2>Histórico de preço de referência</h2>' +
+        '<div class="tablewrap"><table class="tb"><thead><tr><th>Publicado em</th><th class="r">Preço</th><th>Assinatura</th></tr></thead><tbody>' + pxRows + '</tbody></table></div></div>';
+    }
+
+    /* --- rodapé de verificação independente --- */
+    var signer = (status && status.oracleSignerPubkey) || (pr && typeof pr === 'object' && pr.signerPubkey) || null;
+    var sig = reserves && (reserves.signature || reserves.payloadHash) ? reserves : null;
+    html += '<div class="card"><h2>Verificação independente</h2><div class="footerbox">' +
+      '<p>Qualquer pessoa pode verificar a autenticidade dos dados publicados nesta página:</p><br>' +
+      '<p><b>Chave pública do assinador (oráculo):</b><br><code>' + esc(signer || 'não publicada') + '</code></p>' +
+      (sig ? '<br><p><b>Último relatório de reservas:</b><br>' +
+        (sig.payloadHash ? 'hash do payload: <code>' + esc(sig.payloadHash) + '</code><br>' : '') +
+        (sig.signature ? 'assinatura: <code>' + esc(sig.signature) + '</code>' : '') + '</p>' : '') +
+      '<br><p>Compare o hash/assinatura acima com o payload do relatório e a chave pública do assinador para confirmar que os dados não foram alterados.</p>' +
+      '</div></div>';
+
+    main.innerHTML = html;
+  }
+
+  /* ================= boot ================= */
+  (async function boot() {
+    var code = new URLSearchParams(location.search).get('ativo');
+    try {
+      if (code) await renderAsset(code.trim());
+      else await renderList();
+    } catch (err) {
+      main.innerHTML = '<div class="card"><div class="empty"><b>Não foi possível carregar os dados públicos.</b><br>' + esc(err.message || '') + '<br><br><a href="transparencia.html">Tentar novamente</a></div></div>';
+    }
+  })();
+})();
+</script>
+</body>
+</html>

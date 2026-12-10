@@ -28,7 +28,7 @@ async function loadEnv() {
 
 const env = await loadEnv();
 // Variáveis do processo (ex.: painel da Vercel) têm prioridade sobre o .env em disco.
-for (const key of ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'API_URL', 'PHONE_VERIFICATION_REQUIRED']) {
+for (const key of ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'API_URL', 'PHONE_VERIFICATION_REQUIRED', 'POOL_API_URL']) {
   if (process.env[key] !== undefined) env[key] = process.env[key];
 }
 
@@ -40,6 +40,9 @@ const PUBLIC_KEYS = {
   SUPABASE_ANON_KEY: '',
   API_URL: process.env.VERCEL ? '' : 'http://localhost:3333',
   PHONE_VERIFICATION_REQUIRED: 'false',
+  // URL do serviço pool-api (histórico/compra/venda/injeção do pool). Em produção,
+  // defina no painel da Vercel; sem valor, usa same-origin (''). Em dev local: :3334.
+  POOL_API_URL: process.env.VERCEL ? '' : 'http://localhost:3334',
 };
 const publicEnv = {};
 for (const key of Object.keys(PUBLIC_KEYS)) publicEnv[key] = env[key] || PUBLIC_KEYS[key];

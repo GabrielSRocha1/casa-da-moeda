@@ -25,7 +25,7 @@ import type { Logger } from '../../shared/logger.js';
 
 // @coral-xyz/anchor é CommonJS: sob ESM os named exports (BN, Program…) não são detectados.
 const require = createRequire(import.meta.url);
-const { AnchorProvider, BN, Program, Wallet } = require('@coral-xyz/anchor');
+const { AnchorProvider, BN, Program, Wallet, EventParser } = require('@coral-xyz/anchor');
 
 /** Sementes das PDAs — devem casar com os SEED_* do programa Rust (modelo casa_da_moeda). */
 const SEED = {
@@ -186,6 +186,57 @@ export class FactoryClient {
 
   explorerUrl(sig: string): string {
     return `https://explorer.solana.com/tx/${sig}${EXPLORER_SUFFIX[this.cfg.cluster] ?? ''}`;
+  }
+
+  /**
+   * Histórico de eventos do pool do token (criação/compra/venda/injeção), lido on-chain:
+   * pega as assinaturas da conta do pool e decodifica os eventos Anchor com o coder do IDL.
+   * Somente leitura (não assina). Shape consumido pelo "Histórico" do contrato.html.
+   */
+  async getHistory(
+    mint: string,
+    limit = 50,
+  ): Promise<{ events: Array<{ kind: string; priceAfter: string | null; signature: string; slot: number; blockTime: string | null }> }> {
+    const pool = this.poolPda(new PublicKey(mint));
+    const sigs = await this.conn.getSignaturesForAddress(pool, { limit: Math.min(100, Math.max(1, limit)) });
+    if (!sigs.length) return { events: [] };
+    const parser = new EventParser(this.programId, this.program.coder);
+    const KIND: Record<string, string> = {
+      VaultPoolInitialized: 'poolInitialized',
+      VaultTokensBought: 'tokensBought',
+      VaultTokensSold: 'tokensSold',
+      VaultQuoteInjected: 'liquidityInjected',
+    };
+    const events: Array<{ kind: string; priceAfter: string | null; signature: string; slot: number; blockTime: string | null }> = [];
+    for (const si of sigs) {
+      if (si.err) continue;
+      let logs: string[] | null | undefined;
+      try {
+        const tx = await this.conn.getTransaction(si.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+        logs = tx?.meta?.logMessages;
+      } catch {
+        continue; // transação indisponível na RPC (histórico limitado)
+      }
+      if (!logs) continue;
+      try {
+        for (const ev of parser.parseLogs(logs)) {
+          const kind = KIND[ev.name as string];
+          if (!kind) continue;
+          const d = ev.data as Record<string, unknown>;
+          const price = (d.priceAfter ?? d.initialPrice ?? null) as { toString(): string } | null;
+          events.push({
+            kind,
+            priceAfter: price != null ? price.toString() : null,
+            signature: si.signature,
+            slot: si.slot,
+            blockTime: si.blockTime ? new Date(si.blockTime * 1000).toISOString() : null,
+          });
+        }
+      } catch {
+        // logs sem eventos deste programa — ignora
+      }
+    }
+    return { events };
   }
 
   /** Lista TODOS os pools on-chain. Decodifica conta a conta com try/catch (pula layouts antigos). */

@@ -128,3 +128,49 @@ describe('Confirmações marcam as flags na conta', () => {
     expect(me.body.data.phoneVerified).toBe(true);
   });
 });
+
+describe('Recuperação de senha', () => {
+  it('fluxo completo: envia código, redefine a senha e faz login com a nova', async () => {
+    const body = registerBody();
+    await api().post('/api/auth/register').send(body);
+
+    await api().post('/api/verification/email/send').send({ email: body.email });
+    const code = emailSender.lastCode();
+
+    const novaSenha = 'nova-senha-forte-456';
+    const reset = await api().post('/api/auth/reset-password').send({ email: body.email, code, password: novaSenha });
+    expect(reset.status).toBe(200);
+    expect(reset.body.data.reset).toBe(true);
+
+    // Senha antiga não vale mais; a nova funciona.
+    const antiga = await api().post('/api/auth/login').send({ email: body.email, password: body.password });
+    expect(antiga.status).toBe(401);
+    const nova = await api().post('/api/auth/login').send({ email: body.email, password: novaSenha });
+    expect(nova.status).toBe(200);
+    expect(nova.body.data.token).toBeTruthy();
+  });
+
+  it('código errado → 400 e a senha permanece a original', async () => {
+    const body = registerBody();
+    await api().post('/api/auth/register').send(body);
+    await api().post('/api/verification/email/send').send({ email: body.email });
+
+    const reset = await api().post('/api/auth/reset-password').send({ email: body.email, code: '000000', password: 'tentativa-invalida-789' });
+    expect(reset.status).toBe(400);
+    // A senha original continua válida.
+    const login = await api().post('/api/auth/login').send({ email: body.email, password: body.password });
+    expect(login.status).toBe(200);
+  });
+
+  it('reset revoga as sessões existentes', async () => {
+    const body = registerBody();
+    const reg = await api().post('/api/auth/register').send(body);
+    const token = reg.body.data.token;
+
+    await api().post('/api/verification/email/send').send({ email: body.email });
+    await api().post('/api/auth/reset-password').send({ email: body.email, code: emailSender.lastCode(), password: 'outra-senha-forte-321' });
+
+    const me = await api().get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+    expect(me.status).toBe(401);
+  });
+});

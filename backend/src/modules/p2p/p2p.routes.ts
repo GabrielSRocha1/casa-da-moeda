@@ -2,7 +2,10 @@ import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { LEGAL_DISCLAIMER } from '../../config/constants.js';
 import { asyncHandler, created, ok } from '../../shared/http.js';
+import { forbidden } from '../../shared/errors.js';
 import { parseFiatToCents } from '../../shared/money.js';
+import { bearerToken } from '../auth/auth.routes.js';
+import type { AuthService } from '../auth/auth.service.js';
 import { WEBHOOK_STATUSES } from './order-status.js';
 import type { P2PService } from './p2p.service.js';
 
@@ -52,13 +55,25 @@ const UpdateStatusBody = z.object({
  * POST  /api/p2p/orders/:id/cancel  → cancelamento pelo usuário (apenas PENDING)
  * PATCH /api/p2p/orders/:id/status  → webhook do pagamento (exige x-webhook-secret)
  */
-export function p2pRoutes(service: P2PService, guards: { write: RequestHandler; webhook: RequestHandler }): Router {
+export function p2pRoutes(
+  service: P2PService,
+  auth: AuthService,
+  guards: { write: RequestHandler; webhook: RequestHandler },
+  opts: { kycRequired: boolean } = { kycRequired: false },
+): Router {
   const router = Router();
 
   router.post(
     '/orders',
     guards.write,
     asyncHandler(async (req, res) => {
+      // Compra com Pix só é liberada para quem tem KYC aprovado (quando exigido pelo ambiente).
+      if (opts.kycRequired) {
+        const user = await auth.userFromToken(bearerToken(req.header('authorization')));
+        if (user.kycStatus !== 'approved') {
+          throw forbidden('KYC_REQUIRED', 'Conclua a verificação de identidade (KYC) para comprar com Pix. O Pix deve ser pago pelo mesmo CPF/CNPJ cadastrado.');
+        }
+      }
       const body = CreateOrderBody.parse(req.body);
       const idempotencyKey = IdempotencyKey.parse(req.header('idempotency-key') ?? undefined);
       const { order, created: isNew } = await service.createOrder({

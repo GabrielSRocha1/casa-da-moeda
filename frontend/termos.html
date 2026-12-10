@@ -74,6 +74,10 @@
     main{padding:28px 16px 64px}
   }
 </style>
+<!-- Mostra o link "Contrato" só a usuários autorizados -->
+<script src="./assets/env.js"></script>
+<script src="./assets/auth.js"></script>
+<script>document.addEventListener('DOMContentLoaded',function(){ if(window.CMMDAuth && CMMDAuth.revealContratoLinks) CMMDAuth.revealContratoLinks(); });</script>
 </head>
 <body>
   <header class="site">
@@ -85,7 +89,7 @@
       <nav aria-label="Navegação">
         <a href="index.html">Início</a>
         <a href="privacidade.html">Privacidade</a>
-        <a href="contrato.html">Contrato</a>
+        <a href="contrato.html" data-contrato-link style="display:none">Contrato</a>
       </nav>
     </div>
   </header>
@@ -427,7 +431,7 @@
       <div class="links">
         <a href="index.html">Início</a>
         <a href="privacidade.html">Política de Privacidade</a>
-        <a href="contrato.html">Contrato</a>
+        <a href="contrato.html" data-contrato-link style="display:none">Contrato</a>
       </div>
       <p>© <span id="year"></span> Casa da Moeda Master Digital · Documento preliminar, sujeito a revisão jurídica.</p>
     </div>

@@ -137,6 +137,35 @@ const EnvSchema = z
     VERIFY_CODE_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
     VERIFY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     VERIFY_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+
+    // KYC (verificação de identidade). Sem KYC_API_URL/KEY, usa o verificador de sandbox.
+    // KYC_REQUIRED_FOR_P2P=true exige KYC aprovado para criar ordem Pix (ligar em produção).
+    KYC_API_URL: z.string().url().optional(),
+    KYC_API_KEY: z.string().optional(),
+    KYC_REQUIRED_FOR_P2P: bool(false),
+    // E-mails com acesso de administrador (revisão de KYC). Ex.: ADMIN_EMAILS=voce@dominio.com,outro@dominio.com
+    ADMIN_EMAILS: csv(''),
+    // E-mails autorizados a ver a página do contrato (contrato.html). Ex.: CONTRATO_EMAILS=voce@dominio.com
+    CONTRATO_EMAILS: csv(''),
+
+    // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
+    /** Liga/desliga as rotas /api/kusp (módulos aditivos; não afeta nada existente). */
+    KUSP_ENABLED: bool(true),
+    /**
+     * Seed Ed25519 (hex de 64 chars ou base58) usada para ASSINAR publicações de preço
+     * e relatórios de prova de reservas. Sem a chave, os dados são publicados como
+     * NÃO assinados (nível "declarado") — nunca se inventa assinatura.
+     */
+    KUSP_ORACLE_SECRET_KEY: z.string().optional(),
+    /** Superadmins do KUSP (bootstrap do RBAC). Vazio = usa ADMIN_EMAILS. */
+    KUSP_SUPERADMIN_EMAILS: csv(''),
+    /** Staleness: idade máxima (minutos) de um preço publicado antes de ser marcado STALE. */
+    KUSP_PRICE_MAX_AGE_MINUTES: z.coerce.number().int().min(1).default(1440),
+    /** Valor (em unidades-base da moeda) a partir do qual movimentos de tesouraria exigem segunda aprovação. */
+    KUSP_APPROVAL_THRESHOLD_BASE: z.coerce.number().int().min(0).default(1_000_000_00),
+    /** Limites de resgate por solicitação e por usuário/dia (unidades-base da moeda; 0 = sem limite). */
+    KUSP_REDEMPTION_MAX_PER_REQUEST_BASE: z.coerce.number().int().min(0).default(0),
+    KUSP_REDEMPTION_MAX_PER_USER_DAY_BASE: z.coerce.number().int().min(0).default(0),
   })
   .transform((env, ctx) => {
     // Em produção o segredo do webhook é obrigatório e não pode ser o valor de exemplo.

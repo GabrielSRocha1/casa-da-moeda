@@ -10,7 +10,7 @@
  */
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./index.html', './painel.html', './login.html', './assets/auth.js'],
+  content: ['./index.html', './login.html', './admin-kyc.html', './assets/auth.js'],
   theme: {
     extend: {
       colors: {

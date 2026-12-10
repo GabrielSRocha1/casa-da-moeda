@@ -17,6 +17,14 @@ export interface TokenSupply {
   uiAmountString: string;
 }
 
+/** Uma das maiores contas de token do mint (getTokenLargestAccounts). */
+export interface TokenLargestAccount {
+  address: string; // endereço da conta de token (não o dono)
+  amount: string;
+  decimals: number;
+  uiAmountString: string;
+}
+
 /** Resumo de uma transação que movimentou o token (derivado dos token balances). */
 export interface TokenMovement {
   signature: string;
@@ -77,6 +85,12 @@ export class SolanaRpcClient {
   async getTokenSupply(mint: string): Promise<TokenSupply> {
     const result = await this.call<{ value: TokenSupply }>('getTokenSupply', [mint]);
     return result.value;
+  }
+
+  /** Top contas de token do mint (até 20, ordenadas por saldo). */
+  async getTokenLargestAccounts(mint: string): Promise<TokenLargestAccount[]> {
+    const result = await this.call<{ value: TokenLargestAccount[] }>('getTokenLargestAccounts', [mint]);
+    return result.value ?? [];
   }
 
   getSignaturesForAddress(address: string, limit: number): Promise<SolanaSignatureInfo[]> {

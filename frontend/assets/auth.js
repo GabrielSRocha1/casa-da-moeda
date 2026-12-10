@@ -55,6 +55,22 @@
   const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const RE_SOLANA = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/; // base58, 32–44 caracteres
 
+  /* ---------- CPF/CNPJ (mesma regra de dígitos do backend) ---------- */
+  const digitsOnly = (v) => String(v || '').replace(/\D/g, '');
+  function isValidCpf(v) {
+    const d = digitsOnly(v);
+    if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+    const dv = (len) => { let s = 0; for (let i = 0; i < len; i++) s += +d[i] * (len + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+    return dv(9) === +d[9] && dv(10) === +d[10];
+  }
+  function isValidCnpj(v) {
+    const d = digitsOnly(v);
+    if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
+    const dv = (len) => { const w = len === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2]; let s = 0; for (let i = 0; i < len; i++) s += +d[i] * w[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    return dv(12) === +d[12] && dv(13) === +d[13];
+  }
+  function isValidCpfCnpj(v) { const d = digitsOnly(v); return d.length === 11 ? isValidCpf(d) : d.length === 14 ? isValidCnpj(d) : false; }
+
   /** Campos do backend → campos do formulário (para destacar o campo certo). */
   const FIELD_MAP = { name: 'name', email: 'email', phoneDdi: 'phone', phoneNumber: 'phone', wallet: 'wallet', password: 'password' };
 
@@ -138,6 +154,67 @@
       if (!res.ok) return { ok: false, message: res.message };
       this._setSession(res.data);
       return { ok: true };
+    },
+
+    /* ---------- recuperação de senha ---------- */
+    /** Envia um código de redefinição de senha para o e-mail informado (resposta sempre genérica). */
+    async sendPasswordReset(email) {
+      const mail = String(email || '').trim().toLowerCase();
+      if (!this.isValidEmail(mail)) return { ok: false, message: 'E-mail inválido.' };
+      return callApi('/api/verification/email/send', { email: mail });
+    },
+
+    /** Redefine a senha usando o código recebido por e-mail. Retorna { ok } ou { ok:false, message }. */
+    async resetPassword(email, code, newPassword) {
+      const mail = String(email || '').trim().toLowerCase();
+      const pass = String(newPassword || '');
+      if (!this.isValidEmail(mail)) return { ok: false, message: 'E-mail inválido.' };
+      if (!/^\d{6}$/.test(String(code || '').trim())) return { ok: false, message: 'O código deve ter 6 dígitos.' };
+      if (pass.length < 8) return { ok: false, message: 'A nova senha precisa ter pelo menos 8 caracteres.' };
+      const res = await callApi('/api/auth/reset-password', { email: mail, code: String(code).trim(), password: pass });
+      if (!res.ok) return { ok: false, message: res.message };
+      return { ok: true, message: res.message };
+    },
+
+    /* ---------- KYC (verificação de identidade) ---------- */
+    isValidCpfCnpj: (v) => isValidCpfCnpj(v),
+
+    /** Status do KYC do usuário logado: { status, cpfCnpj, submittedAt }. */
+    async kycStatus() {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login.' };
+      return callApi('/api/kyc/status', undefined, { method: 'GET', token: s.token });
+    },
+
+    /** Envia CPF/CNPJ + tipo (rg|cnh) + foto do documento + selfie com o documento (data URLs). */
+    async submitKyc({ cpfCnpj, documentDataUrl, selfieDataUrl, docType, fullName }) {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login para enviar a verificação.' };
+      if (!isValidCpfCnpj(cpfCnpj)) return { ok: false, message: 'CPF/CNPJ inválido.' };
+      if (docType !== 'rg' && docType !== 'cnh') return { ok: false, message: 'Selecione o tipo de documento (RG ou CNH).' };
+      if (!/^data:image\//.test(String(documentDataUrl || ''))) return { ok: false, message: 'Envie uma foto do documento.' };
+      if (!/^data:image\//.test(String(selfieDataUrl || ''))) return { ok: false, message: 'Tire a selfie segurando o documento.' };
+      return callApi('/api/kyc/submit', { cpfCnpj: String(cpfCnpj), document: String(documentDataUrl), selfie: String(selfieDataUrl), docType, fullName: fullName || undefined }, { token: s.token });
+    },
+
+    /** Revela os links de Contrato ([data-contrato-link], escondidos por padrão) só para e-mails autorizados. */
+    async revealContratoLinks() {
+      const links = document.querySelectorAll('[data-contrato-link]');
+      if (!links.length) return;
+      const s = loadSession();
+      if (!s || !s.token) return; // sem login → permanecem escondidos
+      const res = await callApi('/api/access/contrato', undefined, { method: 'GET', token: s.token });
+      if (res.ok) links.forEach((el) => { el.classList.remove('hidden'); el.style.display = ''; });
+    },
+
+    /** Revela os links do KUSP ([data-kusp-link], escondidos por padrão) só para quem tem papel no KUSP. */
+    async revealKuspLinks() {
+      const links = document.querySelectorAll('[data-kusp-link]');
+      if (!links.length) return;
+      const s = loadSession();
+      if (!s || !s.token) return; // sem login → permanecem escondidos
+      const res = await callApi('/api/kusp/roles', undefined, { method: 'GET', token: s.token });
+      if (res.ok) links.forEach((el) => { el.classList.remove('hidden'); el.style.display = ''; });
     },
 
     logout() {

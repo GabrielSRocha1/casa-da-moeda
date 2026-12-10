@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KUSP · Painel Administrativo — Kiryat Bit</title>
+<link rel="icon" type="image/png" href="./logo-128px-MD.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="./assets/env.js"></script>
+<script src="./assets/auth.js"></script>
+<link rel="stylesheet" href="./assets/app.css">
+<style>
+/* ===== KUSP — tema escuro financeiro (independente do Tailwind) ===== */
+:root{
+  color-scheme:dark;
+  --navy-0:#070D17; --navy-1:#0B1526; --navy-2:#101E36; --navy-3:#16284A;
+  --line:#1E3356; --line-soft:#182B4A;
+  --text:#E8EDF6; --muted:#8FA0BC; --faint:#5E7093;
+  --gold:#D9B45B; --gold-deep:#B8923C; --gold-wash:rgba(217,180,91,.12);
+  --ok:#3DCB8B; --ok-wash:rgba(61,203,139,.12);
+  --bad:#F0564E; --bad-wash:rgba(240,86,78,.12);
+  --warn:#E8A33D; --warn-wash:rgba(232,163,61,.12);
+  --info:#4FA3F0; --info-wash:rgba(79,163,240,.12);
+  --orange:#F07E3C; --orange-wash:rgba(240,126,60,.14);
+  --display:"Sora",system-ui,sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--navy-0);color:var(--text);font:400 14px/1.55 var(--body);min-height:100vh}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.01em}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+a{color:var(--gold)}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* layout */
+.shell{display:flex;min-height:100vh}
+aside.side{width:230px;flex:0 0 230px;background:var(--navy-1);border-right:1px solid var(--line-soft);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid var(--line-soft)}
+.brand .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));display:grid;place-items:center;color:#14213A;font:800 13px var(--display)}
+.brand b{font:700 15px var(--display);display:block;line-height:1.15}
+.brand span{font:500 10.5px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+nav.menu{display:flex;flex-direction:column;gap:2px;padding:12px 10px;flex:1}
+nav.menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--muted);font:600 13px var(--display);padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+nav.menu button:hover{background:var(--navy-2);color:var(--text)}
+nav.menu button[aria-current="true"]{background:var(--gold-wash);color:var(--gold)}
+nav.menu button .ic{width:18px;text-align:center;flex:0 0 18px}
+.sidefoot{padding:12px 16px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--faint)}
+
+main.content{flex:1;min-width:0;display:flex;flex-direction:column}
+header.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-bottom:1px solid var(--line-soft);background:var(--navy-1);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.topbar h1{font-size:17px;font-weight:700}
+.topctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.assetsel{display:flex;align-items:center;gap:8px;background:var(--navy-2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.assetsel label{font:600 11px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.assetsel select{background:transparent;border:0;color:var(--text);font:600 13px var(--display);cursor:pointer;max-width:200px}
+.assetsel select option{background:var(--navy-2)}
+.userchip{display:flex;align-items:center;gap:8px}
+.userchip .who{font:600 12px var(--display);color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.userchip button{border:1px solid var(--line);background:var(--navy-2);color:var(--text);border-radius:10px;padding:7px 12px;font:700 12px var(--display);cursor:pointer}
+.userchip button:hover{background:var(--navy-3)}
+
+.view{padding:22px;display:none;flex-direction:column;gap:16px;max-width:1280px;width:100%;margin:0 auto}
+.view.on{display:flex}
+
+/* cards / tabelas */
+.card{background:var(--navy-1);border:1px solid var(--line-soft);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card>h2{font-size:15px;font-weight:700}
+.card>h3{font-size:13.5px;font-weight:600;color:var(--muted)}
+.cardrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.stat{background:var(--navy-1);border:1px solid var(--line-soft);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.stat span{font:600 11px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat b{font:700 20px var(--mono);line-height:1.2}
+.stat small{font-size:11px;color:var(--faint)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:12px}
+table.tb{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+table.tb th{background:var(--navy-2);color:var(--muted);font:600 11px var(--display);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 12px;white-space:nowrap}
+table.tb td{padding:10px 12px;border-top:1px solid var(--line-soft);vertical-align:middle}
+table.tb td.r,table.tb th.r{text-align:right}
+table.tb tr:hover td{background:rgba(255,255,255,.02)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--text);font-family:var(--display);margin-bottom:4px}
+
+/* badges */
+.bdg{display:inline-flex;align-items:center;gap:5px;font:700 10.5px var(--display);letter-spacing:.03em;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.bdg.ok{background:var(--ok-wash);color:var(--ok);border:1px solid rgba(61,203,139,.35)}
+.bdg.bad{background:var(--bad-wash);color:var(--bad);border:1px solid rgba(240,86,78,.35)}
+.bdg.warn{background:var(--warn-wash);color:var(--warn);border:1px solid rgba(232,163,61,.35)}
+.bdg.info{background:var(--info-wash);color:var(--info);border:1px solid rgba(79,163,240,.35)}
+.bdg.orange{background:var(--orange-wash);color:var(--orange);border:1px solid rgba(240,126,60,.35)}
+.bdg.gold{background:var(--gold-wash);color:var(--gold);border:1px solid rgba(217,180,91,.35)}
+.bdg.mut{background:rgba(143,160,188,.12);color:var(--muted);border:1px solid rgba(143,160,188,.3)}
+
+/* formulários */
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld label{font:600 11.5px var(--display);color:var(--muted)}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--navy-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--text);font:400 13px var(--body)}
+.fld select option{background:var(--navy-2)}
+.fld input.mono{font-family:var(--mono);font-size:12px}
+.fld small{font-size:10.5px;color:var(--faint)}
+.btn{border:0;border-radius:10px;background:var(--gold);color:#14213A;font:700 13px var(--display);padding:10px 16px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--gold-deep)}
+.btn.sec{background:var(--navy-2);border:1px solid var(--line);color:var(--text);font-weight:600}
+.btn.sec:hover{background:var(--navy-3)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.ok{background:var(--ok);color:#0A1A12}
+.btn.sm{padding:6px 10px;font-size:11.5px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.filters .fld{flex:0 1 200px}
+
+/* banners / avisos */
+.banner{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;display:flex;gap:10px;align-items:flex-start}
+.banner.warn{background:var(--warn-wash);border:1px solid rgba(232,163,61,.4);color:#F3C987}
+.banner.bad{background:var(--bad-wash);border:1px solid rgba(240,86,78,.4);color:#F5A09B}
+.banner.ok{background:var(--ok-wash);border:1px solid rgba(61,203,139,.4);color:#9BE3C3}
+.banner.info{background:var(--info-wash);border:1px solid rgba(79,163,240,.4);color:#A5CDF4}
+
+/* loading */
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.skel i{display:block;height:14px;border-radius:6px;background:linear-gradient(90deg,var(--navy-2),var(--navy-3),var(--navy-2));background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+
+/* toasts */
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200;max-width:360px}
+.toast{border-radius:12px;padding:11px 14px;font-size:13px;box-shadow:0 14px 40px -14px rgba(0,0,0,.7);animation:tin .25s ease both;border:1px solid}
+.toast.bad{background:#2A1412;border-color:rgba(240,86,78,.5);color:#F5A09B}
+.toast.ok{background:#0F241B;border-color:rgba(61,203,139,.5);color:#9BE3C3}
+.toast.info{background:#10203A;border-color:rgba(79,163,240,.5);color:#A5CDF4}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* modais / overlays */
+.ovl{position:fixed;inset:0;background:rgba(4,8,16,.75);display:flex;align-items:center;justify-content:center;z-index:150;padding:16px}
+.ovl[hidden]{display:none}
+.mbox{background:var(--navy-1);border:1px solid var(--line);border-radius:16px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 70px -24px #000}
+.mbox h3{font-size:15px}
+.mbox .mact{display:flex;gap:8px;justify-content:flex-end}
+#gate .mbox{max-width:460px;text-align:center}
+#gate .lockic{font-size:40px}
+
+/* diversos */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
+.kv span{color:var(--muted)}
+.kv b{font-family:var(--mono);font-weight:600;overflow-wrap:anywhere}
+.timeline{display:flex;flex-direction:column;gap:0;padding-left:6px}
+.tl{position:relative;padding:0 0 14px 18px;border-left:2px solid var(--line);font-size:12.5px}
+.tl:last-child{border-left-color:transparent}
+.tl::before{content:"";position:absolute;left:-6px;top:2px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.tl b{font-family:var(--display)}
+.tl small{display:block;color:var(--faint);font-family:var(--mono);font-size:10.5px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:12px;color:var(--muted)}
+.copybtn{border:1px solid var(--line);background:var(--navy-2);color:var(--muted);border-radius:7px;padding:2px 8px;font:600 10.5px var(--display);cursor:pointer}
+.copybtn:hover{color:var(--text)}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+details.sub{border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
+details.sub>summary{cursor:pointer;padding:11px 14px;font:600 13px var(--display);background:var(--navy-2);list-style:none}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::before{content:"▸ ";color:var(--muted)}
+details.sub[open]>summary::before{content:"▾ "}
+details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
+
+/* mobile: sidebar vira barra de abas horizontal */
+@media(max-width:860px){
+  .shell{flex-direction:column}
+  aside.side{width:100%;flex:none;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line-soft)}
+  nav.menu{flex-direction:row;overflow-x:auto;padding:8px 10px;scrollbar-width:none}
+  nav.menu::-webkit-scrollbar{display:none}
+  nav.menu button{white-space:nowrap;flex:0 0 auto}
+  .sidefoot{display:none}
+  .view{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="shell" id="shell" hidden>
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">K</div>
+      <div><b>KUSP</b><span>Kiryat Universal Stablecoin Protocol</span></div>
+    </div>
+    <nav class="menu" id="menu" aria-label="Módulos"></nav>
+    <div class="sidefoot">Painel administrativo · Kiryat Bit</div>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <h1 id="viewTitle">Dashboard</h1>
+      <div class="topctl">
+        <div class="assetsel">
+          <label for="gAsset">Ativo</label>
+          <select id="gAsset"><option value="">Todos</option></select>
+        </div>
+        <div class="userchip">
+          <span class="who" id="whoami"></span>
+          <button type="button" onclick="CMMDAuth.logout()">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="view" id="v-dashboard"></section>
+    <section class="view" id="v-registry"></section>
+    <section class="view" id="v-treasury"></section>
+    <section class="view" id="v-reserves"></section>
+    <section class="view" id="v-investments"></section>
+    <section class="view" id="v-redemptions"></section>
+    <section class="view" id="v-oracle"></section>
+    <section class="view" id="v-por"></section>
+    <section class="view" id="v-multichain"></section>
+    <section class="view" id="v-alerts"></section>
+    <section class="view" id="v-audit"></section>
+    <section class="view" id="v-rbac"></section>
+  </main>
+</div>
+
+<!-- Gate de acesso restrito -->
+<div class="ovl" id="gate" hidden>
+  <div class="mbox">
+    <div class="lockic">🔒</div>
+    <h3>Acesso restrito</h3>
+    <p style="color:var(--muted)">Acesso restrito — peça a um superadmin do KUSP para conceder um papel à sua conta.</p>
+    <div class="mact" style="justify-content:center">
+      <a class="btn sec" href="index.html" style="text-decoration:none">Voltar ao site</a>
+      <button class="btn" type="button" onclick="location.reload()">Tentar novamente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal genérico (confirmação / formulário) -->
+<div class="ovl" id="modal" hidden>
+  <div class="mbox">
+    <h3 id="mTitle"></h3>
+    <div id="mBody"></div>
+    <div class="mact">
+      <button class="btn sec" type="button" id="mCancel">Cancelar</button>
+      <button class="btn" type="button" id="mOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= autenticação ================= */
+  if (!window.CMMDAuth || !CMMDAuth.requireAuth()) return; // redireciona p/ login.html?next=kusp.html
+  var session = CMMDAuth.getSession();
+  var token = session && session.token;
+
+  /* ================= estado global ================= */
+  var S = {
+    view: 'dashboard',
+    assets: [],          // registry (via /assets)
+    assetId: '',         // filtro global (id)
+    cache: {},
+    auditOffset: 0,
+  };
+
+  /* ================= helpers base ================= */
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // API_URL === '' significa mesma origem (Vercel); em dev local o site estático roda em outra porta.
+  var API_BASE = (window.CMMD_ENV && typeof window.CMMD_ENV.API_URL === 'string')
+    ? window.CMMD_ENV.API_URL.replace(/\/+$/, '')
+    : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : '');
+
+  async function kusp(path, opts) {
+    opts = opts || {};
+    var res = await fetch(API_BASE + '/api/kusp' + path, {
+      method: opts.method || (opts.body !== undefined ? 'POST' : 'GET'),
+      headers: Object.assign({ 'content-type': 'application/json', Authorization: 'Bearer ' + token }, opts.headers || {}),
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    var json = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var e = json && json.error || {};
+      var err = new Error(e.message || ('HTTP ' + res.status));
+      err.status = res.status; err.code = e.code; err.details = e.details;
+      throw err;
+    }
+    return json; // { data, meta? }
+  }
+
+  function toast(msg, type) {
+    var t = document.createElement('div');
+    t.className = 'toast ' + (type || 'info');
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .4s'; setTimeout(function () { t.remove(); }, 450); }, 5200);
+  }
+  function fail(err) {
+    if (err && err.status === 403) toast('Seu papel não permite esta ação', 'bad');
+    else toast((err && err.message) || 'Erro inesperado', 'bad');
+  }
+
+  /* modal genérico: confirm(title, html) → Promise<bool>; prompt-form via mForm */
+  var mResolve = null;
+  function openModal(title, bodyHtml, okLabel, danger) {
+    $('mTitle').textContent = title;
+    $('mBody').innerHTML = bodyHtml;
+    var ok = $('mOk');
+    ok.textContent = okLabel || 'Confirmar';
+    ok.className = 'btn' + (danger ? ' danger' : '');
+    $('modal').hidden = false;
+    return new Promise(function (resolve) { mResolve = resolve; });
+  }
+  function closeModal(val) { $('modal').hidden = true; if (mResolve) { mResolve(val); mResolve = null; } }
+  $('mCancel').addEventListener('click', function () { closeModal(false); });
+  $('mOk').addEventListener('click', function () { closeModal(true); });
+  $('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(false); });
+  function confirmAction(title, msg, okLabel, danger) {
+    return openModal(title, '<p style="color:var(--muted);font-size:13px">' + msg + '</p>', okLabel, danger);
+  }
+  /* formulário em modal: fields = [{id,label,type?,options?,value?,ph?,hint?}] → Promise<obj|null> */
+  function formModal(title, fields, okLabel) {
+    var html = '<div class="frm" style="grid-template-columns:1fr">' + fields.map(function (f) {
+      var inner;
+      if (f.type === 'select') {
+        inner = '<select id="mf_' + f.id + '">' + (f.options || []).map(function (o) {
+          var val = typeof o === 'string' ? o : o.value, lab = typeof o === 'string' ? o : o.label;
+          return '<option value="' + esc(val) + '"' + (f.value === val ? ' selected' : '') + '>' + esc(lab) + '</option>';
+        }).join('') + '</select>';
+      } else if (f.type === 'textarea') {
+        inner = '<textarea id="mf_' + f.id + '" rows="3" placeholder="' + esc(f.ph || '') + '">' + esc(f.value || '') + '</textarea>';
+      } else {
+        inner = '<input id="mf_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '">';
+      }
+      return '<div class="fld"><label>' + esc(f.label) + '</label>' + inner + (f.hint ? '<small>' + esc(f.hint) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+    return openModal(title, html, okLabel || 'Salvar').then(function (ok) {
+      if (!ok) return null;
+      var out = {};
+      fields.forEach(function (f) { var el = $('mf_' + f.id); out[f.id] = el ? el.value : ''; });
+      return out;
+    });
+  }
+
+  /* ---------- formatação pt-BR ---------- */
+  function fmtMoney(baseStr, currency) {
+    if (baseStr === null || baseStr === undefined || baseStr === '') return '—';
+    var neg = String(baseStr).trim().charAt(0) === '-';
+    var d = String(baseStr).replace(/[^\d]/g, '') || '0';
+    while (d.length < 3) d = '0' + d;
+    var ints = d.slice(0, -2), cents = d.slice(-2);
+    var n = ints.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (neg ? '-' : '') + (currency ? currency + ' ' : '') + n + ',' + cents;
+  }
+  /* "1.000,50" | "1000.50" | "1000" → "100050" (string de centavos) */
+  function parseMoney(input) {
+    var s = String(input || '').trim();
+    if (!s) return null;
+    s = s.replace(/[^\d.,-]/g, '');
+    var neg = s.charAt(0) === '-'; s = s.replace(/-/g, '');
+    var intPart = s, frac = '';
+    var lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
+    var sep = Math.max(lastComma, lastDot);
+    if (sep >= 0 && s.length - sep - 1 <= 2) { intPart = s.slice(0, sep); frac = s.slice(sep + 1); }
+    intPart = intPart.replace(/[.,]/g, '');
+    frac = (frac + '00').slice(0, 2);
+    var cents = (intPart || '0') + frac;
+    cents = cents.replace(/^0+(?=\d)/, '');
+    if (!/^\d+$/.test(cents)) return null;
+    return (neg ? '-' : '') + cents;
+  }
+  /* unidades-base de token → decimal legível */
+  function fmtUnits(baseStr, decimals) {
+    if (baseStr === null || baseStr === undefined || baseStr === '') return '—';
+    var d = Number(decimals || 0);
+    var s = String(baseStr).replace(/[^\d]/g, '') || '0';
+    if (d === 0) return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    while (s.length <= d) s = '0' + s;
+    var ints = s.slice(0, -d).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    var frac = s.slice(-d).replace(/0+$/, '');
+    return ints + (frac ? ',' + frac : '');
+  }
+  /* decimal → string unidades-base (10^decimals) */
+  function parseUnits(input, decimals) {
+    var s = String(input || '').trim().replace(/\./g, '').replace(',', '.');
+    if (!s || isNaN(Number(s))) return null;
+    var parts = s.split('.');
+    var ints = parts[0] || '0', frac = (parts[1] || '');
+    var d = Number(decimals || 0);
+    frac = (frac + Array(d + 1).join('0')).slice(0, d);
+    var out = (ints + frac).replace(/^0+(?=\d)/, '');
+    return /^\d+$/.test(out) ? out : null;
+  }
+  function fmtBps(bps) {
+    if (bps === null || bps === undefined) return '—';
+    return (Number(bps) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var dt = new Date(iso);
+    if (isNaN(dt)) return esc(iso);
+    return dt.toLocaleDateString('pt-BR') + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function shortAddr(a) { a = String(a || ''); return a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-5) : a; }
+  window.KUSPcopy = function (txt) {
+    navigator.clipboard.writeText(txt).then(function () { toast('Copiado.', 'ok'); }, function () { toast('Não foi possível copiar.', 'bad'); });
+  };
+
+  /* ---------- blocos de UI reutilizáveis ---------- */
+  function spinner() { return '<div class="card"><div class="spin"></div></div>'; }
+  function skel(n) {
+    var i, h = '<div class="skel">';
+    for (i = 0; i < (n || 4); i++) h += '<i style="width:' + (60 + Math.random() * 35) + '%"></i>';
+    return h + '</div>';
+  }
+  function emptyBox(title, hint) {
+    return '<div class="empty"><b>' + esc(title) + '</b>' + esc(hint || '') + '</div>';
+  }
+  function tbl(cols, rowsHtml, emptyTitle, emptyHint) {
+    if (!rowsHtml) return emptyBox(emptyTitle || 'Nada por aqui', emptyHint || '');
+    return '<div class="tablewrap"><table class="tb"><thead><tr>' +
+      cols.map(function (c) { return '<th class="' + (c.r ? 'r' : '') + '">' + esc(c.t || c) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+  }
+  function sevBadge(sev) {
+    var map = { CRITICAL: 'bad', HIGH: 'orange', WARNING: 'warn', INFO: 'info' };
+    return '<span class="bdg ' + (map[sev] || 'mut') + '">' + esc(sev) + '</span>';
+  }
+  function statusBadge(st) {
+    var map = { ACTIVE: 'ok', PAID: 'ok', APPROVED: 'ok', CONFIRMED: 'ok', VERIFIED: 'ok', RESOLVED: 'ok', PUBLISHED: 'ok',
+      PENDING: 'warn', REQUESTED: 'info', IN_REVIEW: 'info', AWAITING_APPROVAL: 'warn', AWAITING_LIQUIDITY: 'warn', PROCESSING: 'info',
+      REJECTED: 'bad', CANCELLED: 'mut', INVESTIGATING: 'orange', SUSPENDED: 'bad', PAUSED: 'warn', DRAFT: 'mut', OPEN: 'warn',
+      MATURED: 'gold', REDEEMED: 'mut' };
+    return '<span class="bdg ' + (map[st] || 'mut') + '">' + esc(st || '—') + '</span>';
+  }
+  function assetByIdOrCode(key) {
+    for (var i = 0; i < S.assets.length; i++) {
+      var a = S.assets[i];
+      if (a.id === key || a.assetCode === key) return a;
+    }
+    return null;
+  }
+  function curAsset() { return S.assetId ? assetByIdOrCode(S.assetId) : null; }
+  function needAsset(viewEl) {
+    viewEl.innerHTML = '<div class="banner info"><span>ℹ️</span><div>Selecione um <b>ativo</b> no seletor do topo para usar este módulo.</div></div>';
+  }
+  function assetOptions(selected) {
+    return S.assets.map(function (a) {
+      return '<option value="' + esc(a.id) + '"' + (a.id === selected ? ' selected' : '') + '>' + esc(a.assetCode + ' — ' + a.name) + '</option>';
+    }).join('');
+  }
+
+  /* ================= navegação ================= */
+  var MODULES = [
+    ['dashboard', 'Dashboard', '📊'],
+    ['registry', 'Stablecoins (Registry)', '🪙'],
+    ['treasury', 'Tesouraria', '🏦'],
+    ['reserves', 'Reservas', '🛡️'],
+    ['investments', 'Investimentos', '📈'],
+    ['redemptions', 'Resgates', '↩️'],
+    ['oracle', 'Oráculo de Preço', '🔮'],
+    ['por', 'Proof of Reserves', '📜'],
+    ['multichain', 'Multichain', '⛓️'],
+    ['alerts', 'Alertas & Conciliação', '🚨'],
+    ['audit', 'Auditoria', '🧾'],
+    ['rbac', 'Papéis (RBAC)', '👥'],
+  ];
+  var RENDER = {}; // preenchido por módulo abaixo
+
+  function buildMenu() {
+    $('menu').innerHTML = MODULES.map(function (m) {
+      return '<button type="button" data-v="' + m[0] + '" aria-current="' + (m[0] === S.view) + '"><span class="ic">' + m[2] + '</span>' + esc(m[1]) + '</button>';
+    }).join('');
+    $('menu').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { show(b.getAttribute('data-v')); });
+    });
+  }
+  function show(view) {
+    S.view = view;
+    $('menu').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-v') === view)); });
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + view); });
+    var m = MODULES.filter(function (x) { return x[0] === view; })[0];
+    $('viewTitle').textContent = m ? m[1] : view;
+    var el = $('v-' + view);
+    el.innerHTML = spinner();
+    Promise.resolve().then(function () { return RENDER[view](el); }).catch(function (err) {
+      el.innerHTML = '<div class="banner bad"><span>⚠️</span><div>' + esc(err.message || 'Falha ao carregar') + '</div></div>';
+      fail(err);
+    });
+  }
+  window.KUSPgo = show;
+
+  /* ================= 1. DASHBOARD ================= */
+  RENDER.dashboard = async function (el) {
+    var r = await kusp('/dashboard');
+    var d = r.data || {};
+    var assets = d.assets || [];
+    var alerts = (d.alerts && d.alerts.openAlerts) || {};
+    var sums = {}; // por moeda
+    assets.forEach(function (a) {
+      var c = a.coverage;
+      if (!c) return;
+      var cur = c.currency || 'BRL';
+      sums[cur] = sums[cur] || { obl: 0n, eli: 0n, liq: 0n };
+      try {
+        sums[cur].obl += BigInt(c.obligationsBase || 0);
+        sums[cur].eli += BigInt(c.eligibleBase || 0);
+        sums[cur].liq += BigInt(c.immediateLiquidityBase || 0);
+      } catch (_) {}
+    });
+    var curs = Object.keys(sums);
+    var sumCards = curs.map(function (cur) {
+      return '<div class="stat"><span>Obrigações (' + esc(cur) + ')</span><b>' + fmtMoney(sums[cur].obl.toString(), cur) + '</b></div>' +
+        '<div class="stat"><span>Reservas elegíveis (' + esc(cur) + ')</span><b>' + fmtMoney(sums[cur].eli.toString(), cur) + '</b></div>' +
+        '<div class="stat"><span>Liquidez imediata (' + esc(cur) + ')</span><b>' + fmtMoney(sums[cur].liq.toString(), cur) + '</b></div>';
+    }).join('');
+
+    var rows = assets.map(function (a) {
+      var cov;
+      if (!a.coverage || a.coverage.dataComplete === false) {
+        cov = '<span class="bdg warn">DADOS INSUFICIENTES</span>';
+      } else {
+        var bps = Number(a.coverage.coverageBps);
+        var cls = bps >= 10000 ? 'ok' : (bps >= 9000 ? 'warn' : 'bad');
+        cov = '<span class="bdg ' + cls + '">' + fmtBps(bps) + '</span>';
+      }
+      return '<tr>' +
+        '<td><b>' + esc(a.assetCode) + '</b><br><small style="color:var(--muted)">' + esc(a.name) + '</small></td>' +
+        '<td>' + statusBadge(a.status) + '</td>' +
+        '<td class="r mono">' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + (a.priceStale ? ' <span class="bdg warn">STALE</span>' : '') + '</td>' +
+        '<td>' + cov + '</td>' +
+        '<td><small style="color:var(--muted)">' + (a.coverage ? fmtDate(a.coverage.computedAt) : '—') + '</small></td>' +
+        '</tr>';
+    }).join('');
+
+    var alertBadges = ['CRITICAL', 'HIGH', 'WARNING', 'INFO'].map(function (s) {
+      var n = alerts[s] || 0;
+      return sevBadge(s).replace('</span>', ' · ' + n + '</span>');
+    }).join(' ');
+
+    el.innerHTML =
+      '<div class="cardrow">' +
+        '<div class="stat"><span>Stablecoins</span><b>' + assets.length + '</b></div>' +
+        sumCards +
+        '<div class="stat"><span>Resgates (total)</span><b>' + esc(d.totalRedemptions != null ? d.totalRedemptions : '—') + '</b></div>' +
+        '<div class="stat"><span>Exceções abertas</span><b>' + esc((d.alerts && d.alerts.openExceptions) != null ? d.alerts.openExceptions : '—') + '</b></div>' +
+      '</div>' +
+      '<div class="card"><div class="sechead"><h2>Alertas abertos</h2><button class="btn sec sm" onclick="KUSPgo(\'alerts\')">Ver todos</button></div><div>' + alertBadges + '</div></div>' +
+      '<div class="card"><div class="sechead"><h2>Ativos</h2><button class="btn sec sm" onclick="KUSPgo(\'registry\')">Registry</button></div>' +
+        tbl(['Ativo', 'Status', { t: 'Preço de referência', r: 1 }, 'Cobertura', 'Calculada em'], rows, 'Nenhum ativo', 'Crie o primeiro no módulo Registry.') +
+      '</div>' +
+      '<div class="card"><h2>Multichain</h2><div class="kv">' +
+        '<span>Redes cadastradas</span><b>' + esc((d.multichain && d.multichain.chains && d.multichain.chains.length) || 0) + '</b>' +
+        '<span>Último sync de supply</span><b>' + fmtDate(d.multichain && d.multichain.lastSupplySyncAt) + '</b>' +
+      '</div></div>';
+  };
+
+  /* ================= 2. REGISTRY ================= */
+  var KUSPreg = window.KUSPreg = {};
+  RENDER.registry = async function (el) {
+    var _a = await kusp('/assets');
+    var _b = await kusp('/issuers').catch(function () { return { data: [] }; });
+    var assets = _a.data || [];
+    S.assets = assets; refreshAssetSelect();
+    var issuers = _b.data || [];
+
+    var rows = assets.map(function (a) {
+      return '<tr>' +
+        '<td><b>' + esc(a.assetCode) + '</b> · ' + esc(a.symbol || '') + '<br><small style="color:var(--muted)">' + esc(a.name) + '</small></td>' +
+        '<td>' + statusBadge(a.status) + '</td>' +
+        '<td class="r mono">' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</td>' +
+        '<td>' + (a.redeemable ? '<span class="bdg ok">Resgatável</span>' : '<span class="bdg mut">Não resgatável</span>') + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn sec sm" onclick="KUSPreg.detail(\'' + esc(a.id) + '\')">Detalhes</button>' +
+          '<button class="btn sec sm" onclick="KUSPreg.edit(\'' + esc(a.id) + '\')">Editar</button>' +
+          '<button class="btn sec sm" onclick="KUSPreg.revisions(\'' + esc(a.id) + '\')">Revisões</button>' +
+        '</td></tr>';
+    }).join('');
+
+    var issuerRows = issuers.map(function (i) {
+      return '<tr><td><b>' + esc(i.name) + '</b></td><td class="mono">' + esc(i.document || '—') + '</td><td>' + esc(i.contactEmail || '—') + '</td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><div class="sechead"><h2>Stablecoins registradas</h2><button class="btn" id="regNew">+ Nova stablecoin</button></div>' +
+        tbl(['Ativo', 'Status', { t: 'Preço ref.', r: 1 }, 'Resgate', 'Ações'], rows, 'Nenhum ativo', 'Crie o primeiro com o botão acima.') +
+      '</div>' +
+      '<div id="regDetail"></div>' +
+      '<div class="card"><div class="sechead"><h2>Emissores</h2><button class="btn sec" id="issNew">+ Novo emissor</button></div>' +
+        tbl(['Nome', 'Documento', 'Contato'], issuerRows, 'Nenhum emissor', 'Cadastre o emissor responsável pelos ativos.') +
+      '</div>';
+
+    $('regNew').addEventListener('click', function () {
+      formModal('Nova stablecoin', [
+        { id: 'assetCode', label: 'Código do ativo (ex.: KBRL)', ph: 'KBRL' },
+        { id: 'name', label: 'Nome', ph: 'Kiryat BRL' },
+        { id: 'symbol', label: 'Símbolo', ph: 'KBRL' },
+        { id: 'decimals', label: 'Decimais do token', type: 'number', value: '6' },
+        { id: 'referencePrice', label: 'Preço de referência (ex.: 1.00)', value: '1.00' },
+        { id: 'referenceCurrency', label: 'Moeda de referência', type: 'select', options: ['BRL', 'USD', 'EUR'], value: 'BRL' },
+        { id: 'redeemable', label: 'Resgatável?', type: 'select', options: [{ value: 'true', label: 'Sim' }, { value: 'false', label: 'Não' }] },
+        { id: 'issuerId', label: 'Emissor (opcional)', type: 'select', options: [{ value: '', label: '— sem emissor —' }].concat(issuers.map(function (i) { return { value: i.id, label: i.name }; })) },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        var body = { assetCode: v.assetCode.trim(), name: v.name.trim(), symbol: v.symbol.trim(), decimals: Number(v.decimals), referencePrice: v.referencePrice.trim(), referenceCurrency: v.referenceCurrency, redeemable: v.redeemable === 'true' };
+        if (v.issuerId) body.issuerId = v.issuerId;
+        kusp('/assets', { body: body }).then(function () { toast('Stablecoin criada.', 'ok'); show('registry'); }).catch(fail);
+      });
+    });
+    $('issNew').addEventListener('click', function () {
+      formModal('Novo emissor', [
+        { id: 'name', label: 'Nome / razão social' },
+        { id: 'document', label: 'CNPJ / documento' },
+        { id: 'contactEmail', label: 'E-mail de contato', type: 'email' },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        kusp('/issuers', { body: { name: v.name.trim(), document: v.document.trim(), contactEmail: v.contactEmail.trim() } })
+          .then(function () { toast('Emissor criado.', 'ok'); show('registry'); }).catch(fail);
+      });
+    });
+  };
+
+  KUSPreg.detail = function (id) {
+    var box = $('regDetail');
+    box.innerHTML = spinner();
+    kusp('/assets/' + encodeURIComponent(id)).then(function (r) {
+      var d = r.data || {}; var a = d.asset || {};
+      var deps = (d.deployments || []).map(function (dep) {
+        return '<tr><td>' + esc(dep.chainKey || dep.chainName || dep.chainId) + '</td>' +
+          '<td class="mono">' + esc(shortAddr(dep.contractAddress)) + ' <button class="copybtn" onclick="KUSPcopy(\'' + esc(dep.contractAddress) + '\')">copiar</button></td>' +
+          '<td>' + (dep.isCanonical ? '<span class="bdg gold">Canônico</span>' : '—') + '</td></tr>';
+      }).join('');
+      var sup = d.latestSupply;
+      box.innerHTML = '<div class="card"><div class="sechead"><h2>Detalhes — ' + esc(a.assetCode) + '</h2>' +
+        '<button class="btn sec sm" onclick="document.getElementById(\'regDetail\').innerHTML=\'\'">Fechar</button></div>' +
+        '<div class="kv">' +
+          '<span>Nome</span><b>' + esc(a.name) + '</b>' +
+          '<span>Símbolo</span><b>' + esc(a.symbol) + '</b>' +
+          '<span>Decimais</span><b>' + esc(a.decimals) + '</b>' +
+          '<span>Status</span><b>' + esc(a.status) + '</b>' +
+          '<span>Preço ref.</span><b>' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</b>' +
+          '<span>Emissor</span><b>' + esc((d.issuer && d.issuer.name) || '—') + '</b>' +
+          '<span>Supply total</span><b>' + (sup ? fmtUnits(sup.totalSupply, a.decimals) : '—') + '</b>' +
+          '<span>Circulante</span><b>' + (sup ? fmtUnits(sup.circulatingSupply, a.decimals) : '—') + '</b>' +
+        '</div><h3>Deployments</h3>' + tbl(['Rede', 'Contrato', 'Canônico'], deps, 'Sem deployments', 'Cadastre no módulo Multichain.') +
+        '</div>';
+      box.scrollIntoView({ behavior: 'smooth' });
+    }).catch(fail);
+  };
+  KUSPreg.edit = function (id) {
+    var a = assetByIdOrCode(id); if (!a) return;
+    formModal('Editar — ' + a.assetCode, [
+      { id: 'name', label: 'Nome', value: a.name },
+      { id: 'description', label: 'Descrição', type: 'textarea', value: a.description || '' },
+      { id: 'status', label: 'Status', type: 'select', options: ['DRAFT', 'ACTIVE', 'PAUSED', 'SUSPENDED', 'RETIRED'], value: a.status },
+      { id: 'referencePrice', label: 'Preço de referência', value: a.referencePrice },
+    ], 'Salvar').then(function (v) {
+      if (!v) return;
+      kusp('/assets/' + encodeURIComponent(id), { method: 'PATCH', body: { name: v.name, description: v.description, status: v.status, referencePrice: v.referencePrice } })
+        .then(function () { toast('Ativo atualizado.', 'ok'); show('registry'); }).catch(fail);
+    });
+  };
+  KUSPreg.revisions = function (id) {
+    kusp('/assets/' + encodeURIComponent(id) + '/revisions').then(function (r) {
+      var rows = (r.data || []).map(function (rev) {
+        return '<tr><td class="mono">' + esc(rev.revision || rev.id) + '</td><td>' + esc(rev.changedBy || rev.actor || '—') + '</td><td>' + fmtDate(rev.createdAt || rev.at) + '</td><td class="mono" style="font-size:11px">' + esc(JSON.stringify(rev.changes || rev.diff || rev.data || {}).slice(0, 160)) + '</td></tr>';
+      }).join('');
+      openModal('Revisões do ativo', tbl(['Rev.', 'Autor', 'Data', 'Alterações'], rows, 'Sem revisões', ''), 'Fechar');
+    }).catch(fail);
+  };
+
+  /* ================= 3. TESOURARIA ================= */
+  var KUSPtr = window.KUSPtr = {};
+  RENDER.treasury = async function (el) {
+    var qs = S.assetId ? ('?assetId=' + encodeURIComponent(S.assetId)) : '';
+    var accs = (await kusp('/treasury/accounts')).data || [];
+    var movs = (await kusp('/treasury/movements' + qs).catch(function () { return { data: [] }; })).data || [];
+    var bals = (await kusp('/treasury/balances' + qs).catch(function () { return { data: [] }; })).data || [];
+    var apprs = (await kusp('/approvals?status=PENDING').catch(function () { return { data: [] }; })).data || [];
+
+    var accRows = accs.map(function (a) {
+      return '<tr><td><b>' + esc(a.institution) + '</b><br><small style="color:var(--muted)">' + esc(a.holderName || '') + '</small></td>' +
+        '<td class="mono">' + esc((a.agency ? a.agency + ' / ' : '') + a.accountNumber) + '</td>' +
+        '<td>' + esc(a.currency) + '</td>' +
+        '<td>' + (a.verifiedAt || a.verified || a.status === 'VERIFIED' ? '<span class="bdg ok">Verificada</span>' : '<span class="bdg warn">Pendente</span>') + '</td>' +
+        '<td>' + (a.verifiedAt || a.verified || a.status === 'VERIFIED' ? '' : '<button class="btn sec sm" onclick="KUSPtr.verify(\'' + esc(a.id) + '\')">Verificar</button>') + '</td></tr>';
+    }).join('');
+
+    var balRows = (Array.isArray(bals) ? bals : []).map(function (b) {
+      return '<tr><td>' + esc(b.institution || b.accountId || '—') + '</td><td>' + esc(b.currency || '') + '</td><td class="r mono">' + fmtMoney(b.balanceBase || b.balance, b.currency) + '</td></tr>';
+    }).join('');
+
+    var movRows = movs.map(function (m) {
+      return '<tr><td>' + fmtDate(m.createdAt) + '</td>' +
+        '<td>' + (m.direction === 'IN' ? '<span class="bdg ok">ENTRADA</span>' : '<span class="bdg bad">SAÍDA</span>') + '<br><small style="color:var(--muted)">' + esc(m.kind) + '</small></td>' +
+        '<td class="r mono">' + fmtMoney(m.amountBase, m.currency) + '</td>' +
+        '<td>' + statusBadge(m.status) + '</td>' +
+        '<td class="mono" style="font-size:11px">' + esc(m.reference || '—') + '</td>' +
+        '<td class="actions">' +
+          (m.status === 'PENDING' || m.status === 'AWAITING_PROOF' ?
+            '<button class="btn sm ok" onclick="KUSPtr.confirm(\'' + esc(m.id) + '\')">Confirmar</button>' +
+            '<button class="btn sm danger" onclick="KUSPtr.reject(\'' + esc(m.id) + '\')">Rejeitar</button>' : '') +
+        '</td></tr>';
+    }).join('');
+
+    var apprRows = apprs.map(function (p) {
+      return '<tr><td>' + esc(p.kind || p.entity || 'Aprovação') + '</td><td class="mono" style="font-size:11px">' + esc(p.summary || p.reference || p.entityId || '') + '</td><td>' + fmtDate(p.createdAt) + '</td>' +
+        '<td class="actions"><button class="btn sm ok" onclick="KUSPtr.approve(\'' + esc(p.id) + '\')">Aprovar</button>' +
+        '<button class="btn sm danger" onclick="KUSPtr.rejectAppr(\'' + esc(p.id) + '\')">Rejeitar</button></td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      (apprs.length ? '<div class="banner warn"><span>⏳</span><div><b>' + apprs.length + '</b> aprovação(ões) pendente(s) exigem sua atenção abaixo.</div></div>' : '') +
+      '<div class="card"><div class="sechead"><h2>Contas bancárias</h2><button class="btn" id="trNewAcc">+ Nova conta</button></div>' +
+        tbl(['Instituição', 'Conta', 'Moeda', 'Verificação', 'Ações'], accRows, 'Nenhuma conta', 'Cadastre a primeira conta da tesouraria.') +
+      '</div>' +
+      '<div class="card"><h2>Saldos</h2>' + tbl(['Conta', 'Moeda', { t: 'Saldo', r: 1 }], balRows, 'Sem saldos', 'Movimentações confirmadas aparecem aqui.') + '</div>' +
+      '<div class="card"><div class="sechead"><h2>Movimentações</h2><button class="btn" id="trNewMov">+ Nova movimentação</button></div>' +
+        tbl(['Data', 'Tipo', { t: 'Valor', r: 1 }, 'Status', 'Referência', 'Ações'], movRows, 'Nenhuma movimentação', 'Registre depósitos, saques e pagamentos.') +
+      '</div>' +
+      '<div class="card"><h2>Aprovações pendentes</h2>' + tbl(['Tipo', 'Resumo', 'Criada em', 'Ações'], apprRows, 'Nenhuma aprovação pendente', 'Operações que exigem dupla aprovação aparecem aqui.') + '</div>';
+
+    $('trNewAcc').addEventListener('click', function () {
+      formModal('Nova conta bancária', [
+        { id: 'institution', label: 'Instituição (banco)' },
+        { id: 'agency', label: 'Agência (opcional)' },
+        { id: 'accountNumber', label: 'Número da conta' },
+        { id: 'currency', label: 'Moeda', type: 'select', options: ['BRL', 'USD', 'EUR'], value: 'BRL' },
+        { id: 'holderName', label: 'Titular' },
+        { id: 'holderDocument', label: 'Documento do titular (CNPJ/CPF)' },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        var body = { institution: v.institution.trim(), accountNumber: v.accountNumber.trim(), currency: v.currency, holderName: v.holderName.trim(), holderDocument: v.holderDocument.trim() };
+        if (v.agency) body.agency = v.agency.trim();
+        kusp('/treasury/accounts', { body: body }).then(function () { toast('Conta criada.', 'ok'); show('treasury'); }).catch(fail);
+      });
+    });
+    $('trNewMov').addEventListener('click', function () {
+      formModal('Nova movimentação', [
+        { id: 'accountId', label: 'Conta', type: 'select', options: accs.map(function (a) { return { value: a.id, label: a.institution + ' · ' + a.accountNumber + ' (' + a.currency + ')' }; }) },
+        { id: 'direction', label: 'Direção', type: 'select', options: [{ value: 'IN', label: 'ENTRADA (IN)' }, { value: 'OUT', label: 'SAÍDA (OUT)' }] },
+        { id: 'kind', label: 'Tipo', type: 'select', options: ['DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'YIELD', 'FEE', 'REDEMPTION_PAYOUT', 'ADJUSTMENT'] },
+        { id: 'amount', label: 'Valor (ex.: 1.000,50)', ph: '0,00', hint: 'Informe no formato brasileiro; será enviado em centavos.' },
+        { id: 'currency', label: 'Moeda', type: 'select', options: ['BRL', 'USD', 'EUR'], value: 'BRL' },
+        { id: 'assetId', label: 'Ativo vinculado (opcional)', type: 'select', options: [{ value: '', label: '— nenhum —' }].concat(S.assets.map(function (a) { return { value: a.id, label: a.assetCode }; })), value: S.assetId || '' },
+        { id: 'reference', label: 'Referência (opcional)' },
+        { id: 'proofRef', label: 'Comprovante (URL/hash, opcional)' },
+      ], 'Registrar').then(function (v) {
+        if (!v) return;
+        var cents = parseMoney(v.amount);
+        if (!cents) { toast('Valor inválido. Use o formato 1.000,50.', 'bad'); return; }
+        var body = { accountId: v.accountId, direction: v.direction, kind: v.kind, amountBase: cents, currency: v.currency };
+        if (v.assetId) body.assetId = v.assetId;
+        if (v.reference) body.reference = v.reference.trim();
+        if (v.proofRef) body.proofRef = v.proofRef.trim();
+        kusp('/treasury/movements', { body: body }).then(function (r) {
+          if (r.meta && r.meta.approvalRequired) toast('Movimentação registrada — exige aprovação de outro operador.', 'info');
+          else toast('Movimentação registrada.', 'ok');
+          show('treasury');
+        }).catch(fail);
+      });
+    });
+  };
+  KUSPtr.verify = function (id) {
+    formModal('Verificar conta', [{ id: 'verificationNote', label: 'Nota de verificação', type: 'textarea', ph: 'Como a titularidade foi conferida' }], 'Verificar').then(function (v) {
+      if (!v) return;
+      kusp('/treasury/accounts/' + encodeURIComponent(id) + '/verify', { body: { verificationNote: v.verificationNote } })
+        .then(function () { toast('Conta verificada.', 'ok'); show('treasury'); }).catch(fail);
+    });
+  };
+  KUSPtr.confirm = function (id) {
+    formModal('Confirmar movimentação', [{ id: 'proofRef', label: 'Comprovante (URL ou hash) — obrigatório' }], 'Confirmar').then(function (v) {
+      if (!v) return;
+      if (!v.proofRef.trim()) { toast('Informe o comprovante.', 'bad'); return; }
+      kusp('/treasury/movements/' + encodeURIComponent(id) + '/confirm', { body: { proofRef: v.proofRef.trim() } })
+        .then(function () { toast('Movimentação confirmada.', 'ok'); show('treasury'); }).catch(fail);
+    });
+  };
+  KUSPtr.reject = function (id) {
+    formModal('Rejeitar movimentação', [{ id: 'reason', label: 'Motivo', type: 'textarea' }], 'Rejeitar').then(function (v) {
+      if (!v) return;
+      kusp('/treasury/movements/' + encodeURIComponent(id) + '/reject', { body: { reason: v.reason } })
+        .then(function () { toast('Movimentação rejeitada.', 'ok'); show('treasury'); }).catch(fail);
+    });
+  };
+  KUSPtr.approve = function (id) {
+    confirmAction('Aprovar operação', 'Confirma a aprovação desta operação pendente? A ação fica registrada na auditoria.', 'Aprovar').then(function (ok) {
+      if (!ok) return;
+      kusp('/approvals/' + encodeURIComponent(id) + '/approve', { body: {} })
+        .then(function () { toast('Operação aprovada.', 'ok'); show('treasury'); }).catch(fail);
+    });
+  };
+  KUSPtr.rejectAppr = function (id) {
+    formModal('Rejeitar aprovação', [{ id: 'reason', label: 'Motivo', type: 'textarea' }], 'Rejeitar').then(function (v) {
+      if (!v) return;
+      kusp('/approvals/' + encodeURIComponent(id) + '/reject', { body: { reason: v.reason } })
+        .then(function () { toast('Operação rejeitada.', 'ok'); show('treasury'); }).catch(fail);
+    });
+  };
+
+  /* ================= 4. RESERVAS ================= */
+  var KUSPrs = window.KUSPrs = {};
+  RENDER.reserves = async function (el) {
+    var a = curAsset();
+    if (!a) return needAsset(el);
+    var id = a.id;
+    var pol = (await kusp('/reserve/' + id + '/policy').catch(function () { return { data: null }; })).data;
+    var latest = (await kusp('/reserve/' + id + '/latest').catch(function () { return { data: null }; })).data;
+    var hist = (await kusp('/reserve/' + id + '/history').catch(function () { return { data: [] }; })).data || [];
+    var cur = (latest && latest.currency) || 'BRL';
+
+    function statCard(label, val, small) {
+      return '<div class="stat"><span>' + label + '</span><b>' + val + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</div>';
+    }
+    var latestHtml;
+    if (!latest) {
+      latestHtml = emptyBox('Nenhum cálculo de cobertura', 'Clique em "Recalcular cobertura" para gerar o primeiro snapshot.');
+    } else {
+      var incomplete = latest.dataComplete === false;
+      latestHtml =
+        (incomplete ? '<div class="banner warn"><span>⚠️</span><div><b>Dados insuficientes — cobertura não pode ser atestada.</b>' +
+          (latest.details ? '<br><small>' + esc(typeof latest.details === 'string' ? latest.details : JSON.stringify(latest.details)) + '</small>' : '') + '</div></div>' : '') +
+        '<div class="cardrow">' +
+          statCard('Obrigações de resgate', fmtMoney(latest.obligationsBase, cur)) +
+          statCard('Reservas elegíveis', fmtMoney(latest.eligibleBase, cur)) +
+          statCard('Liquidez imediata', fmtMoney(latest.immediateLiquidityBase, cur)) +
+          statCard('Invest. resgatáveis', fmtMoney(latest.redeemableInvestmentsBase, cur)) +
+          statCard('Invest. a vencer', fmtMoney(latest.maturingInvestmentsBase, cur)) +
+          statCard('Em trânsito', fmtMoney(latest.inTransitBase, cur)) +
+          statCard('Comprometido c/ resgates', fmtMoney(latest.committedToRedemptionsBase, cur)) +
+          statCard('Exceções abertas', esc(latest.openExceptions != null ? latest.openExceptions : '—')) +
+          statCard('Cobertura', incomplete ? '<span class="bdg warn">DADOS INSUFICIENTES</span>' : fmtBps(latest.coverageBps), 'Calculada em ' + fmtDate(latest.computedAt)) +
+        '</div>';
+    }
+
+    var histRows = hist.map(function (h) {
+      return '<tr><td>' + fmtDate(h.computedAt || h.createdAt) + '</td>' +
+        '<td>' + (h.dataComplete === false ? '<span class="bdg warn">INCOMPLETO</span>' : fmtBps(h.coverageBps)) + '</td>' +
+        '<td class="r mono">' + fmtMoney(h.obligationsBase, cur) + '</td>' +
+        '<td class="r mono">' + fmtMoney(h.eligibleBase, cur) + '</td>' +
+        '<td class="r mono">' + fmtMoney(h.immediateLiquidityBase, cur) + '</td></tr>';
+    }).join('');
+
+    var p = pol || {};
+    el.innerHTML =
+      '<div class="card"><div class="sechead"><h2>Cobertura atual — ' + esc(a.assetCode) + '</h2>' +
+        '<button class="btn" id="rsCompute">⟳ Recalcular cobertura</button></div>' + latestHtml + '</div>' +
+      '<div class="card"><h2>Política de reservas</h2>' +
+        '<div class="frm">' +
+          '<div class="fld"><label>Cobertura mínima (bps)</label><input id="pMin" type="number" value="' + esc(p.minCoverageBps != null ? p.minCoverageBps : 10000) + '"><small>' + fmtBps(p.minCoverageBps != null ? p.minCoverageBps : 10000) + '</small></div>' +
+          '<div class="fld"><label>Liquidez imediata mínima (bps)</label><input id="pLiq" type="number" value="' + esc(p.minImmediateLiquidityBps != null ? p.minImmediateLiquidityBps : 2000) + '"></div>' +
+          '<div class="fld"><label>Cobertura crítica (bps)</label><input id="pCrit" type="number" value="' + esc(p.criticalCoverageBps != null ? p.criticalCoverageBps : 9500) + '"></div>' +
+          '<div class="fld"><label>Exposição máx. por instituição (bps)</label><input id="pExp" type="number" value="' + esc(p.maxInstitutionExposureBps != null ? p.maxInstitutionExposureBps : 5000) + '"></div>' +
+          '<div class="fld" style="grid-column:1/-1"><label>Classes elegíveis (separadas por vírgula)</label>' +
+            '<input id="pCls" value="' + esc((p.eligibleClasses || ['CASH', 'GOV_BOND', 'CDB']).join(', ')) + '"><small>Ex.: CASH, GOV_BOND, CDB</small></div>' +
+          '<button class="btn" id="rsSavePol">Salvar política</button>' +
+        '</div></div>' +
+      '<div class="card"><h2>Histórico de cobertura</h2>' +
+        tbl(['Data', 'Cobertura', { t: 'Obrigações', r: 1 }, { t: 'Elegíveis', r: 1 }, { t: 'Liquidez', r: 1 }], histRows, 'Sem histórico', 'Cada recálculo gera um registro.') +
+      '</div>';
+
+    $('rsCompute').addEventListener('click', function () {
+      var b = $('rsCompute'); b.disabled = true; b.textContent = 'Calculando…';
+      kusp('/reserve/' + id + '/compute', { body: {} }).then(function () { toast('Cobertura recalculada.', 'ok'); show('reserves'); })
+        .catch(function (e) { fail(e); b.disabled = false; b.textContent = '⟳ Recalcular cobertura'; });
+    });
+    $('rsSavePol').addEventListener('click', function () {
+      var body = {
+        minCoverageBps: Number($('pMin').value),
+        minImmediateLiquidityBps: Number($('pLiq').value),
+        criticalCoverageBps: Number($('pCrit').value),
+        maxInstitutionExposureBps: Number($('pExp').value),
+        eligibleClasses: $('pCls').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+      };
+      kusp('/reserve/' + id + '/policy', { method: 'PUT', body: body })
+        .then(function () { toast('Política salva.', 'ok'); }).catch(fail);
+    });
+  };
+
+  /* ================= 5. INVESTIMENTOS ================= */
+  var KUSPinv = window.KUSPinv = {};
+  RENDER.investments = async function (el) {
+    var qs = [];
+    if (S.assetId) qs.push('assetId=' + encodeURIComponent(S.assetId));
+    var sf = S.cache.invStatus || '';
+    if (sf) qs.push('status=' + encodeURIComponent(sf));
+    var list = (await kusp('/investments' + (qs.length ? '?' + qs.join('&') : ''))).data || [];
+
+    var liqMap = { IMMEDIATE: ['ok', 'Imediata'], SCHEDULED: ['info', 'Agendada'], AT_MATURITY: ['warn', 'No vencimento'] };
+    var rows = list.map(function (iv) {
+      var lq = liqMap[iv.liquidityClass] || ['mut', iv.liquidityClass];
+      return '<tr><td><b>' + esc(iv.institution) + '</b><br><small style="color:var(--muted)">' + esc(iv.instrument) + '</small></td>' +
+        '<td class="r mono">' + fmtMoney(iv.principalBase, iv.currency) + '</td>' +
+        '<td><span class="bdg ' + lq[0] + '">' + esc(lq[1]) + '</span>' + (iv.liquidityDays ? '<br><small style="color:var(--muted)">D+' + esc(iv.liquidityDays) + '</small>' : '') + '</td>' +
+        '<td class="mono">' + fmtBps(iv.rateBps) + '<br><small style="color:var(--muted)">' + (iv.rateType === 'CONTRACTED' ? 'contratada' : 'estimada') + '</small></td>' +
+        '<td>' + (iv.maturityDate ? fmtDate(iv.maturityDate).split(' ')[0] : '—') + '</td>' +
+        '<td>' + statusBadge(iv.status) + '</td>' +
+        '<td><button class="btn sec sm" onclick="KUSPinv.detail(\'' + esc(iv.id) + '\')">Abrir</button></td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><div class="sechead"><h2>Investimentos' + (curAsset() ? ' — ' + esc(curAsset().assetCode) : '') + '</h2>' +
+        '<div class="actions"><button class="btn sec" id="invSweep">Processar vencimentos</button><button class="btn" id="invNew">+ Novo investimento</button></div></div>' +
+        '<div class="filters"><div class="fld"><label>Status</label><select id="invStatus">' +
+          ['', 'ACTIVE', 'MATURED', 'REDEEMED'].map(function (s) { return '<option value="' + s + '"' + (s === sf ? ' selected' : '') + '>' + (s || 'Todos') + '</option>'; }).join('') +
+        '</select></div></div>' +
+        '<div class="banner info"><span>ℹ️</span><div>Rendimento <b>recebido</b> (com comprovante) e rendimento <b>estimado</b> (provisionado) são controlados separadamente e nunca se somam na cobertura.</div></div>' +
+        tbl(['Instituição / instrumento', { t: 'Principal', r: 1 }, 'Liquidez', 'Taxa', 'Vencimento', 'Status', ''], rows, 'Nenhum investimento', 'Crie o primeiro aporte da reserva.') +
+      '</div><div id="invDetail"></div>';
+
+    $('invStatus').addEventListener('change', function () { S.cache.invStatus = this.value; show('investments'); });
+    $('invSweep').addEventListener('click', function () {
+      confirmAction('Processar vencimentos', 'Varre os investimentos e marca como vencidos os que passaram da data de vencimento. Continuar?', 'Processar').then(function (ok) {
+        if (!ok) return;
+        kusp('/investments/sweep-maturities', { body: {} }).then(function (r) {
+          toast('Vencimentos processados' + (r.data && r.data.matured != null ? ' (' + r.data.matured + ' marcados)' : '') + '.', 'ok');
+          show('investments');
+        }).catch(fail);
+      });
+    });
+    $('invNew').addEventListener('click', function () {
+      if (!S.assets.length) { toast('Cadastre um ativo primeiro.', 'bad'); return; }
+      formModal('Novo investimento', [
+        { id: 'assetId', label: 'Ativo', type: 'select', options: S.assets.map(function (a) { return { value: a.id, label: a.assetCode }; }), value: S.assetId || S.assets[0].id },
+        { id: 'institution', label: 'Instituição' },
+        { id: 'instrument', label: 'Instrumento (ex.: CDB, Tesouro Selic)' },
+        { id: 'principal', label: 'Principal (ex.: 100.000,00)', hint: 'Enviado em centavos.' },
+        { id: 'currency', label: 'Moeda', type: 'select', options: ['BRL', 'USD'], value: 'BRL' },
+        { id: 'startDate', label: 'Início', type: 'date' },
+        { id: 'maturityDate', label: 'Vencimento (opcional)', type: 'date' },
+        { id: 'liquidityClass', label: 'Classe de liquidez', type: 'select', options: [{ value: 'IMMEDIATE', label: 'Imediata (D+0)' }, { value: 'SCHEDULED', label: 'Agendada (D+N)' }, { value: 'AT_MATURITY', label: 'Só no vencimento' }] },
+        { id: 'liquidityDays', label: 'Dias de liquidez (se agendada)', type: 'number' },
+        { id: 'rateBps', label: 'Taxa (bps — ex.: 1200 = 12,00%)', type: 'number' },
+        { id: 'rateType', label: 'Tipo de taxa', type: 'select', options: [{ value: 'CONTRACTED', label: 'Contratada' }, { value: 'ESTIMATED', label: 'Estimada' }] },
+        { id: 'riskGrade', label: 'Grau de risco (opcional)', ph: 'AAA, AA, A…' },
+        { id: 'notes', label: 'Observações (opcional)', type: 'textarea' },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        var cents = parseMoney(v.principal);
+        if (!cents) { toast('Principal inválido.', 'bad'); return; }
+        if (!v.startDate) { toast('Informe a data de início.', 'bad'); return; }
+        var body = { assetId: v.assetId, institution: v.institution.trim(), instrument: v.instrument.trim(), principalBase: cents, currency: v.currency, startDate: new Date(v.startDate).toISOString(), liquidityClass: v.liquidityClass, rateBps: Number(v.rateBps || 0), rateType: v.rateType };
+        if (v.maturityDate) body.maturityDate = new Date(v.maturityDate).toISOString();
+        if (v.liquidityDays) body.liquidityDays = Number(v.liquidityDays);
+        if (v.riskGrade) body.riskGrade = v.riskGrade.trim();
+        if (v.notes) body.notes = v.notes.trim();
+        kusp('/investments', { body: body }).then(function () { toast('Investimento criado.', 'ok'); show('investments'); })
+          .catch(function (e) {
+            if (e.code === 'POLICY_BLOCKED') {
+              var reasons = Array.isArray(e.details) ? e.details.join('; ') : (e.details ? JSON.stringify(e.details) : e.message);
+              openModal('Bloqueado pela política de reservas', '<div class="banner bad"><span>⛔</span><div>' + esc(reasons) + '</div></div>', 'Entendi');
+            } else fail(e);
+          });
+      });
+    });
+  };
+  KUSPinv.detail = function (id) {
+    var box = $('invDetail'); box.innerHTML = spinner();
+    kusp('/investments/' + encodeURIComponent(id)).then(function (r) {
+      var iv = r.data && r.data.investment ? r.data.investment : r.data;
+      box.innerHTML = '<div class="card"><div class="sechead"><h2>' + esc(iv.institution) + ' · ' + esc(iv.instrument) + '</h2>' +
+        '<button class="btn sec sm" onclick="document.getElementById(\'invDetail\').innerHTML=\'\'">Fechar</button></div>' +
+        '<div class="cardrow">' +
+          '<div class="stat"><span>Principal</span><b>' + fmtMoney(iv.principalBase, iv.currency) + '</b></div>' +
+          '<div class="stat"><span>Rendimento recebido</span><b>' + fmtMoney(iv.yieldReceivedBase || '0', iv.currency) + '</b><small>com comprovante</small></div>' +
+          '<div class="stat"><span>Rendimento estimado</span><b>' + fmtMoney(iv.accruedBase || iv.accruedEstimatedBase || '0', iv.currency) + '</b><small>provisionado — não some com o recebido</small></div>' +
+          '<div class="stat"><span>Resgatado</span><b>' + fmtMoney(iv.redeemedBase || '0', iv.currency) + '</b></div>' +
+        '</div>' +
+        '<div class="kv"><span>Status</span><b>' + esc(iv.status) + '</b><span>Início</span><b>' + fmtDate(iv.startDate) + '</b>' +
+        '<span>Vencimento</span><b>' + fmtDate(iv.maturityDate) + '</b><span>Taxa</span><b>' + fmtBps(iv.rateBps) + ' (' + esc(iv.rateType) + ')</b></div>' +
+        '<div class="actions">' +
+          '<button class="btn sec" onclick="KUSPinv.redeem(\'' + esc(iv.id) + '\')">Resgatar</button>' +
+          '<button class="btn sec" onclick="KUSPinv.yieldRecv(\'' + esc(iv.id) + '\')">Rendimento recebido</button>' +
+          '<button class="btn sec" onclick="KUSPinv.accrue(\'' + esc(iv.id) + '\')">Marcar estimado</button>' +
+        '</div></div>';
+      box.scrollIntoView({ behavior: 'smooth' });
+    }).catch(fail);
+  };
+  KUSPinv.redeem = function (id) {
+    formModal('Resgatar investimento', [
+      { id: 'amount', label: 'Valor do resgate (ex.: 10.000,00)' },
+      { id: 'proofRef', label: 'Comprovante (opcional)' },
+    ], 'Resgatar').then(function (v) {
+      if (!v) return;
+      var cents = parseMoney(v.amount);
+      if (!cents) { toast('Valor inválido.', 'bad'); return; }
+      var body = { amountBase: cents };
+      if (v.proofRef) body.proofRef = v.proofRef.trim();
+      kusp('/investments/' + encodeURIComponent(id) + '/redeem', { body: body })
+        .then(function () { toast('Resgate registrado.', 'ok'); show('investments'); }).catch(fail);
+    });
+  };
+  KUSPinv.yieldRecv = function (id) {
+    formModal('Rendimento recebido', [
+      { id: 'amount', label: 'Valor recebido (ex.: 1.234,56)' },
+      { id: 'proofRef', label: 'Comprovante (obrigatório)' },
+    ], 'Registrar').then(function (v) {
+      if (!v) return;
+      var cents = parseMoney(v.amount);
+      if (!cents) { toast('Valor inválido.', 'bad'); return; }
+      if (!v.proofRef.trim()) { toast('O comprovante é obrigatório para rendimento recebido.', 'bad'); return; }
+      kusp('/investments/' + encodeURIComponent(id) + '/yield-received', { body: { amountBase: cents, proofRef: v.proofRef.trim() } })
+        .then(function () { toast('Rendimento registrado.', 'ok'); show('investments'); }).catch(fail);
+    });
+  };
+  KUSPinv.accrue = function (id) {
+    formModal('Rendimento estimado (provisão)', [
+      { id: 'amount', label: 'Valor estimado acumulado (ex.: 500,00)' },
+      { id: 'note', label: 'Nota (opcional)', type: 'textarea' },
+    ], 'Marcar').then(function (v) {
+      if (!v) return;
+      var cents = parseMoney(v.amount);
+      if (!cents) { toast('Valor inválido.', 'bad'); return; }
+      var body = { accruedBase: cents };
+      if (v.note) body.note = v.note;
+      kusp('/investments/' + encodeURIComponent(id) + '/mark-accrued', { body: body })
+        .then(function () { toast('Estimativa registrada.', 'ok'); show('investments'); }).catch(fail);
+    });
+  };
+
+  /* ================= 6. RESGATES ================= */
+  var KUSPrd = window.KUSPrd = {};
+  var RD_STATUSES = ['REQUESTED', 'IN_REVIEW', 'AWAITING_APPROVAL', 'AWAITING_LIQUIDITY', 'APPROVED', 'PROCESSING', 'PAID', 'REJECTED', 'CANCELLED', 'INVESTIGATING'];
+  RENDER.redemptions = async function (el) {
+    var qs = [];
+    if (S.assetId) qs.push('assetId=' + encodeURIComponent(S.assetId));
+    var sf = S.cache.rdStatus || '';
+    if (sf) qs.push('status=' + encodeURIComponent(sf));
+    var list = (await kusp('/redemptions' + (qs.length ? '?' + qs.join('&') : ''))).data || [];
+
+    var counts = {};
+    list.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+    var chips = RD_STATUSES.map(function (st) {
+      return '<button class="btn sec sm" style="' + (sf === st ? 'border-color:var(--gold);color:var(--gold)' : '') + '" onclick="KUSPrd.filter(\'' + st + '\')">' + st + (counts[st] ? ' · ' + counts[st] : '') + '</button>';
+    }).join(' ');
+
+    var rows = list.map(function (x) {
+      var a = assetByIdOrCode(x.assetId) || assetByIdOrCode(x.asset) || {};
+      return '<tr><td class="mono" style="font-size:11px">' + esc(String(x.id).slice(0, 8)) + '…</td>' +
+        '<td><b>' + esc(x.assetCode || x.asset || a.assetCode || '—') + '</b></td>' +
+        '<td>' + esc(x.requesterName) + '<br><small style="color:var(--muted)" class="mono">' + esc(x.requesterDocument || '') + '</small></td>' +
+        '<td class="r mono">' + fmtUnits(x.tokenAmountBase, x.assetDecimals != null ? x.assetDecimals : a.decimals) + '</td>' +
+        '<td>' + statusBadge(x.status) + '</td>' +
+        '<td>' + fmtDate(x.createdAt) + '</td>' +
+        '<td><button class="btn sec sm" onclick="KUSPrd.detail(\'' + esc(x.id) + '\')">Abrir</button></td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><div class="sechead"><h2>Resgates' + (curAsset() ? ' — ' + esc(curAsset().assetCode) : '') + '</h2>' +
+        '<button class="btn" id="rdNew">+ Novo resgate</button></div>' +
+        '<div class="actions"><button class="btn sec sm" style="' + (!sf ? 'border-color:var(--gold);color:var(--gold)' : '') + '" onclick="KUSPrd.filter(\'\')">Todos · ' + list.length + '</button> ' + chips + '</div>' +
+        tbl(['ID', 'Ativo', 'Solicitante', { t: 'Tokens', r: 1 }, 'Status', 'Criado em', ''], rows, 'Nenhum resgate', 'Solicitações de resgate aparecem aqui.') +
+      '</div><div id="rdDetail"></div>';
+
+    $('rdNew').addEventListener('click', function () {
+      if (!S.assets.length) { toast('Cadastre um ativo primeiro.', 'bad'); return; }
+      formModal('Novo resgate', [
+        { id: 'asset', label: 'Ativo', type: 'select', options: S.assets.map(function (a) { return { value: a.assetCode, label: a.assetCode + ' — ' + a.name }; }) },
+        { id: 'requesterName', label: 'Nome do solicitante' },
+        { id: 'requesterDocument', label: 'CPF/CNPJ do solicitante' },
+        { id: 'tokenAmount', label: 'Quantidade de tokens (ex.: 1.000,5)' },
+        { id: 'bank', label: 'Banco de destino' },
+        { id: 'account', label: 'Conta de destino (ag/conta ou chave Pix)' },
+        { id: 'sourceWallet', label: 'Carteira de origem (opcional)', ph: 'endereço on-chain' },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        var a = assetByIdOrCode(v.asset) || {};
+        var base = parseUnits(v.tokenAmount, a.decimals != null ? a.decimals : 6);
+        if (!base) { toast('Quantidade inválida.', 'bad'); return; }
+        var body = { asset: v.asset, requesterName: v.requesterName.trim(), requesterDocument: v.requesterDocument.trim(), tokenAmountBase: base, destination: { bank: v.bank.trim(), account: v.account.trim() } };
+        if (v.sourceWallet) body.sourceWallet = v.sourceWallet.trim();
+        kusp('/redemptions', { body: body }).then(function () { toast('Resgate criado.', 'ok'); show('redemptions'); }).catch(fail);
+      });
+    });
+  };
+  KUSPrd.filter = function (st) { S.cache.rdStatus = st; show('redemptions'); };
+  KUSPrd.detail = function (id) {
+    var box = $('rdDetail'); box.innerHTML = spinner();
+    kusp('/redemptions/' + encodeURIComponent(id)).then(function (r) {
+      var d = r.data || {}; var x = d.redemption || d; var tlr = d.timeline || [];
+      var a = assetByIdOrCode(x.assetId) || assetByIdOrCode(x.asset) || {};
+      var tl = tlr.map(function (t) {
+        return '<div class="tl"><b>' + esc(t.to || t.status || t.event) + '</b>' + (t.note ? ' — ' + esc(t.note) : '') +
+          '<small>' + fmtDate(t.at || t.createdAt) + (t.actor ? ' · ' + esc(t.actor) : '') + '</small></div>';
+      }).join('');
+      var acts = [];
+      var st = x.status;
+      if (st === 'REQUESTED') acts.push(['Iniciar análise', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'IN_REVIEW\')', 'sec']);
+      if (st === 'IN_REVIEW') acts.push(['Enviar p/ aprovação', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'AWAITING_APPROVAL\')', 'sec']);
+      if (st === 'AWAITING_APPROVAL' || st === 'AWAITING_LIQUIDITY') acts.push(['Aprovar pagamento', 'KUSPrd.approve(\'' + esc(x.id) + '\')', '']);
+      if (st === 'APPROVED') acts.push(['Mover p/ processamento', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'PROCESSING\')', 'sec']);
+      if (st === 'PROCESSING' || st === 'APPROVED') acts.push(['Marcar como pago', 'KUSPrd.paid(\'' + esc(x.id) + '\')', 'ok']);
+      if (st === 'PAID' && !x.tokenReturnTx) acts.push(['Registrar devolução do token', 'KUSPrd.tokenReturn(\'' + esc(x.id) + '\')', 'sec']);
+      if (['PAID', 'REJECTED', 'CANCELLED'].indexOf(st) < 0) {
+        acts.push(['Rejeitar', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'REJECTED\')', 'danger']);
+        acts.push(['Cancelar', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'CANCELLED\')', 'danger']);
+        acts.push(['Investigar', 'KUSPrd.transition(\'' + esc(x.id) + '\',\'INVESTIGATING\')', 'sec']);
+      }
+      box.innerHTML = '<div class="card"><div class="sechead"><h2>Resgate ' + esc(String(x.id).slice(0, 8)) + '… ' + statusBadge(st) + '</h2>' +
+        '<button class="btn sec sm" onclick="document.getElementById(\'rdDetail\').innerHTML=\'\'">Fechar</button></div>' +
+        '<div class="kv">' +
+          '<span>Ativo</span><b>' + esc(x.assetCode || x.asset || a.assetCode || '—') + '</b>' +
+          '<span>Solicitante</span><b>' + esc(x.requesterName) + ' (' + esc(x.requesterDocument || '—') + ')</b>' +
+          '<span>Tokens</span><b>' + fmtUnits(x.tokenAmountBase, x.assetDecimals != null ? x.assetDecimals : a.decimals) + '</b>' +
+          '<span>Destino</span><b>' + esc(JSON.stringify(x.destination || {})) + '</b>' +
+          '<span>Carteira de origem</span><b>' + esc(x.sourceWallet || '—') + '</b>' +
+          '<span>Comprovante de pagamento</span><b>' + esc(x.paymentProofRef || '—') + '</b>' +
+          '<span>Tx de devolução do token</span><b>' + esc(x.tokenReturnTx || '—') + '</b>' +
+        '</div>' +
+        '<div class="actions">' + acts.map(function (ac) { return '<button class="btn ' + ac[2] + ' sm" onclick="' + ac[1] + '">' + ac[0] + '</button>'; }).join('') + '</div>' +
+        '<h3>Linha do tempo</h3><div class="timeline">' + (tl || '<small style="color:var(--muted)">Sem eventos.</small>') + '</div></div>';
+      box.scrollIntoView({ behavior: 'smooth' });
+    }).catch(fail);
+  };
+  KUSPrd.transition = function (id, to) {
+    formModal('Mover para ' + to, [{ id: 'note', label: 'Nota (opcional)', type: 'textarea' }], 'Mover').then(function (v) {
+      if (!v) return;
+      var body = { to: to };
+      if (v.note) body.note = v.note;
+      kusp('/redemptions/' + encodeURIComponent(id) + '/transition', { body: body })
+        .then(function () { toast('Status atualizado para ' + to + '.', 'ok'); show('redemptions'); }).catch(fail);
+    });
+  };
+  KUSPrd.approve = function (id) {
+    kusp('/treasury/accounts').then(function (r) {
+      var accs = r.data || [];
+      if (!accs.length) { toast('Cadastre uma conta de tesouraria antes de aprovar.', 'bad'); return; }
+      formModal('Aprovar pagamento do resgate', [
+        { id: 'accountId', label: 'Conta pagadora', type: 'select', options: accs.map(function (a) { return { value: a.id, label: a.institution + ' · ' + a.accountNumber + ' (' + a.currency + ')' }; }), hint: 'Confirme com atenção: a aprovação autoriza o pagamento.' },
+      ], 'Aprovar pagamento').then(function (v) {
+        if (!v) return;
+        confirmAction('Confirmar aprovação', 'Esta ação autoriza o pagamento do resgate pela conta selecionada. Deseja continuar?', 'Sim, aprovar').then(function (ok) {
+          if (!ok) return;
+          kusp('/redemptions/' + encodeURIComponent(id) + '/approve', { body: { accountId: v.accountId } })
+            .then(function () { toast('Resgate aprovado.', 'ok'); show('redemptions'); }).catch(fail);
+        });
+      });
+    }).catch(fail);
+  };
+  KUSPrd.paid = function (id) {
+    formModal('Marcar como pago', [
+      { id: 'paymentProofRef', label: 'Comprovante do pagamento (obrigatório)' },
+      { id: 'tokenReturnTx', label: 'Tx de devolução do token (opcional)' },
+    ], 'Marcar pago').then(function (v) {
+      if (!v) return;
+      if (!v.paymentProofRef.trim()) { toast('Informe o comprovante do pagamento.', 'bad'); return; }
+      confirmAction('Confirmar pagamento', 'Confirma que o pagamento foi efetivado? O resgate será marcado como PAGO.', 'Sim, foi pago').then(function (ok) {
+        if (!ok) return;
+        var body = { paymentProofRef: v.paymentProofRef.trim() };
+        if (v.tokenReturnTx) body.tokenReturnTx = v.tokenReturnTx.trim();
+        kusp('/redemptions/' + encodeURIComponent(id) + '/paid', { body: body })
+          .then(function () { toast('Resgate marcado como pago.', 'ok'); show('redemptions'); }).catch(fail);
+      });
+    });
+  };
+  KUSPrd.tokenReturn = function (id) {
+    formModal('Devolução do token', [{ id: 'tokenReturnTx', label: 'Assinatura/hash da transação on-chain' }], 'Registrar').then(function (v) {
+      if (!v) return;
+      if (!v.tokenReturnTx.trim()) { toast('Informe a transação.', 'bad'); return; }
+      kusp('/redemptions/' + encodeURIComponent(id) + '/token-return', { body: { tokenReturnTx: v.tokenReturnTx.trim() } })
+        .then(function () { toast('Devolução registrada.', 'ok'); show('redemptions'); }).catch(fail);
+    });
+  };
+
+  /* ================= 7. ORÁCULO ================= */
+  var KUSPor = window.KUSPor = {};
+  RENDER.oracle = async function (el) {
+    var a = curAsset();
+    if (!a) return needAsset(el);
+    var code = a.assetCode;
+    var latest = (await kusp('/oracle/' + encodeURIComponent(code) + '/latest').catch(function () { return { data: null }; })).data;
+    var hist = (await kusp('/oracle/' + encodeURIComponent(code) + '/history').catch(function () { return { data: [] }; })).data || [];
+
+    var latestHtml;
+    if (!latest || !latest.publication) {
+      latestHtml = emptyBox('Nenhum preço publicado', 'Publique o primeiro preço de referência abaixo.');
+    } else {
+      var pub = latest.publication;
+      latestHtml = '<div class="cardrow">' +
+        '<div class="stat"><span>Preço vigente</span><b>' + esc(pub.price) + ' ' + esc(pub.currency || a.referenceCurrency) + '</b>' +
+          '<small>publicado em ' + fmtDate(pub.publishedAt || pub.createdAt) + '</small></div>' +
+        '<div class="stat"><span>Assinatura</span><b>' + (latest.signed ? '<span class="bdg ok">assinado ✓</span>' : '<span class="bdg mut">não assinado</span>') + '</b></div>' +
+        '<div class="stat"><span>Validade</span><b>' + (latest.stale ? '<span class="bdg warn">STALE</span>' : '<span class="bdg ok">Válido</span>') + '</b>' +
+          (pub.validUntil ? '<small>até ' + fmtDate(pub.validUntil) + '</small>' : '') + '</div>' +
+      '</div>' +
+      (pub.id ? '<div class="actions"><button class="btn danger sm" onclick="KUSPor.revoke(\'' + esc(pub.id) + '\')">Revogar publicação</button></div>' : '');
+    }
+
+    var histRows = hist.map(function (h) {
+      return '<tr><td>' + fmtDate(h.publishedAt || h.createdAt) + '</td><td class="r mono">' + esc(h.price) + ' ' + esc(h.currency || '') + '</td>' +
+        '<td>' + esc(h.source || '—') + '</td>' +
+        '<td>' + (h.revokedAt || h.status === 'REVOKED' ? '<span class="bdg bad">REVOGADO</span>' : (h.signed ? '<span class="bdg ok">assinado ✓</span>' : '<span class="bdg mut">—</span>')) + '</td>' +
+        '<td>' + (h.revokedAt || h.status === 'REVOKED' ? '' : '<button class="btn sec sm" onclick="KUSPor.revoke(\'' + esc(h.id) + '\')">Revogar</button>') + '</td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><h2>Preço de referência — ' + esc(code) + '</h2>' + latestHtml + '</div>' +
+      '<div class="card"><h2>Publicar novo preço</h2><div class="frm">' +
+        '<div class="fld"><label>Preço (ex.: 1.00)</label><input id="orPrice" class="mono" value="1.00"></div>' +
+        '<div class="fld"><label>Moeda</label><select id="orCur"><option>BRL</option><option>USD</option><option>EUR</option></select></div>' +
+        '<div class="fld"><label>Validade (minutos)</label><input id="orValid" type="number" value="1440"></div>' +
+        '<div class="fld"><label>Fonte (opcional)</label><input id="orSrc" placeholder="manual, feed interno…"></div>' +
+        '<button class="btn" id="orPub">Publicar preço</button>' +
+      '</div></div>' +
+      '<div class="card"><h2>Histórico de publicações</h2>' +
+        tbl(['Data', { t: 'Preço', r: 1 }, 'Fonte', 'Estado', ''], histRows, 'Sem publicações', '') + '</div>';
+
+    var sel = $('orCur'); sel.value = a.referenceCurrency || 'BRL';
+    $('orPub').addEventListener('click', function () {
+      confirmAction('Publicar preço', 'Publicar ' + esc($('orPrice').value) + ' ' + esc($('orCur').value) + ' como preço de referência de ' + esc(code) + '?', 'Publicar').then(function (ok) {
+        if (!ok) return;
+        var body = { asset: code, price: $('orPrice').value.trim(), currency: $('orCur').value, validMinutes: Number($('orValid').value || 1440) };
+        if ($('orSrc').value.trim()) body.source = $('orSrc').value.trim();
+        kusp('/oracle/publish', { body: body }).then(function () { toast('Preço publicado.', 'ok'); show('oracle'); }).catch(fail);
+      });
+    });
+  };
+  KUSPor.revoke = function (pubId) {
+    formModal('Revogar publicação', [{ id: 'reason', label: 'Motivo da revogação', type: 'textarea' }], 'Revogar').then(function (v) {
+      if (!v) return;
+      kusp('/oracle/' + encodeURIComponent(pubId) + '/revoke', { body: { reason: v.reason } })
+        .then(function () { toast('Publicação revogada.', 'ok'); show('oracle'); }).catch(fail);
+    });
+  };
+
+  /* ================= 8. PROOF OF RESERVES ================= */
+  var KUSPpor = window.KUSPpor = {};
+  RENDER.por = async function (el) {
+    var a = curAsset();
+    if (!a) return needAsset(el);
+    var code = a.assetCode;
+    var list = (await kusp('/por/' + encodeURIComponent(code)).catch(function () { return { data: [] }; })).data || [];
+    var lvMap = { DECLARED: ['warn', 'Declarado'], ATTESTED: ['info', 'Atestado'], AUDITED: ['ok', 'Auditado'] };
+
+    var rows = (Array.isArray(list) ? list : []).map(function (p) {
+      var lv = lvMap[p.verificationLevel] || ['mut', p.verificationLevel];
+      return '<tr><td>' + fmtDate(p.reportedAt || p.createdAt) + '</td>' +
+        '<td>' + (p.dataComplete === false ? '<span class="bdg warn">DADOS INSUFICIENTES</span>' : fmtBps(p.coverageBps)) + '</td>' +
+        '<td><span class="bdg ' + lv[0] + '">' + esc(lv[1]) + '</span></td>' +
+        '<td>' + esc(p.attestor || p.auditor || '—') + '</td>' +
+        '<td>' + (p.publishedAt || p.status === 'PUBLISHED' ? '<span class="bdg ok">Publicado</span>' : '<button class="btn sec sm" onclick="KUSPpor.publish(\'' + esc(p.id) + '\')">Publicar</button>') + '</td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><h2>Gerar relatório — ' + esc(code) + '</h2>' +
+        '<div class="banner info"><span>ℹ️</span><div><b>Níveis de verificação:</b> ' +
+          '<span class="bdg warn">DECLARED</span> autodeclarado pela própria operação · ' +
+          '<span class="bdg info">ATTESTED</span> atestado por terceiro (attestor obrigatório) · ' +
+          '<span class="bdg ok">AUDITED</span> auditoria independente (auditor obrigatório).</div></div>' +
+        '<div class="frm">' +
+          '<div class="fld"><label>Nível de verificação</label><select id="porLv">' +
+            '<option value="DECLARED">DECLARED — autodeclarado</option>' +
+            '<option value="ATTESTED">ATTESTED — atestado por terceiro</option>' +
+            '<option value="AUDITED">AUDITED — auditoria independente</option></select></div>' +
+          '<div class="fld" id="porAttW"><label>Atestador</label><input id="porAtt" placeholder="nome/entidade"></div>' +
+          '<div class="fld" id="porAudW"><label>Auditor</label><input id="porAud" placeholder="empresa de auditoria"></div>' +
+          '<div class="fld" style="grid-column:1/-1"><label>Documentos (um por linha: nome | url ou hash)</label>' +
+            '<textarea id="porDocs" rows="3" placeholder="Relatório mensal | https://…\nExtrato | sha256:…"></textarea></div>' +
+          '<div class="fld"><label>Publicar imediatamente?</label><select id="porPub"><option value="false">Não — gerar rascunho</option><option value="true">Sim — gerar e publicar</option></select></div>' +
+          '<button class="btn" id="porGen">Gerar relatório</button>' +
+        '</div></div>' +
+      '<div class="card"><h2>Relatórios de ' + esc(code) + '</h2>' +
+        tbl(['Data', 'Cobertura', 'Nível', 'Atestador/Auditor', 'Publicação'], rows, 'Nenhum relatório', 'Gere o primeiro Proof of Reserves acima.') + '</div>';
+
+    function syncLv() {
+      var lv = $('porLv').value;
+      $('porAttW').style.display = lv === 'ATTESTED' ? '' : 'none';
+      $('porAudW').style.display = lv === 'AUDITED' ? '' : 'none';
+    }
+    $('porLv').addEventListener('change', syncLv); syncLv();
+
+    $('porGen').addEventListener('click', function () {
+      var lv = $('porLv').value;
+      var body = { asset: code, verificationLevel: lv, publish: $('porPub').value === 'true' };
+      if (lv === 'ATTESTED') {
+        if (!$('porAtt').value.trim()) { toast('Informe o atestador (obrigatório para ATTESTED).', 'bad'); return; }
+        body.attestor = $('porAtt').value.trim();
+      }
+      if (lv === 'AUDITED') {
+        if (!$('porAud').value.trim()) { toast('Informe o auditor (obrigatório para AUDITED).', 'bad'); return; }
+        body.auditor = $('porAud').value.trim();
+      }
+      var docs = $('porDocs').value.split('\n').map(function (l) {
+        var parts = l.split('|').map(function (s) { return s.trim(); });
+        if (!parts[0] || !parts[1]) return null;
+        var d = { name: parts[0] };
+        if (/^https?:\/\//.test(parts[1])) d.url = parts[1]; else d.hash = parts[1];
+        return d;
+      }).filter(Boolean);
+      if (docs.length) body.documents = docs;
+      confirmAction('Gerar Proof of Reserves', 'Gerar relatório ' + lv + ' para ' + esc(code) + (body.publish ? ' e publicá-lo' : '') + '?', 'Gerar').then(function (ok) {
+        if (!ok) return;
+        kusp('/por/generate', { body: body }).then(function () { toast('Relatório gerado.', 'ok'); show('por'); }).catch(fail);
+      });
+    });
+  };
+  KUSPpor.publish = function (id) {
+    confirmAction('Publicar relatório', 'O relatório ficará visível na página pública de transparência. Publicar?', 'Publicar').then(function (ok) {
+      if (!ok) return;
+      kusp('/por/' + encodeURIComponent(id) + '/publish', { body: {} })
+        .then(function () { toast('Relatório publicado.', 'ok'); show('por'); }).catch(fail);
+    });
+  };
+
+  /* ================= 9. MULTICHAIN ================= */
+  var KUSPmc = window.KUSPmc = {};
+  RENDER.multichain = async function (el) {
+    var chains = (await kusp('/chains')).data || [];
+    var status = (await kusp('/multichain/status').catch(function () { return { data: null }; })).data;
+    var a = curAsset();
+    var deps = a ? ((await kusp('/assets/' + a.id + '/deployments').catch(function () { return { data: [] }; })).data || []) : [];
+
+    var chainRows = chains.map(function (c) {
+      return '<tr><td><b>' + esc(c.key) + '</b></td><td>' + esc(c.name) + '</td><td>' + esc(c.family) + '</td>' +
+        '<td><button class="btn sec sm" onclick="KUSPmc.rpcs(\'' + esc(c.id) + '\',\'' + esc(c.name) + '\')">RPCs</button></td></tr>';
+    }).join('');
+
+    var depRows = deps.map(function (d) {
+      var ch = chains.filter(function (c) { return c.id === d.chainId; })[0] || {};
+      return '<tr><td>' + esc(ch.name || d.chainKey || d.chainId) + '</td>' +
+        '<td class="mono" style="font-size:11px">' + esc(shortAddr(d.contractAddress)) + ' <button class="copybtn" onclick="KUSPcopy(\'' + esc(d.contractAddress) + '\')">copiar</button></td>' +
+        '<td>' + (d.isCanonical ? '<span class="bdg gold">Canônico</span>' : '—') + '</td>' +
+        '<td class="r mono">' + (d.latestSupply ? fmtUnits(d.latestSupply.totalSupply, d.decimals) : '—') + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn sec sm" onclick="KUSPmc.sync(\'' + esc(d.id) + '\')">Sync on-chain</button>' +
+          '<button class="btn sec sm" onclick="KUSPmc.manual(\'' + esc(d.id) + '\',' + esc(d.decimals != null ? d.decimals : 6) + ')">Supply manual</button>' +
+        '</td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      (status ? '<div class="cardrow">' +
+        '<div class="stat"><span>Redes</span><b>' + esc((status.chains && status.chains.length) || chains.length) + '</b></div>' +
+        '<div class="stat"><span>RPCs saudáveis</span><b>' + esc(status.healthyRpcs != null ? status.healthyRpcs : '—') + '</b></div>' +
+        '<div class="stat"><span>Último sync de supply</span><b style="font-size:14px">' + fmtDate(status.lastSupplySyncAt) + '</b></div>' +
+      '</div>' : '') +
+      '<div class="card"><div class="sechead"><h2>Redes</h2><button class="btn" id="mcNewChain">+ Nova rede</button></div>' +
+        tbl(['Chave', 'Nome', 'Família', 'Endpoints'], chainRows, 'Nenhuma rede', 'Cadastre Solana, uma EVM etc.') + '</div>' +
+      '<div id="mcRpcBox"></div>' +
+      '<div class="card"><div class="sechead"><h2>Deployments' + (a ? ' — ' + esc(a.assetCode) : '') + '</h2>' +
+        '<div class="actions">' + (a ? '<button class="btn sec" id="mcHist">Histórico de supply</button>' : '') + '<button class="btn" id="mcNewDep">+ Novo deployment</button></div></div>' +
+        (a ? tbl(['Rede', 'Contrato', 'Canônico', { t: 'Supply', r: 1 }, 'Ações'], depRows, 'Sem deployments', 'Vincule o contrato do token a uma rede.') :
+          '<div class="banner info"><span>ℹ️</span><div>Selecione um <b>ativo</b> no topo para ver e gerenciar seus deployments.</div></div>') +
+      '</div>';
+
+    $('mcNewChain').addEventListener('click', function () {
+      formModal('Nova rede', [
+        { id: 'key', label: 'Chave (ex.: solana-mainnet)' },
+        { id: 'name', label: 'Nome (ex.: Solana Mainnet)' },
+        { id: 'family', label: 'Família', type: 'select', options: ['solana', 'evm', 'other'] },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        kusp('/chains', { body: { key: v.key.trim(), name: v.name.trim(), family: v.family } })
+          .then(function () { toast('Rede criada.', 'ok'); show('multichain'); }).catch(fail);
+      });
+    });
+    $('mcNewDep').addEventListener('click', function () {
+      if (!S.assets.length || !chains.length) { toast('É preciso ter ao menos um ativo e uma rede.', 'bad'); return; }
+      formModal('Novo deployment', [
+        { id: 'assetId', label: 'Ativo', type: 'select', options: S.assets.map(function (x) { return { value: x.id, label: x.assetCode }; }), value: (a && a.id) || S.assets[0].id },
+        { id: 'chainId', label: 'Rede', type: 'select', options: chains.map(function (c) { return { value: c.id, label: c.name }; }) },
+        { id: 'contractAddress', label: 'Endereço do contrato / mint' },
+        { id: 'decimals', label: 'Decimais on-chain', type: 'number', value: '6' },
+        { id: 'isCanonical', label: 'É o deployment canônico?', type: 'select', options: [{ value: 'true', label: 'Sim' }, { value: 'false', label: 'Não' }] },
+        { id: 'treasuryAddress', label: 'Endereço da tesouraria on-chain (opcional)' },
+      ], 'Criar').then(function (v) {
+        if (!v) return;
+        var body = { assetId: v.assetId, chainId: v.chainId, contractAddress: v.contractAddress.trim(), decimals: Number(v.decimals), isCanonical: v.isCanonical === 'true' };
+        if (v.treasuryAddress) body.treasuryAddress = v.treasuryAddress.trim();
+        kusp('/deployments', { body: body }).then(function () { toast('Deployment criado.', 'ok'); show('multichain'); }).catch(fail);
+      });
+    });
+    if (a && $('mcHist')) $('mcHist').addEventListener('click', function () {
+      kusp('/assets/' + a.id + '/supply-history').then(function (r) {
+        var rows = (r.data || []).map(function (h) {
+          return '<tr><td>' + fmtDate(h.capturedAt || h.createdAt) + '</td>' +
+            '<td class="r mono">' + fmtUnits(h.totalSupply, a.decimals) + '</td>' +
+            '<td class="r mono">' + fmtUnits(h.circulatingSupply, a.decimals) + '</td>' +
+            '<td>' + (h.source === 'onchain' || h.verified ? '<span class="bdg ok">on-chain</span>' : '<span class="bdg warn">manual</span>') + '</td></tr>';
+        }).join('');
+        openModal('Histórico de supply — ' + a.assetCode, tbl(['Data', { t: 'Total', r: 1 }, { t: 'Circulante', r: 1 }, 'Fonte'], rows, 'Sem histórico', ''), 'Fechar');
+      }).catch(fail);
+    });
+  };
+  KUSPmc.rpcs = function (chainId, chainName) {
+    var box = $('mcRpcBox'); box.innerHTML = spinner();
+    kusp('/rpc-endpoints?chainId=' + encodeURIComponent(chainId)).then(function (r) {
+      var rows = (r.data || []).map(function (e) {
+        return '<tr><td class="mono" style="font-size:11px">' + esc(e.url) + '</td><td class="r">' + esc(e.priority) + '</td>' +
+          '<td>' + (e.healthy === false ? '<span class="bdg bad">Fora do ar</span>' : e.healthy === true ? '<span class="bdg ok">OK</span>' : '<span class="bdg mut">—</span>') +
+          (e.lastCheckedAt ? '<br><small style="color:var(--muted)">' + fmtDate(e.lastCheckedAt) + '</small>' : '') + '</td>' +
+          '<td><button class="btn sec sm" onclick="KUSPmc.check(\'' + esc(e.id) + '\',\'' + esc(chainId) + '\',\'' + esc(chainName) + '\')">Testar</button></td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="card"><div class="sechead"><h2>RPC endpoints — ' + esc(chainName) + '</h2>' +
+        '<div class="actions"><button class="btn" id="mcNewRpc">+ Novo endpoint</button>' +
+        '<button class="btn sec sm" onclick="document.getElementById(\'mcRpcBox\').innerHTML=\'\'">Fechar</button></div></div>' +
+        tbl(['URL', { t: 'Prioridade', r: 1 }, 'Saúde', ''], rows, 'Nenhum endpoint', 'Cadastre a URL do RPC desta rede.') + '</div>';
+      $('mcNewRpc').addEventListener('click', function () {
+        formModal('Novo RPC endpoint', [
+          { id: 'url', label: 'URL do RPC', ph: 'https://…' },
+          { id: 'priority', label: 'Prioridade (menor = preferido)', type: 'number', value: '1' },
+        ], 'Criar').then(function (v) {
+          if (!v) return;
+          kusp('/rpc-endpoints', { body: { chainId: chainId, url: v.url.trim(), priority: Number(v.priority) } })
+            .then(function () { toast('Endpoint criado.', 'ok'); KUSPmc.rpcs(chainId, chainName); }).catch(fail);
+        });
+      });
+      box.scrollIntoView({ behavior: 'smooth' });
+    }).catch(fail);
+  };
+  KUSPmc.check = function (id, chainId, chainName) {
+    kusp('/rpc-endpoints/' + encodeURIComponent(id) + '/check', { body: {} })
+      .then(function (r) {
+        var d = r.data || {};
+        toast(d.healthy === false ? 'Endpoint fora do ar.' : 'Endpoint OK' + (d.latencyMs != null ? ' (' + d.latencyMs + ' ms)' : '') + '.', d.healthy === false ? 'bad' : 'ok');
+        KUSPmc.rpcs(chainId, chainName);
+      }).catch(fail);
+  };
+  KUSPmc.sync = function (depId) {
+    kusp('/deployments/' + encodeURIComponent(depId) + '/sync-supply', { body: {} })
+      .then(function () { toast('Supply sincronizado on-chain.', 'ok'); show('multichain'); }).catch(fail);
+  };
+  KUSPmc.manual = function (depId, decimals) {
+    formModal('Supply manual (unidades-base)', [
+      { id: 'totalSupply', label: 'Supply total (unidades-base)', hint: 'String de inteiro, sem separadores. Decimais do deployment: ' + decimals },
+      { id: 'circulatingSupply', label: 'Supply circulante (unidades-base)' },
+      { id: 'treasuryInventory', label: 'Estoque da tesouraria (opcional)' },
+      { id: 'note', label: 'Nota (opcional)', type: 'textarea' },
+    ], 'Registrar').then(function (v) {
+      if (!v) return;
+      if (!/^\d+$/.test(v.totalSupply.trim()) || !/^\d+$/.test(v.circulatingSupply.trim())) { toast('Supply deve ser inteiro em unidades-base.', 'bad'); return; }
+      var body = { totalSupply: v.totalSupply.trim(), circulatingSupply: v.circulatingSupply.trim() };
+      if (v.treasuryInventory.trim()) body.treasuryInventory = v.treasuryInventory.trim();
+      if (v.note) body.note = v.note;
+      kusp('/deployments/' + encodeURIComponent(depId) + '/manual-supply', { body: body })
+        .then(function () { toast('Supply manual registrado (fonte: declarada).', 'ok'); show('multichain'); }).catch(fail);
+    });
+  };
+
+  /* ================= 10. ALERTAS & CONCILIAÇÃO ================= */
+  var KUSPal = window.KUSPal = {};
+  RENDER.alerts = async function (el) {
+    var alerts = (await kusp('/alerts?status=OPEN')).data || [];
+    var excs = (await kusp('/exceptions?status=OPEN').catch(function () { return { data: [] }; })).data || [];
+
+    var order = { CRITICAL: 0, HIGH: 1, WARNING: 2, INFO: 3 };
+    alerts.sort(function (x, y) { return (order[x.severity] || 9) - (order[y.severity] || 9); });
+    var aRows = alerts.map(function (al) {
+      return '<tr><td>' + sevBadge(al.severity) + '</td>' +
+        '<td>' + esc(al.title || al.kind || '') + '<br><small style="color:var(--muted)">' + esc(al.message || '') + '</small></td>' +
+        '<td>' + fmtDate(al.createdAt) + '</td>' +
+        '<td>' + (al.acknowledgedAt ? '<span class="bdg mut">reconhecido</span>' : '') + '</td>' +
+        '<td class="actions">' +
+          (!al.acknowledgedAt ? '<button class="btn sec sm" onclick="KUSPal.ack(\'' + esc(al.id) + '\')">Reconhecer</button>' : '') +
+          '<button class="btn sm ok" onclick="KUSPal.resolve(\'' + esc(al.id) + '\')">Resolver</button></td></tr>';
+    }).join('');
+
+    var eRows = excs.map(function (ex) {
+      return '<tr><td>' + esc(ex.kind || ex.type || 'Exceção') + '</td>' +
+        '<td>' + esc(ex.description || ex.message || '') + '</td>' +
+        '<td>' + fmtDate(ex.createdAt) + '</td>' +
+        '<td><button class="btn sec sm" onclick="KUSPal.resolveExc(\'' + esc(ex.id) + '\')">Tratar</button></td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><h2>Alertas abertos (' + alerts.length + ')</h2>' +
+        tbl(['Severidade', 'Alerta', 'Criado em', '', 'Ações'], aRows, 'Nenhum alerta aberto', 'Tudo tranquilo por aqui.') + '</div>' +
+      '<div class="card"><h2>Exceções de conciliação (' + excs.length + ')</h2>' +
+        tbl(['Tipo', 'Descrição', 'Criada em', 'Ações'], eRows, 'Nenhuma exceção aberta', 'Divergências de conciliação aparecem aqui.') + '</div>';
+  };
+  KUSPal.ack = function (id) {
+    kusp('/alerts/' + encodeURIComponent(id) + '/ack', { body: {} })
+      .then(function () { toast('Alerta reconhecido.', 'ok'); show('alerts'); }).catch(fail);
+  };
+  KUSPal.resolve = function (id) {
+    formModal('Resolver alerta', [{ id: 'note', label: 'Nota de resolução (opcional)', type: 'textarea' }], 'Resolver').then(function (v) {
+      if (!v) return;
+      var body = {};
+      if (v.note) body.note = v.note;
+      kusp('/alerts/' + encodeURIComponent(id) + '/resolve', { body: body })
+        .then(function () { toast('Alerta resolvido.', 'ok'); show('alerts'); }).catch(fail);
+    });
+  };
+  KUSPal.resolveExc = function (id) {
+    formModal('Tratar exceção', [
+      { id: 'status', label: 'Novo status', type: 'select', options: [{ value: 'INVESTIGATING', label: 'Em investigação' }, { value: 'RESOLVED', label: 'Resolvida' }] },
+      { id: 'resolution', label: 'Resolução / parecer', type: 'textarea' },
+    ], 'Salvar').then(function (v) {
+      if (!v) return;
+      kusp('/exceptions/' + encodeURIComponent(id) + '/resolve', { body: { resolution: v.resolution, status: v.status } })
+        .then(function () { toast('Exceção atualizada.', 'ok'); show('alerts'); }).catch(fail);
+    });
+  };
+
+  /* ================= 11. AUDITORIA ================= */
+  var KUSPau = window.KUSPau = {};
+  RENDER.audit = async function (el) {
+    var f = S.cache.auditFilter || { entity: '', actor: '' };
+    var qs = 'limit=50&offset=' + S.auditOffset +
+      (f.entity ? '&entity=' + encodeURIComponent(f.entity) : '') +
+      (f.actor ? '&actor=' + encodeURIComponent(f.actor) : '');
+    var r = await kusp('/audit?' + qs);
+    var list = r.data || [];
+    var total = (r.meta && r.meta.total) != null ? r.meta.total : null;
+
+    var rows = list.map(function (ev) {
+      return '<tr><td>' + fmtDate(ev.at || ev.createdAt) + '</td>' +
+        '<td class="mono" style="font-size:11px">' + esc(ev.actor || ev.actorEmail || 'sistema') + '</td>' +
+        '<td><b>' + esc(ev.action || ev.event || '') + '</b><br><small style="color:var(--muted)">' + esc(ev.entity || '') + (ev.entityId ? ' · ' + String(ev.entityId).slice(0, 8) + '…' : '') + '</small></td>' +
+        '<td class="mono" style="font-size:10.5px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(JSON.stringify(ev.payload || ev.changes || {})) + '">' + esc(JSON.stringify(ev.payload || ev.changes || {}).slice(0, 120)) + '</td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><div class="sechead"><h2>Trilha de auditoria</h2>' +
+        '<button class="btn sec" id="auVerify">Verificar integridade da cadeia</button></div>' +
+        '<div id="auChain"></div>' +
+        '<div class="filters">' +
+          '<div class="fld"><label>Entidade</label><input id="auEnt" value="' + esc(f.entity) + '" placeholder="asset, redemption…"></div>' +
+          '<div class="fld"><label>Autor</label><input id="auAct" value="' + esc(f.actor) + '" placeholder="e-mail"></div>' +
+          '<button class="btn sec" id="auGo">Filtrar</button></div>' +
+        tbl(['Data', 'Autor', 'Ação', 'Dados'], rows, 'Nenhum registro', 'Toda operação administrativa gera um evento aqui.') +
+        '<div class="pager">' +
+          '<button class="btn sec sm" id="auPrev"' + (S.auditOffset <= 0 ? ' disabled' : '') + '>← Anteriores</button>' +
+          '<span>' + (S.auditOffset + 1) + '–' + (S.auditOffset + list.length) + (total != null ? ' de ' + total : '') + '</span>' +
+          '<button class="btn sec sm" id="auNext"' + (list.length < 50 ? ' disabled' : '') + '>Próximos →</button>' +
+        '</div></div>';
+
+    $('auGo').addEventListener('click', function () {
+      S.cache.auditFilter = { entity: $('auEnt').value.trim(), actor: $('auAct').value.trim() };
+      S.auditOffset = 0; show('audit');
+    });
+    $('auPrev').addEventListener('click', function () { S.auditOffset = Math.max(0, S.auditOffset - 50); show('audit'); });
+    $('auNext').addEventListener('click', function () { S.auditOffset += 50; show('audit'); });
+    $('auVerify').addEventListener('click', function () {
+      var box = $('auChain'); box.innerHTML = skel(2);
+      kusp('/audit/verify-chain').then(function (r2) {
+        var d = r2.data || {};
+        if (d.valid === false || d.ok === false) {
+          box.innerHTML = '<div class="banner bad"><span>⛔</span><div><b>Quebra de integridade detectada na cadeia de auditoria!</b> ' + esc(d.message || '') + (d.brokenAt ? ' Registro: ' + esc(d.brokenAt) : '') + '</div></div>';
+        } else {
+          box.innerHTML = '<div class="banner ok"><span>✓</span><div>cadeia íntegra ✓ (' + esc(d.count != null ? d.count : d.records != null ? d.records : '?') + ' registros)</div></div>';
+        }
+      }).catch(function (e) { box.innerHTML = ''; fail(e); });
+    });
+  };
+
+  /* ================= 12. RBAC ================= */
+  var KUSPrb = window.KUSPrb = {};
+  var ROLE_LIST = ['SUPERADMIN', 'FINANCE_ADMIN', 'TREASURY_MANAGER', 'RESERVE_MANAGER', 'INVESTMENT_MANAGER', 'REDEMPTION_OPERATOR', 'AUDITOR', 'ANALYST', 'ISSUER_CLIENT'];
+  RENDER.rbac = async function (el) {
+    var r = await kusp('/roles');
+    var d = r.data || {};
+    var roles = d.roles || ROLE_LIST;
+    var grants = d.grants || [];
+
+    var rows = grants.map(function (g) {
+      return '<tr><td class="mono" style="font-size:12px">' + esc(g.email) + '</td>' +
+        '<td><span class="bdg gold">' + esc(g.role) + '</span></td>' +
+        '<td><small style="color:var(--muted)">' + esc(g.grantedBy || '—') + '</small></td>' +
+        '<td><button class="btn sm danger" onclick="KUSPrb.revoke(\'' + esc(g.email) + '\',\'' + esc(g.role) + '\')">Revogar</button></td></tr>';
+    }).join('');
+
+    el.innerHTML =
+      '<div class="card"><h2>Conceder papel</h2><div class="frm">' +
+        '<div class="fld"><label>E-mail da conta</label><input id="rbEmail" type="email" placeholder="pessoa@exemplo.com"></div>' +
+        '<div class="fld"><label>Papel</label><select id="rbRole">' + roles.map(function (x) {
+          var name = typeof x === 'string' ? x : x.name || x.role;
+          return '<option value="' + esc(name) + '">' + esc(name) + '</option>';
+        }).join('') + '</select></div>' +
+        '<button class="btn" id="rbGrant">Conceder</button></div>' +
+        '<div class="banner info"><span>ℹ️</span><div><b>Papéis:</b> SUPERADMIN (tudo) · FINANCE_ADMIN (finanças) · TREASURY_MANAGER (tesouraria) · RESERVE_MANAGER (reservas) · INVESTMENT_MANAGER (investimentos) · REDEMPTION_OPERATOR (resgates) · AUDITOR (leitura + auditoria) · ANALYST (leitura) · ISSUER_CLIENT (visão do emissor).</div></div></div>' +
+      '<div class="card"><h2>Concessões ativas</h2>' +
+        tbl(['Conta', 'Papel', 'Concedido por', ''], rows, 'Nenhuma concessão', 'Conceda o primeiro papel acima.') + '</div>';
+
+    $('rbGrant').addEventListener('click', function () {
+      var email = $('rbEmail').value.trim().toLowerCase();
+      var role = $('rbRole').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('E-mail inválido.', 'bad'); return; }
+      confirmAction('Conceder papel', 'Conceder <b>' + esc(role) + '</b> para <b>' + esc(email) + '</b>?', 'Conceder').then(function (ok) {
+        if (!ok) return;
+        kusp('/roles/grant', { body: { email: email, role: role } })
+          .then(function () { toast('Papel concedido.', 'ok'); show('rbac'); }).catch(fail);
+      });
+    });
+  };
+  KUSPrb.revoke = function (email, role) {
+    confirmAction('Revogar papel', 'Revogar <b>' + esc(role) + '</b> de <b>' + esc(email) + '</b>? A pessoa perde o acesso imediatamente.', 'Revogar', true).then(function (ok) {
+      if (!ok) return;
+      kusp('/roles/revoke', { body: { email: email, role: role } })
+        .then(function () { toast('Papel revogado.', 'ok'); show('rbac'); }).catch(fail);
+    });
+  };
+
+  /* ================= seletor global de ativo ================= */
+  function refreshAssetSelect() {
+    var sel = $('gAsset');
+    var cur = S.assetId;
+    sel.innerHTML = '<option value="">Todos</option>' + assetOptions(cur);
+    sel.value = cur || '';
+  }
+  $('gAsset').addEventListener('change', function () {
+    S.assetId = this.value;
+    if (['reserves', 'investments', 'redemptions', 'multichain', 'oracle', 'por', 'treasury'].indexOf(S.view) >= 0) show(S.view);
+  });
+
+  /* ================= boot ================= */
+  (async function boot() {
+    var who = session && (session.name || session.email) || '';
+    $('whoami').textContent = who;
+    $('whoami').title = (session && session.email) || '';
+    try {
+      await kusp('/dashboard'); // sonda de permissão (não quebra a página)
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) { $('gate').hidden = false; return; }
+      // outros erros: mostra o painel mesmo assim e avisa
+      toast(err.message || 'Falha ao contatar a API do KUSP', 'bad');
+    }
+    $('shell').hidden = false;
+    try {
+      var r = await kusp('/assets');
+      S.assets = r.data || [];
+      refreshAssetSelect();
+    } catch (_) { /* registry pode estar vazio ou sem permissão de leitura */ }
+    buildMenu();
+    show('dashboard');
+  })();
+})();
+</script>
+</body>
+</html>

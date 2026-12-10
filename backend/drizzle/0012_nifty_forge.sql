@@ -1,0 +1,1 @@
+ALTER TABLE "kusp_audit_log" ADD COLUMN "seq" bigserial NOT NULL;

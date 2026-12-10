@@ -126,6 +126,17 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
     }
   });
 
+  // Histórico de eventos do pool (criação/compra/venda/injeção), lido on-chain. Só-leitura.
+  r.get('/pool/:mint/history', async (req, res, next) => {
+    try {
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(req.params.mint)) throw badRequest('INVALID_MINT', 'mint inválido.');
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+      res.json(await factory.getHistory(req.params.mint, limit));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Cria um novo token (supply 0) + pool.
   r.post('/pool', ...write, async (req, res, next) => {
     try {

@@ -14,6 +14,11 @@ import { ConsoleEmailSender, NodemailerEmailSender, type EmailSender } from './m
 import { ConsolePhoneVerifier, TwilioPhoneVerifier, type PhoneVerifier } from './modules/verification/phone-verifier.js';
 import { verificationRoutes } from './modules/verification/verification.routes.js';
 import { VerificationService } from './modules/verification/verification.service.js';
+import { KycService } from './modules/kyc/kyc.service.js';
+import { kycRoutes } from './modules/kyc/kyc.routes.js';
+import { ManualKycProvider, HttpKycProvider, type KycProvider } from './modules/kyc/kyc-provider.js';
+import { accessRoutes } from './modules/access/access.routes.js';
+import { holdersRoutes } from './modules/holders/holders.routes.js';
 import { SimulatedTokenDispatcher, type TokenDispatcher } from './modules/p2p/custody/token-dispatcher.js';
 import { SolanaTokenDispatcher } from './modules/p2p/custody/solana-dispatcher.js';
 import { FactoryClient } from './modules/factory/factory-client.js';
@@ -34,6 +39,7 @@ import { tokensRoutes } from './modules/tokens/tokens.routes.js';
 import { TokensService } from './modules/tokens/tokens.service.js';
 import { walletRoutes } from './modules/wallet/wallet.routes.js';
 import { WalletService } from './modules/wallet/wallet.service.js';
+import { buildKusp, type KuspModule } from './modules/kusp/index.js';
 import type { Logger } from './shared/logger.js';
 
 export interface AppDeps {
@@ -49,7 +55,9 @@ export interface AppDeps {
 
 export interface AppContainer {
   app: Express;
-  services: { tokens: TokensService; wallet: WalletService; p2p: P2PService; b2b: B2BService; verification: VerificationService; auth: AuthService };
+  services: { tokens: TokensService; wallet: WalletService; p2p: P2PService; b2b: B2BService; verification: VerificationService; auth: AuthService; kyc: KycService };
+  /** Módulo KUSP (null quando KUSP_ENABLED=false). */
+  kusp: KuspModule | null;
 }
 
 /** Composição da aplicação (injeção de dependências manual, sem mágica). */
@@ -92,6 +100,12 @@ export function createApp(deps: AppDeps): AppContainer {
       : new ConsolePhoneVerifier(logger, env.VERIFY_CODE_TTL_MINUTES));
   const verification = new VerificationService(db, env, emailSender, phoneVerifier, logger);
   const auth = new AuthService(db, wallet, logger);
+  // KYC: provedor automático via HTTP quando há KYC_API_URL+KEY; senão, revisão MANUAL (pending).
+  const kycProvider: KycProvider =
+    env.KYC_API_URL && env.KYC_API_KEY
+      ? new HttpKycProvider({ apiUrl: env.KYC_API_URL, apiKey: env.KYC_API_KEY }, logger)
+      : new ManualKycProvider(logger);
+  const kyc = new KycService(db, kycProvider, logger);
   const tokenConfig = new TokenConfigService(db);
   const cofreFees = new CofreFeesService(db);
 
@@ -102,6 +116,8 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use(requestLogger(logger));
   app.use(securityHeaders());
   app.use(corsPolicy(env));
+  // KYC recebe a foto do documento (data URL) — limite próprio, antes do JSON global de 20 kB.
+  app.use('/api/kyc', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '20kb' }));
   app.use(globalRateLimit(env));
 
@@ -130,6 +146,7 @@ export function createApp(deps: AppDeps): AppContainer {
         'GET    /api/tokens',
         'GET    /api/tokens/:symbol',
         'GET    /api/tokens/:symbol/activity',
+        'GET    /api/holders/:mintOrSymbol',
         'POST   /api/wallet/validate',
         'POST   /api/p2p/orders',
         'GET    /api/p2p/orders/:id',
@@ -141,12 +158,18 @@ export function createApp(deps: AppDeps): AppContainer {
         'POST   /api/b2b/partnerships',
         'POST   /api/auth/register',
         'POST   /api/auth/login',
+        'POST   /api/auth/reset-password',
         'GET    /api/auth/me          (Bearer)',
         'POST   /api/auth/logout      (Bearer)',
         'POST   /api/verification/email/send',
         'POST   /api/verification/email/confirm',
         'POST   /api/verification/phone/send',
         'POST   /api/verification/phone/confirm',
+        'POST   /api/kyc/submit        (Bearer)',
+        'GET    /api/kyc/status        (Bearer)',
+        'GET    /api/kyc/admin/pending            (Bearer admin)',
+        'GET    /api/kyc/admin/:userId/document   (Bearer admin)',
+        'POST   /api/kyc/admin/:userId/review     (Bearer admin)',
       ],
       disclaimer: LEGAL_DISCLAIMER,
     }),
@@ -175,17 +198,32 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use('/api/token-configs', tokenConfigRoutes(tokenConfig, { write: guards.write }));
   app.use('/api/cofre-fees', cofreFeesRoutes(cofreFees, { webhook: guards.webhook, write: guards.write }));
   app.use('/api/tokens', tokensRoutes(tokens));
+  app.use('/api/holders', holdersRoutes(new SolanaRpcClient(env.SOLANA_RPC_URL), { write: guards.write }));
   app.use('/api/wallet', walletRoutes(wallet));
-  app.use('/api/p2p', p2pRoutes(p2p, guards));
+  app.use('/api/p2p', p2pRoutes(p2p, auth, guards, { kycRequired: env.KYC_REQUIRED_FOR_P2P }));
   app.use('/api/b2b', b2bRoutes(b2b, guards));
   app.use('/api/verification', verificationRoutes(verification, guards));
-  app.use('/api/auth', authRoutes(auth, guards));
+  app.use('/api/kyc', kycRoutes(kyc, auth, guards, env.ADMIN_EMAILS));
+  app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS));
+  app.use('/api/auth', authRoutes(auth, verification, guards));
+
+  // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
+  // Camada ADITIVA: registry, oráculo de referência, reservas, tesouraria,
+  // investimentos, resgates, multichain, PoR, auditoria e RBAC.
+  const kusp = buildKusp(env, db, auth, logger);
+  if (kusp) {
+    app.use('/api/kusp/public', kusp.publicRouter());
+    app.use('/api/kusp', kusp.adminRouter({ write: guards.write }));
+    // Seed idempotente (redes padrão) em segundo plano — nunca derruba o boot.
+    void kusp.seed().catch((err) => logger.warn({ err }, 'KUSP: seed das redes padrão falhou (segue sem)'));
+    logger.info('KUSP: rotas ativas (/api/kusp admin+RBAC, /api/kusp/public transparência)');
+  }
 
   // ---------------------------------------------------------------- Erros
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, services: { tokens, wallet, p2p, b2b, verification, auth } };
+  return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp };
 }
 
 /**

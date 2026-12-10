@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "kyc_doc_type" varchar(8);

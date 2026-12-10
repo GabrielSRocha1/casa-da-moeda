@@ -50,6 +50,48 @@
       "when": 1795791349411,
       "tag": "0006_magical_turbo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796774496512,
+      "tag": "0007_bouncy_komodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796775500332,
+      "tag": "0008_reflective_moira_mactaggert",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796780883428,
+      "tag": "0009_real_talisman",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796783107948,
+      "tag": "0010_tiresome_logan",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796853801423,
+      "tag": "0011_perfect_radioactive_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796855655650,
+      "tag": "0012_nifty_forge",
+      "breakpoints": true
     }
   ]
 }

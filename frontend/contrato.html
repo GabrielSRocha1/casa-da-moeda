@@ -289,6 +289,11 @@ svg{max-width:100%;height:auto}
 .imgwrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .imgprev{width:72px;height:72px;border-radius:12px;border:1px dashed var(--line);background:var(--soft);object-fit:cover;flex:0 0 auto}
 .imgprev.empty{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11px;text-align:center}
+/* Moldura dourada da moeda (DIGITAL/USD) em volta do preview do token */
+.coin-frame{position:relative;width:112px;height:112px;flex:0 0 auto}
+.coin-frame .coin{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);width:58%;height:58%;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.06)}
+.coin-frame .coin.empty{display:none} /* Token-2022: alterna via classe .empty; some até ter imagem */
+.coin-frame .frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .catrow{display:flex;gap:18px;flex-wrap:wrap}
 .need2022{display:inline-block;font:700 10.5px var(--display);background:#eef4ff;color:#2b4a86;border:1px solid #c7d6f2;border-radius:99px;padding:2px 8px;margin-left:6px}
 .feefield{display:flex;gap:8px;align-items:flex-end}
@@ -312,15 +317,24 @@ svg{max-width:100%;height:auto}
 </style>
 </head>
 <body>
+<!-- Gate de acesso: a página do contrato é restrita a e-mails autorizados (CONTRATO_EMAILS no backend). -->
+<div id="contratoGate" style="position:fixed;inset:0;z-index:99999;background:#F2E8D5;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Inter',system-ui,sans-serif;color:#202820;">
+  <div style="max-width:440px;width:100%;text-align:center;background:#fff;border:1px solid #E4D9C3;border-radius:16px;padding:32px 24px;box-shadow:0 10px 30px rgba(0,0,0,.08);">
+    <div style="width:44px;height:44px;margin:0 auto 14px;border-radius:12px;background:#85BB65;display:grid;place-items:center;font:700 18px 'Sora',sans-serif;color:#202820;">M</div>
+    <h1 style="font-family:'Sora',sans-serif;font-size:20px;margin:0 0 6px;">Terminal do Contrato</h1>
+    <p id="contratoGateMsg" style="color:#59635A;font-size:14px;margin:0;">Verificando acesso…</p>
+    <a id="contratoGateLogin" href="login.html?next=contrato.html" style="display:none;margin-top:18px;background:#3F6B26;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px;">Entrar</a>
+  </div>
+</div>
 <header class="wrap">
   <div class="top">
     <div class="logo"><i>M</i>Terminal do Contrato</div>
     <div class="topctl">
       <a class="iconbtn" href="index.html" title="Voltar para a Casa da Moeda" style="text-decoration:none">← Casa da Moeda</a>
       <span class="net" id="net">Solana · devnet</span>
-      <div class="modesw" role="group" aria-label="Modo">
-        <button id="mode-sim" aria-pressed="true">Simulação</button>
-        <button id="mode-real" aria-pressed="false">Devnet</button>
+      <div class="modesw" role="group" aria-label="Rede Solana">
+        <button id="net-devnet" aria-pressed="true">Devnet</button>
+        <button id="net-mainnet" aria-pressed="false">Mainnet</button>
       </div>
       <button class="iconbtn" id="connectWalletBtn" title="Conectar carteira Solana (Verum / Phantom / Solflare)">🔗 Conectar carteira</button>
       <button class="iconbtn" id="openCfg" title="Configurar API e chave">⚙︎</button>
@@ -338,11 +352,11 @@ svg{max-width:100%;height:auto}
 
 <main class="wrap">
   <div class="msg" id="globalMsg" role="status"></div>
-  <div class="netband sim" id="netband">⚠️ Modo <b>SIMULAÇÃO (DEMO)</b> — nada é enviado à blockchain.</div>
+  <div class="netband dev" id="netband">🟢 Rede ativa: <b>Solana · Devnet</b> — você assina localmente na sua carteira (não-custodial).</div>
 
   <!-- Config (API + chave) -->
   <div class="card" id="cfgCard" style="display:none">
-    <h3>Configuração (modo Devnet real)</h3>
+    <h3>Configuração (API + chave de operador)</h3>
     <div class="inrow">
       <div class="field"><label for="apiBase">API base</label><input id="apiBase" class="mono" placeholder="http://localhost:3333"></div>
     </div>
@@ -350,7 +364,7 @@ svg{max-width:100%;height:auto}
       <div class="field"><label for="opKey">Chave de operador (x-webhook-secret)</label><input id="opKey" class="mono" type="password" placeholder="segredo do backend (WEBHOOK_SECRET)"></div>
       <button class="btn sec" id="saveCfg">Salvar</button>
     </div>
-    <p class="hint">A chave é guardada só no seu navegador (localStorage) e enviada como header <span class="num">x-webhook-secret</span> nas ações de escrita. Necessária apenas no modo Devnet real.</p>
+    <p class="hint">A chave é guardada só no seu navegador (localStorage) e enviada como header <span class="num">x-webhook-secret</span> nas ações de escrita.</p>
   </div>
 
   <!-- TAB: Pools & Cofres -->
@@ -404,13 +418,6 @@ svg{max-width:100%;height:auto}
       <p class="hint">No modo <b>Devnet</b>, cada ação monta a transação na API (<span class="num">/build-tx</span>), você <b>assina localmente</b> na sua carteira e envia. Nunca pedimos sua chave. A venda nunca é pausada.</p>
     </div>
 
-    <!-- Detalhes e taxas da transação: modelo fixo 2% -->
-    <div class="card" id="feeStairCard">
-      <h2>Taxas da transação <span class="badge p1">2% fixo</span></h2>
-      <p class="hint">Taxa <b>fixa de 2%</b> na <b>compra e na venda</b>, imutável: <b>1%</b> para a Casa da Moeda + <b>1%</b> rateado entre até <b>2 carteiras</b> de taxa definidas na criação do pool. Não há escada nem variação por volume.</p>
-      <p class="hint" style="margin-top:4px"><b>Quem paga:</b> apenas o cliente (comprador/vendedor). O cofre nunca paga taxa. As taxas <b>saem do cofre</b> para as carteiras; a valorização dos tokens vem do <b>aporte de lastro</b> (injeção de USDC), não das taxas.</p>
-    </div>
-
     <!-- Lastro Bancário: dólares em conta liberam tokens já bloqueados (off-chain) -->
     <div class="card" id="bankCard">
       <h2>Lastro Bancário <span class="badge p1" id="bk-status">—</span></h2>
@@ -436,6 +443,13 @@ svg{max-width:100%;height:auto}
       </div>
       <div class="msg" id="bk-msg" role="status"></div>
       <p class="hint">Fluxo: <b>depositar</b> → <b>atestar</b> (os operadores assinam o relatório de saldo; o contrato confere titular, versão de credencial, prazo e o conjunto de assinaturas) → <b>liberar</b> (move tokens do cofre, contabilizado separadamente do pool, sem drenar o lastro USDT/USDC). No modo de demonstração o saldo vem de um provedor simulado; em produção vem do Pluggy/Open Finance.</p>
+    </div>
+
+    <!-- Detalhes e taxas da transação: modelo fixo 2% (movido para o fim da página) -->
+    <div class="card" id="feeStairCard">
+      <h2>Taxas da transação <span class="badge p1">2% fixo</span></h2>
+      <p class="hint">Taxa <b>fixa de 2%</b> na <b>compra e na venda</b>, imutável: <b>1%</b> para a Casa da Moeda + <b>1%</b> rateado entre até <b>2 carteiras</b> de taxa definidas na criação do pool. Não há escada nem variação por volume.</p>
+      <p class="hint" style="margin-top:4px"><b>Quem paga:</b> apenas o cliente (comprador/vendedor). O cofre nunca paga taxa. As taxas <b>saem do cofre</b> para as carteiras; a valorização dos tokens vem do <b>aporte de lastro</b> (injeção de USDC), não das taxas.</p>
     </div>
   </section>
 
@@ -643,7 +657,10 @@ svg{max-width:100%;height:auto}
       <div class="field" style="margin-top:10px">
         <label for="c-imgfile">Imagem do token (upload)</label>
         <div style="display:flex;align-items:center;gap:10px">
-          <img id="c-imgprev" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.08);display:none">
+          <div class="coin-frame" title="Moldura DIGITAL · USD">
+            <img id="c-imgprev" class="coin" alt="" style="display:none">
+            <img class="frame" src="assets/moldura-moeda.png" alt="Moldura da moeda">
+          </div>
           <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
         </div>
         <input id="c-image" type="hidden">
@@ -731,7 +748,10 @@ svg{max-width:100%;height:auto}
       <div class="field" style="margin-top:4px">
         <label>Imagem do token <span class="lockbadge" title="A imagem não pode ser alterada após a criação">🔒 Imutável</span></label>
         <div class="imgwrap">
-          <img id="mkImagePrev" class="imgprev empty" alt="pré-visualização da imagem do token" />
+          <div class="coin-frame" title="Moldura DIGITAL · USD">
+            <img id="mkImagePrev" class="coin empty" alt="pré-visualização da imagem do token" />
+            <img class="frame" src="assets/moldura-moeda.png" alt="Moldura da moeda">
+          </div>
           <div class="field" style="flex:1;min-width:220px">
             <input type="file" id="mkImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
             <small class="hint" style="margin-top:6px">Pré-visualiza localmente e preenche a <b>Imagem (URL)</b> acima quando houver serviço de armazenamento. <b>Após criar/fixar o token, esta imagem não muda mais.</b></small>
@@ -899,8 +919,30 @@ svg{max-width:100%;height:auto}
 </div>
 
 <script src="assets/env.js"></script>
+<script src="assets/auth.js"></script>
 <script src="assets/mint-logic.js"></script>
 <script src="assets/wallet-actions.js"></script>
+<script>
+  /* Gate de acesso ao contrato: só e-mails autorizados (verificação no backend). */
+  (function () {
+    var gate = document.getElementById('contratoGate');
+    var msg = document.getElementById('contratoGateMsg');
+    var loginBtn = document.getElementById('contratoGateLogin');
+    var NEXT = 'login.html?next=contrato.html';
+    function deny(text, login, label) { msg.textContent = text; msg.style.color = '#C8382F'; if (login) { loginBtn.style.display = 'inline-block'; loginBtn.href = NEXT; if (label) loginBtn.textContent = label; } }
+    var s = (window.CMMDAuth && CMMDAuth.getSession && CMMDAuth.getSession()) || null;
+    if (!s || !s.token) { deny('Página restrita. Entre com uma conta autorizada para ver o contrato.', true, 'Entrar'); return; }
+    var base = ((window.CMMD_ENV && typeof CMMD_ENV.API_URL === 'string') ? CMMD_ENV.API_URL : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : '')).replace(/\/+$/, '');
+    fetch(base + '/api/access/contrato', { headers: { 'Authorization': 'Bearer ' + s.token } })
+      .then(function (res) {
+        if (res.ok) { gate.parentNode.removeChild(gate); document.body.style.overflow = ''; return; }
+        if (res.status === 403) deny('Sua conta não tem acesso ao contrato.', true, 'Entrar com outra conta');
+        else if (res.status === 401) deny('Sua sessão expirou. Entre novamente.', true, 'Entrar');
+        else deny('Não foi possível verificar o acesso. Tente novamente.', false);
+      })
+      .catch(function () { deny('Servidor indisponível. Tente novamente em instantes.', false); });
+  })();
+</script>
 <script>
 // ===================== matemática (espelho de math.rs) =====================
 const PRICE_SCALE = 1_000_000_000n, BPS = 10_000n, QD = 6; // USDC 6 casas
@@ -948,7 +990,9 @@ function quoteSell(v, tokensIn){
 // ===================== estado / util =====================
 // API_URL==='' significa MESMA ORIGEM (Vercel). Só cai no localhost em dev de verdade.
 const API = { base: (window.CMMD_ENV && typeof window.CMMD_ENV.API_URL === 'string') ? window.CMMD_ENV.API_URL : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : ''), key: '' };
-let MODE = 'sim';
+let MODE = 'real';          // on-chain sempre (modo Simulação removido)
+let NETWORK = 'devnet';     // rede ativa: 'devnet' (operacional) | 'mainnet' (bloqueada até o deploy do contrato)
+window.netLocked = function(){ return NETWORK === 'mainnet'; };
 const $ = (id)=>document.getElementById(id);
 const txs = [];
 
@@ -1237,7 +1281,7 @@ async function loadHolders(){
   if(MODE==='real' && window.PoolV2){ try{ const d=await window.PoolV2.holders(mint); renderHoldersTable(d); $('hAgo').textContent='on-chain agora'; gmsg('Holders reais ('+d.holders.length+').',true); return; }catch(e){ gmsg('Holders: '+e.message,false); renderHoldersTable(EMPTY_HOLDERS); return; } }
   $('bmLoading').hidden=false;
   try{
-    const d=await apiGet('/api/factory/holders/'+mint);
+    const d=await apiGet('/api/holders/'+mint);   // rota só-leitura (RPC), funciona em produção na mesma origem
     $('bmLoading').hidden=true;
     if(d.rateLimited){ renderHoldersTable(EMPTY_HOLDERS); $('hAgo').textContent='RPC limitou'; gmsg('RPC público limitou (429). Use um RPC dedicado para holders reais.',false); return; }
     if(!d.holders||!d.holders.length) throw new Error('sem holders para este mint');
@@ -1292,43 +1336,32 @@ function qto(){
 }
 async function doBuy(){
   try{
+    if(mainnetBlocked()) return;
     const raw=amt();
     const to=qto();
-    if(MODE==='sim'){
-      const q=quoteBuy(SIM, BigInt(Math.round(raw*10**QD)));
-      SIM.mintedTotal+=q.toMint; SIM.supply+=q.toMint; SIM.inventory-=q.fromInv; SIM.reserve+=q.charged; if(q.completes)SIM.completed=true;
-      VIEW=SIM; render(); pushTx(`<b>[sim] Cunhagem</b> US$ ${fmt(q.charged,QD,2)} → ${fmt(q.tokens,SIM.td,0)} tokens${to?` → ${short(to)}`:''}${q.completes?' · <b>100% → Fase 2</b>':''}`);
-      gmsg('Cunhagem simulada'+(to?' · destino '+short(to):'')+'.',true);
-    } else {
-      // NÃO-CUSTODIAL: você assina a compra na sua carteira (atômico, contra o pool).
-      if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
-      gmsg('Comprando — confirme a transação na sua carteira (Verum)…',true);
-      const r=await WalletActions.buyToken({ tokenMint:mustMint(), amount: raw });
-      pushTx(`<b>Compra</b> ${raw} (quote) · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Compra concluída on-chain.',true); await reload();
-    }
+    // NÃO-CUSTODIAL: você assina a compra na sua carteira (atômico, contra o pool).
+    if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+    gmsg('Comprando — confirme a transação na sua carteira (Verum)…',true);
+    const r=await WalletActions.buyToken({ tokenMint:mustMint(), amount: raw });
+    pushTx(`<b>Compra</b> ${raw} (quote) · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Compra concluída on-chain.',true); await reload();
   }catch(e){ gmsg('Comprar: '+e.message,false); }
 }
 async function doSell(){
   try{
+    if(mainnetBlocked()) return;
     const raw=amt();
-    if(MODE==='sim'){
-      const t=BigInt(Math.round(raw*10**SIM.td)); if(t>SIM.supply) throw new Error('Mais que o circulante');
-      const q=quoteSell(SIM,t); SIM.inventory+=t; SIM.reserve-=q.net;
-      VIEW=SIM; render(); pushTx(`<b>[sim] Venda</b> ${fmt(t,SIM.td,0)} tokens → US$ ${fmt(q.net,QD,2)}`); gmsg('Venda simulada.',true);
-    } else {
-      // NÃO-CUSTODIAL: você assina a venda na sua carteira (atômico, contra o pool).
-      if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
-      gmsg('Vendendo — confirme a transação na sua carteira (Verum)…',true);
-      const r=await WalletActions.sellToken({ tokenMint:mustMint(), amount: raw });
-      pushTx(`<b>Venda</b> ${raw} tokens · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Venda concluída on-chain.',true); await reload();
-    }
+    // NÃO-CUSTODIAL: você assina a venda na sua carteira (atômico, contra o pool).
+    if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
+    gmsg('Vendendo — confirme a transação na sua carteira (Verum)…',true);
+    const r=await WalletActions.sellToken({ tokenMint:mustMint(), amount: raw });
+    pushTx(`<b>Venda</b> ${raw} tokens · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Venda concluída on-chain.',true); await reload();
   }catch(e){ gmsg('Venda: '+e.message,false); }
 }
 async function doInject(){
   try{
+    if(mainnetBlocked()) return;
     const raw=amt();
-    if(MODE==='sim'){ SIM.reserve+=BigInt(Math.round(raw*10**QD)); VIEW=SIM; render(); pushTx(`<b>[sim] Injeção</b> US$ ${raw}${SIM.completed?' (preço sobe)':''}`); gmsg('Injeção simulada.',true); }
-    else { const ref='ui-'+Date.now(); const r=await apiPost('/api/factory/inject',{tokenMint:mustMint(),amount:String(Math.round(raw*10**QD)),reference:ref}); pushTx(`<b>Injeção</b> US$ ${raw} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Injeção enviada on-chain.',true); await reload(); }
+    const ref='ui-'+Date.now(); const r=await apiPost('/api/factory/inject',{tokenMint:mustMint(),amount:String(Math.round(raw*10**QD)),reference:ref}); pushTx(`<b>Injeção</b> US$ ${raw} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Injeção enviada on-chain.',true); await reload();
   }catch(e){ gmsg('Injeção: '+e.message,false); }
 }
 function mustMint(){ const m=qmint(); if(!m) throw new Error('Informe o mint do token (modo real)'); return m; }
@@ -1430,12 +1463,7 @@ async function doCreate(){
   if(fee2Wallet && !b58.test(fee2Wallet)){ gmsg('Carteira de taxa 2 inválida (base58).',false); return; }
   if(feeBps1+feeBps2!==100){ gmsg('As % das carteiras de taxa devem somar 1%.',false); return; }
   if(feeBps2>0 && !fee2Wallet){ gmsg('Informe a carteira de taxa 2 (ou zere o % dela).',false); return; }
-  if(MODE==='sim'){
-    SIM=emptyView(); SIM.td=dec; SIM.maxSupply=maxSupply; SIM.initialPrice=initialPrice; SIM.buyBps=200; SIM.sellBps=200; SIM.tokenMint='(simulação)';
-    VIEW=SIM; render();
-    $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify({tokenDecimals:dec,maxSupply:maxSupply.toString(),initialPrice:initialPrice.toString(),casaRecipient:'(backend · 1% automático)',feeRecipient1:fee1Wallet||'(carteira da Casa)',feeBps1,feeRecipient2:fee2Wallet||'(nenhuma)',feeBps2},null,2);
-    gmsg('Pool simulado criado (parâmetros aplicados).',true); return;
-  }
+  if(mainnetBlocked()) return;
   try{
     const name=($('c-name').value||'').trim(), symbol=($('c-symbol').value||'').trim();
     const manualUri=(($('c-uri')&&$('c-uri').value)||'').trim();
@@ -1468,7 +1496,7 @@ async function doCreate(){
   }catch(e){ gmsg('Criar pool: '+e.message,false); }
 }
 async function doPause(paused){
-  try{ const m=($('a-mint').value||'').trim(); if(!m) throw new Error('Informe o mint'); const r=await apiPost('/api/factory/paused',{tokenMint:m,paused}); gmsg((paused?'Pausado':'Retomado')+' · tx '+short(r.signature),true); await reload(); }
+  try{ if(mainnetBlocked()) return; const m=($('a-mint').value||'').trim(); if(!m) throw new Error('Informe o mint'); const r=await apiPost('/api/factory/paused',{tokenMint:m,paused}); gmsg((paused?'Pausado':'Retomado')+' · tx '+short(r.signature),true); await reload(); }
   catch(e){ gmsg('Admin: '+e.message,false); }
 }
 
@@ -1478,14 +1506,26 @@ document.querySelectorAll('.tabs button').forEach(b=> b.addEventListener('click'
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on', p.dataset.panel===b.dataset.tab));
   if(b.dataset.tab==='chart_txns') loadMarkets();
 }));
-function setMode(m){
-  MODE=m; $('mode-sim').setAttribute('aria-pressed',String(m==='sim')); $('mode-real').setAttribute('aria-pressed',String(m==='real'));
-  const band=$('netband');
-  if(m==='sim'){ VIEW=SIM; render(); band.className='netband sim'; band.innerHTML='⚠️ Modo <b>SIMULAÇÃO (DEMO)</b> — nada é enviado à blockchain.'; gmsg('Modo simulação (DEMO): nada é enviado à blockchain.',true); }
-  else { band.className='netband dev'; band.innerHTML='🟢 Rede ativa: <b>Solana · Devnet</b> — você assina localmente na sua carteira (não-custodial).'; gmsg('Modo Devnet: as ações são assinadas localmente na sua carteira.',true); if(window.PoolV2) window.PoolV2.refresh(); }
+// Bloqueio de escrita on-chain enquanto o contrato não estiver na mainnet.
+function mainnetBlocked(){
+  if(NETWORK==='mainnet'){ gmsg('Esta ação on-chain estará disponível após o deploy do contrato na mainnet. Por enquanto, use a Devnet.',false); return true; }
+  return false;
 }
-$('mode-sim').addEventListener('click',()=>setMode('sim'));
-$('mode-real').addEventListener('click',()=>setMode('real'));
+function setNetwork(n){
+  NETWORK = (n==='mainnet') ? 'mainnet' : 'devnet';
+  const dev = NETWORK==='devnet';
+  $('net-devnet').setAttribute('aria-pressed',String(dev));
+  $('net-mainnet').setAttribute('aria-pressed',String(!dev));
+  if($('net')) $('net').textContent = 'Solana · '+NETWORK;
+  // Mantém os seletores de rede das seções (Cunhagem) em sincronia com o toggle do topo.
+  ['cfgCluster','mkCluster'].forEach(id=>{ const s=$(id); if(s && s.value!==NETWORK){ s.value=NETWORK; s.dispatchEvent(new Event('change')); } });
+  const band=$('netband');
+  if(dev){ band.className='netband dev'; band.innerHTML='🟢 Rede ativa: <b>Solana · Devnet</b> — você assina localmente na sua carteira (não-custodial).'; gmsg('Rede Devnet: as ações são assinadas localmente na sua carteira.',true); }
+  else { band.className='netband sim'; band.innerHTML='🟡 Rede <b>Mainnet-beta</b> — o contrato ainda NÃO foi implantado na mainnet. Ações on-chain estão bloqueadas; a leitura (holders/preços) continua funcionando.'; gmsg('Rede Mainnet: ações on-chain bloqueadas até o deploy do contrato.',true); }
+  if(window.PoolV2) window.PoolV2.refresh();
+}
+$('net-devnet').addEventListener('click',()=>setNetwork('devnet'));
+$('net-mainnet').addEventListener('click',()=>setNetwork('mainnet'));
 $('openCfg').addEventListener('click',()=>{ const c=$('cfgCard'); c.style.display=c.style.display==='none'?'flex':'none'; });
 
 // Conexão da carteira Solana (Verum / Phantom / Solflare) — lê só a chave pública.
@@ -1594,14 +1634,20 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 // ===================== Pool v2 — negociação não-custodial via pool-api =====================
 (function(){
   const E = (window.CMMD_ENV||{});
-  const API = (E.POOL_API_URL || 'http://localhost:3334').replace(/\/$/,'');
+  // Em produção, POOL_API_URL='' significa MESMA origem (não o localhost do visitante).
+  const API = ((typeof E.POOL_API_URL === 'string') ? E.POOL_API_URL : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3334' : '')).replace(/\/+$/,'');
   const RPC = E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0';
   const WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
   const EXP = '?cluster=devnet';
   let w3=null;
   const b64ToBytes = (b)=> Uint8Array.from(atob(b), c=>c.charCodeAt(0));
   async function loadW3(){ if(!w3) w3 = await import(/* @vite-ignore */ WEB3_URL); return w3; }
-  async function api(path, opts){ const r=await fetch(API+path, opts); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.message||('HTTP '+r.status)); return j; }
+  async function api(path, opts){
+    let r;
+    try { r = await fetch(API+path, opts); }
+    catch(_){ throw new Error('API do pool indisponível ('+API+'). Rode o serviço pool-api (porta 3334) ou ajuste a "API base" nas Configurações / POOL_API_URL.'); }
+    const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.message||('HTTP '+r.status)); return j;
+  }
   function tvmsg(t, ok){ const m=$('tvMsg'); if(!m) return; m.textContent=t; m.className='msg on '+(ok?'ok':'bad'); }
   function currentMint(){ return ($('tvMint').value||$('mint').value||$('q-mint').value||'').trim(); }
   const toAtomUsdc = (s)=>{ const v=Number(String(s).replace(',','.')); return BigInt(Math.round((isFinite(v)?v:0)*1e6)); };
@@ -1648,7 +1694,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
 
   async function doAction(action){
     try{
-      if(MODE!=='real'){ tvmsg('Troque para o modo Devnet para operar on-chain.',false); return; }
+      if(NETWORK==='mainnet'){ tvmsg('Operações on-chain na mainnet ficam disponíveis após o deploy do contrato. Use a Devnet por enquanto.',false); return; }
       const mint=currentMint(); if(!mint) throw new Error('Informe o mint do token (carregue o pool acima).');
       if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
       if(action==='inject'){ tvmsg('Injeção não disponível aqui — use o painel/admin.', false); return; }
@@ -1675,14 +1721,17 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   async function loadHistory(){
     const mint=($('h2Mint').value||currentMint()||'').trim(); if(!mint){ gmsg('Informe um mint.',false); return; }
     try{
-      const d=await api('/api/v1/pool/'+mint+'/history');
+      const d=await apiGet('/api/factory/pool/'+mint+'/history');   // backend principal (verum_protocol), mesma origem
       const box=$('h2Log'); if(!d.events.length){ box.innerHTML='<div>Sem eventos ainda.</div>'; return; }
       box.innerHTML = d.events.map(e=>{
         const p = e.priceAfter? (Number(BigInt(e.priceAfter))/1e9/1e6).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:6}) : '—';
         const kind = {poolInitialized:'Pool criado',tokensBought:'Compra',tokensSold:'Venda',liquidityInjected:'Injeção'}[e.kind]||e.kind;
         return `<div><b>${kind}</b> · preço US$ ${p} · <a href="https://explorer.solana.com/tx/${e.signature}${EXP}" target="_blank">tx</a></div>`;
       }).join('');
-    }catch(e){ gmsg('Histórico: '+e.message,false); }
+    }catch(e){
+      gmsg('Histórico: '+e.message,false);
+      const box=$('h2Log'); if(box) box.innerHTML='<div>Não foi possível carregar o histórico.<br>'+e.message.replace(/</g,'&lt;')+'</div>';
+    }
   }
 
   // wiring
@@ -1869,6 +1918,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   async function doCreateToken(){
     const btn=$('mkCreateBtn');
     try{
+      if(window.netLocked && window.netLocked()) throw new Error('Cunhagem on-chain disponível somente após o deploy do contrato na mainnet — troque para a Devnet.');
       const v=refreshCalc();
       if(!v || !v.ok) throw new Error('Corrija os campos: '+(v&&v.errors[0]?(ERR[v.errors[0].code]||v.errors[0].code):'dados inválidos'));
       if(!$('mkPermanent').checked) throw new Error('Marque a confirmação de permanência.');
@@ -1992,7 +2042,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     }));
     $('mkBuildJson').addEventListener('click', onBuildJson);
     $('mkUpload').addEventListener('click', onUpload);
-    $('mkCluster').addEventListener('change', e=>{ cluster=e.target.value; conn=null; CFG=null; loadEstado().catch(()=>{}); });
+    if($('mkCluster')) $('mkCluster').addEventListener('change', e=>{ cluster=e.target.value; conn=null; CFG=null; loadEstado().catch(()=>{}); });
     $('mkCreateBtn').addEventListener('click', async ()=>{
       if(!WALLET){ await connectWallet(); syncBtn(); return; }
       await doCreateToken();
@@ -2472,6 +2522,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     let orphanPaths=null;   // arquivos subidos ao storage antes da cunhagem
     let tokenMinted=false;  // true após a Tx1 (token já existe → NÃO apagar os arquivos)
     try{
+      if(window.netLocked && window.netLocked()){ cmsg('Cunhagem on-chain disponível somente após o deploy do contrato na mainnet — troque para a Devnet.', false); return; }
       if(locked){ cmsg('Token já criado nesta sessão.', false); return; }
       const v=validateLive();
       if(!v || !v.ok){
@@ -2745,11 +2796,6 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
     syncCreateBtn();
     syncImagePreview();
     validateLive();
-    // Modo Simulação (topo): preenche dados de exemplo; Devnet: limpa p/ dados reais.
-    const ms=$('mode-sim'), mr=$('mode-real');
-    if(ms) ms.addEventListener('click', ()=> setTimeout(fillSimulation, 0));
-    if(mr) mr.addEventListener('click', ()=> setTimeout(clearForm, 0));
-    if(ms && ms.getAttribute('aria-pressed')==='true') setTimeout(fillSimulation, 0);
   }
   wire();
 })();

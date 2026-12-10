@@ -46,6 +46,9 @@ export const businessCategoryEnum = pgEnum('business_category', [
 
 export const businessRequestStatusEnum = pgEnum('business_request_status', ['PENDING_REVIEW', 'APPROVED', 'REJECTED']);
 
+// Verificação de identidade (KYC) do titular da conta.
+export const kycStatusEnum = pgEnum('kyc_status', ['none', 'pending', 'approved', 'rejected']);
+
 // ---------------------------------------------------------------- Token
 export const tokens = pgTable('tokens', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -181,6 +184,15 @@ export const users = pgTable(
     passHash: varchar('pass_hash', { length: 300 }).notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     phoneVerified: boolean('phone_verified').notNull().default(false),
+    // ---- KYC (verificação de identidade do titular) ----
+    cpfCnpj: varchar('cpf_cnpj', { length: 14 }), // só dígitos (11 CPF / 14 CNPJ)
+    kycStatus: kycStatusEnum('kyc_status').notNull().default('none'),
+    kycSubmittedAt: timestamp('kyc_submitted_at', { withTimezone: true }),
+    kycReviewedAt: timestamp('kyc_reviewed_at', { withTimezone: true }),
+    kycProviderRef: varchar('kyc_provider_ref', { length: 120 }),
+    kycDocSha256: varchar('kyc_doc_sha256', { length: 64 }), // hash do documento (a imagem não é persistida)
+    kycDocMime: varchar('kyc_doc_mime', { length: 50 }),
+    kycDocType: varchar('kyc_doc_type', { length: 8 }), // 'rg' | 'cnh' (tipo declarado pelo titular)
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -200,6 +212,25 @@ export const authSessions = pgTable(
   },
   (t) => [index('auth_sessions_user_idx').on(t.userId)],
 );
+
+/**
+ * Documento de KYC para revisão manual — tabela separada de `users` de propósito:
+ * a imagem (base64) é grande e `users` é lida a cada request autenticado.
+ */
+export const kycDocuments = pgTable('kyc_documents', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  // Documento (RG/CNH)
+  mime: varchar('mime', { length: 50 }).notNull(),
+  dataBase64: text('data_base64').notNull(),
+  sha256: varchar('sha256', { length: 64 }).notNull(),
+  // Selfie segurando o documento (prova de posse)
+  selfieMime: varchar('selfie_mime', { length: 50 }),
+  selfieDataBase64: text('selfie_data_base64'),
+  selfieSha256: varchar('selfie_sha256', { length: 64 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // ---------------------------------------------------------------- Solicitações de parceria (onboarding B2B)
 /**
@@ -349,6 +380,9 @@ export const cofreFeeConfigs = pgTable('cofre_fee_configs', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// KUSP (Kiryat Universal Stablecoin Protocol) — tabelas aditivas em arquivo próprio.
+export * from './kusp-schema.js';
 
 export type Token = typeof tokens.$inferSelect;
 export type NewToken = typeof tokens.$inferInsert;

@@ -36,6 +36,7 @@
 
   <!-- Internacionalização (PT-BR / ES / EN) -->
   <script src="./assets/i18n.js"></script>
+  <script src="./assets/wallet-actions.js"></script>
   <script src="./assets/qrcode.min.js"></script>
 
   <!-- Supabase: configure no .env da raiz do projeto (gera assets/env.js).
@@ -103,6 +104,75 @@
     .cmmd-lang-btn { cursor: pointer; border: 0; background: transparent; color: rgba(255,255,255,.75); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 9px; border-radius: 9999px; transition: background-color .2s, color .2s; }
     .cmmd-lang-btn:hover { color: #fff; }
     .cmmd-lang-btn.is-active { background: #F5C400; color: #082B63; }
+    /* ======= Swap da Casa da Moeda — identidade Master Digital (navy + dourado, escopo .swp) ======= */
+    .swp{ --gold:#F5C400; --navy:#082B63; --ink:#ffffff; --muted:rgba(255,255,255,.62); --line:rgba(255,255,255,.16);
+      --up:#4ADE80; --down:#F87171;
+      color:var(--ink);
+      background:rgba(255,255,255,.10);
+      border:1px solid var(--line); border-radius:24px; padding:20px;
+      -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+      box-shadow:0 10px 30px rgba(3,15,40,.35);
+      font-family:'Inter',system-ui,sans-serif; }
+    .swp *{ box-sizing:border-box; }
+    .swp-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
+    .swp-title{ font-family:'Sora','Inter',sans-serif; font-weight:800; font-size:18px; color:#fff; letter-spacing:.2px; }
+    .swp-sim{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--gold); background:rgba(255,255,255,.08); border:1px solid rgba(245,196,0,.5); border-radius:999px; padding:3px 9px; }
+    .swp-sub{ font-size:12.5px; color:var(--muted); margin:2px 0 14px; }
+    .swp-leg{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:12px 13px; }
+    .swp-leg + .swp-leg{ margin-top:8px; }
+    .swp-leg-top{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+    .swp-row{ display:flex; align-items:center; gap:10px; }
+    .swp-amt{ flex:1; min-width:0; border:0; outline:0; background:transparent; font-family:'JetBrains Mono','ui-monospace',monospace; font-size:22px; font-weight:700; color:#fff; width:100%; }
+    .swp-amt::placeholder{ color:rgba(255,255,255,.4); }
+    .swp-amt[readonly]{ color:rgba(255,255,255,.92); }
+    .swp-pick{ display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:rgba(255,255,255,.08); border-radius:999px; padding:6px 12px 6px 8px; font-weight:800; font-size:14px; color:#fff; cursor:pointer; white-space:nowrap; }
+    .swp-pick:hover{ background:rgba(255,255,255,.15); }
+    .swp-pick .tk{ width:22px; height:22px; border-radius:999px; display:grid; place-items:center; font-size:11px; font-weight:800; color:var(--navy); background:var(--gold); }
+    .swp-pick .car{ font-size:11px; color:var(--muted); }
+    .swp-swapbtn{ display:grid; place-items:center; width:38px; height:38px; margin:-9px auto; position:relative; z-index:2; border-radius:12px; border:1px solid var(--line); background:#0d3576; color:var(--gold); cursor:pointer; }
+    .swp-swapbtn:hover{ background:#124293; }
+    .swp-mono{ font-family:'JetBrains Mono','ui-monospace',monospace; }
+    .swp-info{ margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; display:grid; gap:6px; font-size:12.5px; }
+    .swp-info div{ display:flex; justify-content:space-between; gap:12px; }
+    .swp-info .k{ color:var(--muted); }
+    .swp-info .v{ font-weight:700; text-align:right; color:#fff; }
+    .swp-gold{ color:var(--gold); }
+    .swp-cta{ margin-top:14px; width:100%; border:0; border-radius:14px; padding:13px; font-weight:800; font-size:15px; font-family:'Sora','Inter',sans-serif; color:var(--navy); background:var(--gold); cursor:pointer; box-shadow:0 6px 18px rgba(245,196,0,.25); }
+    .swp-cta:hover{ filter:brightness(1.05); }
+    .swp-cta:disabled{ background:rgba(255,255,255,.18); color:rgba(255,255,255,.5); box-shadow:none; cursor:not-allowed; }
+    .swp-state{ margin-top:10px; font-size:12.5px; font-weight:600; border-radius:10px; padding:9px 11px; display:none; }
+    .swp-state.on{ display:block; }
+    .swp-state.err{ background:rgba(248,113,113,.16); color:#fecaca; border:1px solid rgba(248,113,113,.35); }
+    .swp-state.warn{ background:rgba(245,196,0,.14); color:#fde68a; border:1px solid rgba(245,196,0,.35); }
+    .swp-state.ok{ background:rgba(74,222,128,.15); color:#bbf7d0; border:1px solid rgba(74,222,128,.35); }
+    .swp-legal{ margin-top:12px; font-size:10.5px; line-height:1.5; color:var(--muted); }
+    .swp-slip{ display:flex; align-items:center; gap:6px; }
+    .swp-slip button{ border:1px solid var(--line); background:rgba(255,255,255,.06); color:#fff; border-radius:999px; font-size:11px; font-weight:700; padding:3px 8px; cursor:pointer; }
+    .swp-slip button.on{ background:var(--gold); color:var(--navy); border-color:var(--gold); }
+    /* modal seletor */
+    .swp-modal{ position:fixed; inset:0; z-index:60; background:rgba(4,16,40,.65); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); display:none; align-items:flex-end; justify-content:center; padding:0; }
+    .swp-modal.on{ display:flex; }
+    @media(min-width:640px){ .swp-modal{ align-items:center; padding:20px; } }
+    .swp-sheet{ width:100%; max-width:460px; max-height:82vh; overflow:auto; background:linear-gradient(135deg,#082B63 0%,#0B4AA8 100%); border:1px solid var(--line); border-radius:20px 20px 0 0; padding:16px; color:#fff; }
+    @media(min-width:640px){ .swp-sheet{ border-radius:18px; } }
+    .swp-search{ width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:#fff; background:rgba(255,255,255,.08); outline:0; }
+    .swp-search::placeholder{ color:rgba(255,255,255,.45); }
+    .swp-search:focus{ border-color:var(--gold); }
+    .swp-group{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:14px 4px 6px; }
+    .swp-item{ width:100%; text-align:left; display:flex; align-items:center; gap:11px; border:1px solid transparent; background:rgba(255,255,255,.05); border-radius:13px; padding:10px 11px; margin-top:6px; cursor:pointer; }
+    .swp-item:hover{ border-color:var(--line); background:rgba(255,255,255,.1); }
+    .swp-item .tk{ width:34px; height:34px; border-radius:999px; display:grid; place-items:center; font-weight:800; color:var(--navy); background:var(--gold); flex:none; }
+    .swp-item .nm{ font-weight:800; color:#fff; font-size:14px; }
+    .swp-item .mt{ font-size:11px; color:var(--muted); }
+    .swp-item .rg{ margin-left:auto; text-align:right; font-size:11px; color:var(--muted); }
+    .swp-seal{ display:inline-block; font-size:9.5px; font-weight:800; border-radius:5px; padding:1px 5px; margin-left:4px; background:rgba(74,222,128,.16); color:#bbf7d0; }
+    .swp-route{ display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .swp-route .hop{ background:rgba(255,255,255,.1); border:1px solid var(--line); border-radius:7px; padding:1px 6px; font-weight:700; font-size:11px; color:#fff; }
+
+    /* ======= Abas da Mesa OTC ======= */
+    .otc-tab{ border:1px solid rgba(8,43,99,.25); background:#fff; color:#082B63; border-radius:14px; padding:9px 18px; font-family:'Sora','Inter',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:background-color .15s,color .15s,border-color .15s; }
+    .otc-tab:hover{ background:#eaf1fe; }
+    .otc-tab[aria-selected="true"]{ background:#082B63; color:#fff; border-color:#082B63; box-shadow:0 6px 18px rgba(8,43,99,.25); }
   </style>
 </head>
 
@@ -125,19 +195,22 @@
         </a>
 
         <nav class="hidden items-center gap-6 text-sm font-medium text-white/80 md:flex" aria-label="Navegação principal">
-          <a href="painel.html" class="font-semibold text-casa-gold hover:text-white">Painel</a>
           <a href="#ativos" class="hover:text-casa-gold">Ativos nativos</a>
           <a href="#p2p" class="hover:text-casa-gold">Mesa OTC</a>
           <a href="#b2b" class="hover:text-casa-gold">Para negócios</a>
-          <a href="contrato.html" class="hover:text-casa-gold">Contrato</a>
-          <a href="termos.html" class="hover:text-casa-gold">Termos</a>
-          <a href="#aviso" class="hover:text-casa-gold">Aviso legal</a>
+          <a href="contrato.html" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
+          <a href="kusp.html" data-kusp-link class="hidden hover:text-casa-gold">KUSP</a>
         </nav>
 
         <div class="ml-auto flex items-center gap-3 md:ml-0">
           <div class="lang-switch" data-i18n-skip aria-label="Idioma / Language"></div>
           <!-- Chip do usuário logado (nome + "Sair") é inserido aqui por auth.js -->
           <div id="cmmdAuthSlot" class="flex items-center" data-i18n-skip></div>
+          <!-- Botão hambúrguer (só no mobile; o menu desktop some em telas < md) -->
+          <button type="button" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDrawer" data-i18n-skip data-no-auth
+            class="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/10 p-2 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-gold/50 md:hidden">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
         </div>
       </div>
 
@@ -151,13 +224,66 @@
     </div>
   </header>
 
+  <!-- ===================================================== -->
+  <!-- MENU LATERAL (MOBILE)                                  -->
+  <!-- ===================================================== -->
+  <div id="mobileDrawer" class="fixed inset-0 z-50 hidden md:hidden" role="dialog" aria-modal="true" aria-label="Menu de navegação">
+    <div data-drawer-close class="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300"></div>
+    <aside class="absolute right-0 top-0 flex h-full w-72 max-w-[82%] translate-x-full flex-col bg-casa-navy shadow-2xl transition-transform duration-300 ease-out">
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-4">
+        <span class="font-display text-base font-bold text-white">Menu</span>
+        <button type="button" data-drawer-close data-no-auth aria-label="Fechar menu"
+          class="rounded-lg p-1.5 text-white/80 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-gold/50">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav class="flex flex-col gap-1 px-3 py-4 text-sm font-medium text-white/85" aria-label="Navegação mobile">
+        <a href="#ativos" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Ativos nativos</a>
+        <a href="#p2p" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Mesa OTC</a>
+        <a href="#b2b" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Para negócios</a>
+        <a href="contrato.html" data-contrato-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Contrato</a>
+        <a href="kusp.html" data-kusp-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">KUSP</a>
+      </nav>
+    </aside>
+  </div>
+
+  <script>
+    /* Menu lateral (mobile): abre/fecha com transição, fecha no overlay, no X, ao clicar num link e no Esc. */
+    (function () {
+      const drawer = document.getElementById('mobileDrawer');
+      const toggle = document.getElementById('menuToggle');
+      if (!drawer || !toggle) return;
+      const panel = drawer.querySelector('aside');
+      const overlay = drawer.querySelector('[data-drawer-close]');
+      const open = () => {
+        drawer.classList.remove('hidden');
+        void drawer.offsetWidth; // força reflow para a transição valer
+        overlay.classList.remove('opacity-0');
+        panel.classList.remove('translate-x-full');
+        toggle.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+      };
+      const close = () => {
+        overlay.classList.add('opacity-0');
+        panel.classList.add('translate-x-full');
+        toggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+        setTimeout(() => drawer.classList.add('hidden'), 300);
+      };
+      toggle.addEventListener('click', open);
+      drawer.querySelectorAll('[data-drawer-close]').forEach((el) => el.addEventListener('click', close));
+      drawer.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', close));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.classList.contains('hidden')) close(); });
+    })();
+  </script>
+
   <main id="inicio">
 
     <!-- ===================================================== -->
     <!-- HERO                                                  -->
     <!-- ===================================================== -->
     <section class="hero-bg text-white">
-      <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-2 lg:pb-24 lg:pt-20">
+      <div class="mx-auto grid max-w-7xl items-start gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-2 lg:pb-24 lg:pt-20">
         <div>
           <span class="inline-flex items-center gap-2 rounded-full border border-casa-gold/50 bg-white/10 px-3 py-1 text-xs font-semibold text-casa-gold">
             <span class="h-2 w-2 rounded-full bg-up"></span> Utility Tokens da comunidade · Auto-custódia
@@ -174,53 +300,20 @@
           </div>
         </div>
 
-        <!-- Resumo rápido dos ativos (atualizado pelo mesmo motor de preços do carrossel) -->
-        <div class="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur sm:p-6">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="font-display text-lg font-bold">Painel de referência</h2>
-            <span class="text-xs text-white/60">Atualização simulada · <span id="lastUpdate" data-i18n-skip>agora</span></span>
-          </div>
-          <ul id="tickerList" class="divide-y divide-white/10"></ul>
-        </div>
-      </div>
-    </section>
+        <!-- Mesa OTC (movida para o hero) — no mobile aparece primeiro (em cima); no desktop, à direita -->
+        <div id="p2p" class="order-first scroll-mt-20 lg:order-last">
 
-    <!-- ===================================================== -->
-    <!-- CARROSSEL DE ATIVOS NATIVOS                           -->
-    <!-- ===================================================== -->
-    <section id="ativos" class="scroll-mt-20 bg-casa-sky py-16">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6">
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p class="text-sm font-bold uppercase tracking-widest text-casa-blue">Ativos nativos</p>
-            <h2 class="mt-1 font-display text-3xl font-extrabold text-casa-navy">Bode, Verum e Escoteiros</h2>
-            <p class="mt-2 max-w-2xl text-ink">Os três utility tokens que movimentam o ecossistema Casa da Moeda Master Digital.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="carouselPrev" aria-label="Ativo anterior"
-              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button type="button" id="carouselNext" aria-label="Próximo ativo"
-              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-          </div>
+
+        <!-- Abas da Mesa OTC -->
+        <div role="tablist" aria-label="Operações da Mesa OTC" class="mb-6 flex flex-wrap justify-center gap-2">
+          <button type="button" role="tab" data-otc-tab="mesa"  data-no-auth aria-selected="false" class="otc-tab">Comprar com Pix</button>
+          <button type="button" role="tab" data-otc-tab="swap"  data-no-auth aria-selected="true"  class="otc-tab">Swap</button>
+          <button type="button" role="tab" data-otc-tab="pool"  data-no-auth aria-selected="false" class="otc-tab">Comprar / Vender</button>
+          <button type="button" role="tab" data-otc-tab="saque" data-no-auth aria-selected="false" class="otc-tab">Saque</button>
         </div>
 
-        <div id="carousel" class="relative overflow-hidden rounded-3xl" role="region" aria-roledescription="carrossel" aria-label="Ativos nativos" tabindex="0">
-          <div id="carouselTrack" class="carousel-track flex"></div>
-        </div>
-
-        <div id="carouselDots" class="mt-6 flex justify-center gap-2" role="tablist" aria-label="Selecionar ativo"></div>
-      </div>
-    </section>
-
-    <!-- ===================================================== -->
-    <!-- MÓDULO P2P (DROPDOWN RETRÁTIL)                         -->
-    <!-- ===================================================== -->
-    <section id="p2p" class="scroll-mt-20 bg-white py-16">
-      <div class="mx-auto max-w-4xl px-4 sm:px-6">
+        <!-- Painel: Comprar com Pix (Mesa OTC) -->
+        <div data-otc-panel="mesa" class="hidden">
         <div class="overflow-hidden rounded-3xl border border-casa-blue/15 shadow-card">
           <button type="button" id="p2pToggle" aria-expanded="false" aria-controls="p2pPanel"
             class="flex w-full items-center justify-between gap-4 bg-casa-blue px-5 py-5 text-left text-white transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-gold/60 sm:px-7">
@@ -239,6 +332,15 @@
           <div id="p2pPanel" class="collapse-panel" role="region" aria-labelledby="p2pToggle">
             <div class="collapse-inner">
               <form id="p2pForm" class="grid gap-5 bg-white px-5 py-6 sm:px-7" novalidate>
+
+                <!-- Aviso: Pix pelo mesmo CPF/CNPJ + conta da Casa da Moeda (kiryatbit) -->
+                <div class="rounded-2xl border border-casa-gold/60 bg-casa-sun px-4 py-3 text-sm text-ink">
+                  <p class="flex items-center gap-2 font-bold text-casa-navy">
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                    Pague o Pix pelo mesmo CPF/CNPJ do seu cadastro
+                  </p>
+                  <p class="mt-1">O Pix <b>deve ser pago de uma conta bancária no mesmo CPF/CNPJ</b> verificado no seu cadastro (KYC). O pagamento é recebido pela conta da Casa da Moeda — <b>kiryatbit</b>. Pix de terceiros (CPF/CNPJ diferente) é recusado e estornado.</p>
+                </div>
 
                 <!-- Ativo -->
                 <div>
@@ -315,8 +417,192 @@
             </div>
           </div>
         </div>
+        </div>
+
+        <!-- Painel: Swap -->
+        <div data-otc-panel="swap">
+          <div data-no-auth class="rounded-3xl bg-casa-navy p-3 shadow-card sm:p-5">
+    <!-- ============ Swap da Casa da Moeda (modo simulação) ============ -->
+    <section id="swap" class="swp" data-i18n-skip aria-label="Swap da Casa da Moeda">
+      <div class="swp-head">
+        <span class="swp-title">Swap da Casa da Moeda</span>
+        <span class="swp-sim">Simulação</span>
+      </div>
+      <p class="swp-sub">Troque tokens da Casa por USDC/USDT, ou um token por outro (rota atômica pelo lastro). Dados de exemplo — nenhuma transação é enviada.</p>
+
+      <!-- Perna: você paga -->
+      <div class="swp-leg">
+        <div class="swp-leg-top"><span>Você paga</span><span id="swpBalFrom" class="swp-mono">—</span></div>
+        <div class="swp-row">
+          <input id="swpAmtFrom" class="swp-amt" inputmode="decimal" placeholder="0.00" autocomplete="off" />
+          <button class="swp-pick" id="swpPickFrom" type="button" aria-haspopup="dialog">
+            <span class="tk" id="swpIconFrom">$</span><span><span id="swpSymFrom">USDC</span><span class="car" id="swpTypeFrom"> · stable</span></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inverter -->
+      <button class="swp-swapbtn" id="swpFlip" type="button" aria-label="Inverter pernas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 4l3 3M17 20V4M17 4l3 3M17 20l-3-3"/></svg>
+      </button>
+
+      <!-- Perna: você recebe -->
+      <div class="swp-leg">
+        <div class="swp-leg-top"><span>Você recebe (estimado)</span><span id="swpBalTo" class="swp-mono">—</span></div>
+        <div class="swp-row">
+          <input id="swpAmtTo" class="swp-amt" placeholder="0.00" readonly />
+          <button class="swp-pick" id="swpPickTo" type="button" aria-haspopup="dialog">
+            <span class="tk" id="swpIconTo">B</span><span><span id="swpSymTo">BDC</span><span class="car" id="swpTypeTo"> · comunidade</span></span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detalhes da cotação (só aparecem quando há um valor cotado) -->
+      <div class="swp-info" id="swpInfo" style="display:none">
+        <div><span class="k">Rota</span><span class="v swp-route" id="swpRoute">—</span></div>
+        <div><span class="k">Preço</span><span class="v" id="swpPrice">—</span></div>
+        <div><span class="k">Taxa da plataforma</span><span class="v" id="swpFee">—</span></div>
+        <div><span class="k">Lastro no cofre</span><span class="v swp-gold" id="swpLastro">—</span></div>
+        <div><span class="k">Mínimo a receber</span><span class="v" id="swpMin">—</span></div>
+        <div>
+          <span class="k">Tolerância de slippage</span>
+          <span class="v swp-slip">
+            <button type="button" data-slip="0.1">0,1%</button>
+            <button type="button" data-slip="0.5" class="on">0,5%</button>
+            <button type="button" data-slip="1.0">1,0%</button>
+          </span>
+        </div>
+        <div><span class="k">Validade da cotação</span><span class="v" id="swpTtl">—</span></div>
+      </div>
+
+      <button class="swp-cta" id="swpReview" type="button">Revisar swap</button>
+      <div class="swp-state" id="swpState" role="status"></div>
+
+      <p class="swp-legal">
+        Utility token: sem promessa de lucro, valor mobiliário ou garantia financeira. Rota e preços seguem a regra do cofre
+        (fase primária a preço fixo; depois pelo lastro). O lastro inicial é piso permanente do cofre. O usuário sempre assina
+        o valor mínimo a receber; a plataforma e o backend nunca movem fundos. Programa fixo no código; a transação é simulada antes da assinatura.
+      </p>
+    </section>
+          </div>
+        </div>
+
+        <!-- Painel: Comprar / Vender (pool) -->
+        <div data-otc-panel="pool" class="hidden">
+          <div data-no-auth class="rounded-3xl bg-casa-navy p-3 shadow-card sm:p-5">
+    <!-- ============ Comprar com CRIPTO (não-custodial, devnet) ============ -->
+    <section id="comprar-cripto" class="swp" data-i18n-skip aria-label="Comprar/Vender com cripto">
+      <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim">Devnet · atômico · você assina</span></div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
+        <select id="bcPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select>
+        <input id="bcWant" class="swp-search" placeholder="Ou cole o mint do token do pool" autocomplete="off">
+        <input id="bcAmount" class="swp-search" placeholder="Comprar: valor em USDC · Vender: qtd. de tokens" inputmode="decimal" autocomplete="off">
+        <div style="display:flex;gap:10px">
+          <button class="swp-cta" id="bcBuy" type="button" style="flex:1">Comprar</button>
+          <button class="swp-cta" id="bcSell" type="button" style="flex:1;background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">Vender</button>
+        </div>
+        <div id="bcMsg" class="swp-legal" style="min-height:18px"></div>
+      </div>
+      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC devnet)</b> e recebe o token; venda faz o inverso. Taxa do cofre 2% (1% Casa + 1% carteiras). Precisa de <b>USDC de devnet</b> para comprar.</p>
+    </section>
+          </div>
+        </div>
+
+        <!-- Painel: Saque -->
+        <div data-otc-panel="saque" class="hidden">
+          <div data-no-auth class="rounded-3xl bg-casa-navy p-3 shadow-card sm:p-5">
+    <!-- ============ Carteira: SAQUE (não-custodial, devnet) ============ -->
+    <section id="saque" class="swp" data-i18n-skip aria-label="Saque">
+      <div class="swp-head">
+        <span class="swp-title">Saque</span>
+        <span class="swp-sim">Devnet · você assina</span>
+      </div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        <button class="swp-cta" id="sqConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
+        <div style="display:flex;gap:16px;font-size:13px;color:var(--ink,#fff)">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sqType" value="sol" checked> SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sqType" value="spl"> Token (SPL)</label>
+        </div>
+        <input id="sqMint" class="swp-search" placeholder="Endereço do token (mint)" style="display:none" autocomplete="off">
+        <input id="sqAmount" class="swp-search" placeholder="Valor a sacar" inputmode="decimal" autocomplete="off">
+        <input id="sqTo" class="swp-search" placeholder="Endereço de destino (carteira que vai receber)" autocomplete="off">
+        <button class="swp-cta" id="sqSend" type="button">Sacar</button>
+        <div id="sqMsg" class="swp-legal" style="min-height:18px"></div>
+      </div>
+      <p class="swp-legal">
+        Transferência <b>não-custodial</b>: a plataforma e o backend nunca tocam nos seus fundos — você assina o envio na sua
+        própria carteira (Verum). Rede: <b>devnet</b> (teste). Para token SPL, cole o endereço do mint; a conta de token do
+        destinatário é criada automaticamente se não existir (paga por você).
+      </p>
+    </section>
+          </div>
+        </div>
+
+        </div>
       </div>
     </section>
+
+    <!-- ===================================================== -->
+    <!-- CARROSSEL DE ATIVOS NATIVOS                           -->
+    <!-- ===================================================== -->
+    <section id="ativos" class="scroll-mt-20 bg-casa-sky py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6">
+        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-widest text-casa-blue">Ativos nativos</p>
+            <h2 class="mt-1 font-display text-3xl font-extrabold text-casa-navy">Bode, Verum e Escoteiros</h2>
+            <p class="mt-2 max-w-2xl text-ink">Os três utility tokens que movimentam o ecossistema Casa da Moeda Master Digital.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="carouselPrev" aria-label="Ativo anterior"
+              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button type="button" id="carouselNext" aria-label="Próximo ativo"
+              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="carousel" class="relative overflow-hidden rounded-3xl" role="region" aria-roledescription="carrossel" aria-label="Ativos nativos" tabindex="0">
+          <div id="carouselTrack" class="carousel-track flex"></div>
+        </div>
+
+        <div id="carouselDots" class="mt-6 flex justify-center gap-2" role="tablist" aria-label="Selecionar ativo"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- MÓDULO P2P (DROPDOWN RETRÁTIL)                         -->
+    <!-- ===================================================== -->
+    <!-- Modais do Swap (seletor de ativos + revisão), compartilhados pela aba Swap -->
+<!-- Seletor de ativos (modal) -->
+    <div class="swp-modal" id="swpModal" data-no-auth role="dialog" aria-modal="true" aria-label="Selecionar ativo">
+      <div class="swp-sheet swp">
+        <input id="swpSearch" class="swp-search" placeholder="Buscar por nome, símbolo ou endereço…" autocomplete="off" />
+        <div id="swpList"></div>
+      </div>
+    </div>
+
+    <!-- Revisão antes de assinar (modal) -->
+    <div class="swp-modal" id="swpReviewModal" data-no-auth role="dialog" aria-modal="true" aria-label="Revisar swap">
+      <div class="swp-sheet swp">
+        <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim">Devnet · você assina</span></div>
+        <div class="swp-info" id="swpReviewBody" style="border-top:0;padding-top:4px"></div>
+        <div style="display:flex;align-items:center;gap:16px;font-size:13px;color:#fff;margin:6px 0">
+          <span style="color:rgba(255,255,255,.7)">Pagar on-chain em:</span>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="SOL" checked> SOL</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="USDC"> USDC</label>
+        </div>
+        <button class="swp-cta" id="swpConfirm" type="button">Confirmar e assinar (devnet)</button>
+        <button class="swp-cta" id="swpCancel" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none;margin-top:8px">Voltar</button>
+        <p class="swp-legal">Você assina na sua carteira a <b>perna de pagamento</b> (SOL/USDC, devnet). Não-custodial: a plataforma nunca move seus fundos. Sem AMM nesta rede, a entrega do ativo de destino é etapa de liquidação (demo).</p>
+      </div>
+    </div>
 
     <!-- ===================================================== -->
     <!-- CHAMADA B2B — SOLICITAÇÃO DE PARCERIA                  -->
@@ -379,13 +665,98 @@
       <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" aria-label="Links legais">
         <a href="termos.html" class="hover:text-casa-gold">Termos de Serviço</a>
         <a href="privacidade.html" class="hover:text-casa-gold">Política de Privacidade</a>
-        <a href="contrato.html" class="hover:text-casa-gold">Contrato</a>
+        <a href="contrato.html" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
       </nav>
       <div class="mt-8 rounded-2xl border border-casa-gold/40 bg-white/5 p-5 text-sm leading-relaxed">
         <p class="disclaimer-text"></p>
       </div>
     </div>
   </footer>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: VERIFICAÇÃO DE IDENTIDADE (KYC)                 -->
+  <!-- ===================================================== -->
+  <div id="p2pKycModal" class="modal fixed inset-0 z-50 flex items-end justify-center bg-casa-navy/70 p-0 sm:items-center sm:p-4" aria-hidden="true">
+    <div class="modal-card flex max-h-[100dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl" role="dialog" aria-modal="true" aria-labelledby="p2pKycTitle">
+      <div class="flex items-center justify-between gap-4 bg-casa-blue px-5 py-4 text-white sm:px-7">
+        <div>
+          <p id="p2pKycTitle" class="font-display text-lg font-bold">Verifique sua identidade</p>
+          <p id="p2pKycHead" class="text-sm text-white/80">Necessária uma única vez para comprar com Pix.</p>
+        </div>
+        <button type="button" data-close-modal class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-7">
+        <p class="rounded-xl bg-casa-sun px-3 py-2 text-xs text-ink">Passos: <b>1)</b> CPF/CNPJ · <b>2)</b> foto do documento (RG/CNH) · <b>3)</b> selfie segurando o documento. Precisa ser o mesmo CPF/CNPJ que você usará no Pix.</p>
+        <div>
+          <label for="p2pCpfCnpj" class="mb-1.5 block text-sm font-semibold text-ink-strong">CPF ou CNPJ</label>
+          <input id="p2pCpfCnpj" type="text" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="CPF (000.000.000-00) ou CNPJ (00.000.000/0000-00)"
+            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+        </div>
+        <div>
+          <span class="mb-1.5 block text-sm font-semibold text-ink-strong">Tipo de documento</span>
+          <div class="flex gap-4 text-sm text-ink">
+            <label class="flex items-center gap-2"><input type="radio" name="p2pDocType" value="rg" class="h-4 w-4 text-casa-blue focus:ring-casa-blue" /> RG</label>
+            <label class="flex items-center gap-2"><input type="radio" name="p2pDocType" value="cnh" class="h-4 w-4 text-casa-blue focus:ring-casa-blue" /> CNH</label>
+          </div>
+        </div>
+        <div>
+          <span class="mb-1.5 block text-sm font-semibold text-ink-strong">1. Foto do documento (JPG ou PNG)</span>
+          <div class="flex flex-wrap gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-casa-blue/30 bg-white px-4 py-2.5 text-sm font-semibold text-casa-blue hover:bg-casa-sky">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5-5 5 5M12 5v12"/></svg>
+              Escolher arquivo
+              <input id="p2pDoc" type="file" accept="image/jpeg,image/png" class="hidden" />
+            </label>
+            <button type="button" id="p2pCamBtn" data-no-auth class="inline-flex items-center gap-2 rounded-xl border border-casa-blue/30 bg-white px-4 py-2.5 text-sm font-semibold text-casa-blue hover:bg-casa-sky">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Tirar foto
+            </button>
+          </div>
+          <img id="p2pDocPreview" alt="Pré-visualização do documento" class="mt-3 hidden max-h-56 w-auto rounded-xl border border-gray-200" />
+        </div>
+        <div>
+          <span class="mb-1.5 block text-sm font-semibold text-ink-strong">2. Selfie segurando o documento</span>
+          <p class="mb-2 text-xs text-ink-soft">Fotografe seu rosto segurando o documento aberto, voltado para a câmera — rosto e documento nítidos e legíveis.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="p2pSelfieCamBtn" data-no-auth class="inline-flex items-center gap-2 rounded-xl border border-casa-blue/30 bg-white px-4 py-2.5 text-sm font-semibold text-casa-blue hover:bg-casa-sky">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Tirar selfie
+            </button>
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-casa-blue/30 bg-white px-4 py-2.5 text-sm font-semibold text-casa-blue hover:bg-casa-sky">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5-5 5 5M12 5v12"/></svg>
+              Enviar arquivo
+              <input id="p2pSelfie" type="file" accept="image/jpeg,image/png" class="hidden" />
+            </label>
+          </div>
+          <img id="p2pSelfiePreview" alt="Pré-visualização da selfie" class="mt-3 hidden max-h-56 w-auto rounded-xl border border-gray-200" />
+        </div>
+        <p id="p2pKycMsg" class="hidden text-sm font-semibold"></p>
+      </div>
+
+      <div class="border-t border-gray-100 px-5 py-4 sm:px-7">
+        <button type="button" id="p2pKycSend" data-no-auth
+          class="w-full rounded-xl bg-casa-blue px-5 py-3 font-display text-base font-bold text-white transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/40">
+          Enviar verificação
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Câmera compartilhada (documento ou selfie), por cima dos modais -->
+  <div id="kycCam" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 p-4" data-no-auth>
+    <div class="w-full max-w-md rounded-2xl bg-white p-4">
+      <p id="kycCamTitle" class="mb-2 font-display text-base font-bold text-casa-navy">Tirar foto</p>
+      <video id="kycCamVideo" autoplay playsinline muted class="w-full rounded-xl bg-black"></video>
+      <div class="mt-3 flex gap-2">
+        <button type="button" id="kycCamShot" data-no-auth class="flex-1 rounded-xl bg-casa-blue px-4 py-2.5 font-bold text-white hover:bg-casa-navy">Capturar</button>
+        <button type="button" id="kycCamCancel" data-no-auth class="rounded-xl border border-gray-300 px-4 py-2.5 font-semibold text-ink-soft hover:bg-gray-50">Cancelar</button>
+      </div>
+      <canvas id="kycCamCanvas" class="hidden"></canvas>
+    </div>
+  </div>
 
   <!-- ===================================================== -->
   <!-- MODAL: PAGAMENTO P2P (SIMULADO)                        -->
@@ -844,6 +1215,22 @@
       return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    /** Máscara progressiva de CPF (xxx.xxx.xxx-xx) ou CNPJ (xx.xxx.xxx/xxxx-xx) conforme a quantidade de dígitos. */
+    function formatCpfCnpj(str) {
+      const d = String(str || '').replace(/\D/g, '').slice(0, 14);
+      if (d.length <= 11) {
+        return d
+          .replace(/^(\d{3})(\d)/, '$1.$2')
+          .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+          .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+      }
+      return d
+        .replace(/^(\d{2})(\d)/, '$1.$2')
+        .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+        .replace(/^(\d{2})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3/$4')
+        .replace(/^(\d{2})\.(\d{3})\.(\d{3})\/(\d{4})(\d)/, '$1.$2.$3/$4-$5');
+    }
+
     /* O payload Pix (BR Code) agora é gerado pelo BACKEND junto com a ordem
        (POST /api/p2p/orders) — chave e valores ficam em backend/.env. */
 
@@ -1297,7 +1684,9 @@
        ------------------------------------------------------- */
     const Ticker = {
       render() {
-        $('#tickerList').innerHTML = NATIVE_ASSETS.map(a => `
+        const list = $('#tickerList');
+        if (!list) return; // painel de referência removido (preços ficam no carrossel)
+        list.innerHTML = NATIVE_ASSETS.map(a => `
           <li class="flex items-center justify-between gap-3 py-3">
             <span class="flex items-center gap-3">
               <span class="h-10 w-10" data-icon="${a.id}">${iconHTML(a)}</span>
@@ -1415,6 +1804,50 @@
         $('#p2pConnect').addEventListener('click', () => this.connectWallet());
 
         $('#p2pForm').addEventListener('submit', e => { e.preventDefault(); this.submit(); });
+
+        // Envio do KYC direto do fluxo Pix (quando a compra é bloqueada por falta de verificação).
+        const kycBtn = $('#p2pKycSend');
+        if (kycBtn) kycBtn.addEventListener('click', () => this.submitKyc());
+        // Máscara progressiva (CPF xxx.xxx.xxx-xx / CNPJ xx.xxx.xxx/xxxx-xx) + validação de dígitos.
+        const kycCpf = $('#p2pCpfCnpj');
+        if (kycCpf) kycCpf.addEventListener('input', () => {
+          kycCpf.value = formatCpfCnpj(kycCpf.value);
+          const digits = kycCpf.value.replace(/\D/g, '');
+          const msg = $('#p2pKycMsg');
+          if (digits.length === 11 || digits.length === 14) {
+            const okDoc = CMMDAuth.isValidCpfCnpj(digits);
+            msg.textContent = okDoc ? ((digits.length === 11 ? 'CPF' : 'CNPJ') + ' válido ✓') : (digits.length === 11 ? 'CPF inválido' : 'CNPJ inválido');
+            msg.className = 'mt-2 text-sm font-semibold ' + (okDoc ? 'text-up' : 'text-down');
+            msg.classList.remove('hidden');
+            // Borda vermelha quando inválido (verde quando válido).
+            kycCpf.style.borderColor = okDoc ? '#16A34A' : '#DC2626';
+          } else {
+            msg.classList.add('hidden');
+            kycCpf.style.borderColor = ''; // volta ao padrão enquanto está incompleto
+          }
+        });
+
+        // Documento/selfie: lê um arquivo de imagem e guarda no alvo indicado.
+        const wireFile = (inputId, setter) => {
+          const el = $(inputId);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            const f = el.files && el.files[0];
+            if (!f) return;
+            const msg = $('#p2pKycMsg');
+            if (!/image\/(jpeg|png)/.test(f.type)) { msg.textContent = 'Use uma imagem JPG ou PNG.'; msg.className = 'mt-2 text-sm font-semibold text-down'; msg.classList.remove('hidden'); return; }
+            const r = new FileReader(); r.onload = () => { setter(r.result); msg.classList.add('hidden'); }; r.readAsDataURL(f);
+          });
+        };
+        wireFile('#p2pDoc', (url) => this.setKycDoc(url));
+        wireFile('#p2pSelfie', (url) => this.setKycSelfie(url));
+
+        // Câmera compartilhada (documento traseira / selfie frontal).
+        const camDoc = $('#p2pCamBtn'); if (camDoc) camDoc.addEventListener('click', () => this.startCamera('doc'));
+        const camSelfie = $('#p2pSelfieCamBtn'); if (camSelfie) camSelfie.addEventListener('click', () => this.startCamera('selfie'));
+        const camShot = $('#kycCamShot'); if (camShot) camShot.addEventListener('click', () => this.captureCamera());
+        const camCancel = $('#kycCamCancel'); if (camCancel) camCancel.addEventListener('click', () => this.stopCamera());
+
         this.updateSummary();
       },
 
@@ -1552,6 +1985,13 @@
       },
 
       async submit() {
+        // Compra com Pix exige login + KYC aprovado (bloqueio do fluxo).
+        const session = window.CMMDAuth && CMMDAuth.getSession && CMMDAuth.getSession();
+        if (!session || !session.token) { location.href = 'login.html?next=index.html'; return; }
+        const kyc = await CMMDAuth.kycStatus();
+        const kycStatus = (kyc && kyc.ok && kyc.data && kyc.data.status) || 'none';
+        if (kycStatus !== 'approved') { this.showKycGate(kycStatus); return; }
+
         if (!this.validate()) {
           toast(t('Revise os campos destacados.'), 'error');
           const firstErr = $$('.field-error:not(.hidden)')[0];
@@ -1570,7 +2010,7 @@
           // Cria a ordem REAL no backend: valida, trava a cotação e gera a cobrança Pix.
           const res = await fetch(API_URL + '/api/p2p/orders', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomId('web', 24).replace(/-/g, '_') },
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomId('web', 24).replace(/-/g, '_'), 'Authorization': 'Bearer ' + session.token },
             body: JSON.stringify({
               assetSymbol: q.asset,
               fiatAmount: q.amount.toFixed(2),
@@ -1580,6 +2020,7 @@
           const json = await res.json().catch(() => ({}));
           if (!res.ok) {
             const err = json.error || {};
+            if (err.code === 'KYC_REQUIRED') { this.showKycGate('none'); return; }
             // Erros de campo do backend → destaca o campo correspondente
             // assetSymbol aponta para p2pAmount: o erro do ativo precisa aparecer num campo visível.
             const fieldMap = { fiatAmount: 'p2pAmount', userWalletAddress: 'p2pWallet', assetSymbol: 'p2pAmount' };
@@ -1596,6 +2037,93 @@
         } finally {
           if (submitBtn) { submitBtn.disabled = false; }
         }
+      },
+
+      /** Abre o modal de KYC com os passos e ajusta a mensagem conforme o status. */
+      showKycGate(status) {
+        const head = $('#p2pKycHead');
+        if (head) {
+          head.textContent = status === 'pending'
+            ? 'Sua verificação está em análise. Aguarde a aprovação para comprar com Pix.'
+            : status === 'rejected'
+              ? 'Verificação recusada. Reenvie o documento e a selfie.'
+              : 'Necessária uma única vez para comprar com Pix.';
+        }
+        Modal.open('p2pKycModal');
+      },
+
+      /** Guarda o documento escolhido/capturado (data URL) e mostra a pré-visualização. */
+      setKycDoc(dataUrl) {
+        this.kycDoc = dataUrl || null;
+        const img = $('#p2pDocPreview');
+        if (dataUrl) { img.src = dataUrl; img.classList.remove('hidden'); }
+        else { img.removeAttribute('src'); img.classList.add('hidden'); }
+      },
+
+      /** Guarda a selfie com o documento (data URL) e mostra a pré-visualização. */
+      setKycSelfie(dataUrl) {
+        this.kycSelfie = dataUrl || null;
+        const img = $('#p2pSelfiePreview');
+        if (dataUrl) { img.src = dataUrl; img.classList.remove('hidden'); }
+        else { img.removeAttribute('src'); img.classList.add('hidden'); }
+      },
+
+      /** Abre a câmera (compartilhada). target: 'doc' (traseira) ou 'selfie' (frontal). */
+      async startCamera(target) {
+        this.camTarget = target;
+        const msg = $('#p2pKycMsg');
+        const fail = (txt) => { msg.textContent = txt; msg.className = 'mt-2 text-sm font-semibold text-down'; msg.classList.remove('hidden'); };
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail('Câmera indisponível neste navegador. Use "Enviar arquivo".'); return; }
+        try {
+          this.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: target === 'selfie' ? 'user' : 'environment', width: { ideal: 1280 } }, audio: false });
+          $('#kycCamVideo').srcObject = this.camStream;
+          $('#kycCamTitle').textContent = target === 'selfie' ? 'Selfie segurando o documento' : 'Foto do documento';
+          const cam = $('#kycCam'); cam.classList.remove('hidden'); cam.classList.add('flex');
+          msg.classList.add('hidden');
+        } catch (_) { fail('Não foi possível acessar a câmera (permissão negada?). Use "Enviar arquivo".'); }
+      },
+
+      /** Captura um quadro da câmera como JPEG e usa para o alvo atual (documento ou selfie). */
+      captureCamera() {
+        const v = $('#kycCamVideo'), c = $('#kycCamCanvas');
+        const w = v.videoWidth || 1280, h = v.videoHeight || 720;
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        const url = c.toDataURL('image/jpeg', 0.85);
+        if (this.camTarget === 'selfie') this.setKycSelfie(url); else this.setKycDoc(url);
+        this.stopCamera();
+      },
+
+      stopCamera() {
+        if (this.camStream) { this.camStream.getTracks().forEach(tr => tr.stop()); this.camStream = null; }
+        const v = $('#kycCamVideo'); if (v) v.srcObject = null;
+        const cam = $('#kycCam'); cam.classList.add('hidden'); cam.classList.remove('flex');
+      },
+
+      /** Envia CPF/CNPJ + tipo (RG/CNH) + foto do documento + selfie com o documento. */
+      async submitKyc() {
+        const cpf = $('#p2pCpfCnpj').value.trim();
+        const typeEl = document.querySelector('input[name="p2pDocType"]:checked');
+        const docType = typeEl ? typeEl.value : '';
+        const msg = $('#p2pKycMsg');
+        const show = (text, cls) => { msg.textContent = text; msg.className = 'mt-2 text-sm font-semibold ' + cls; msg.classList.remove('hidden'); };
+        if (!CMMDAuth.isValidCpfCnpj(cpf)) { show('CPF/CNPJ inválido.', 'text-down'); return; }
+        if (docType !== 'rg' && docType !== 'cnh') { show('Selecione o tipo de documento (RG ou CNH).', 'text-down'); return; }
+        if (!this.kycDoc) { show('Envie a foto do documento (arquivo ou câmera).', 'text-down'); return; }
+        if (!this.kycSelfie) { show('Tire a selfie segurando o documento.', 'text-down'); return; }
+        const btn = $('#p2pKycSend'); btn.disabled = true; btn.textContent = 'Enviando…';
+        try {
+          const r = await CMMDAuth.submitKyc({ cpfCnpj: cpf, documentDataUrl: this.kycDoc, selfieDataUrl: this.kycSelfie, docType });
+          if (r.ok && r.data && r.data.status === 'approved') {
+            show('Identidade verificada ✓ Agora é só concluir a compra.', 'text-up');
+            setTimeout(() => Modal.close('p2pKycModal'), 1800);
+          } else if (r.ok) {
+            show('Documento enviado. Verificação em análise — conclua a compra após a aprovação.', 'text-casa-blue');
+          } else {
+            show(r.message || 'Não foi possível verificar. Tente novamente.', 'text-down');
+          }
+        } catch (_) { show('Falha ao enviar o documento. Tente novamente.', 'text-down'); }
+        finally { btn.disabled = false; btn.textContent = 'Enviar verificação'; }
       },
 
       reset() {
@@ -2400,6 +2928,9 @@
       // Usuário logado: chip com nome + "Sair" no cabeçalho e wallet pré-preenchida na Mesa OTC
       if (window.CMMDAuth) {
         CMMDAuth.mountUserChip();
+        if (CMMDAuth.revealContratoLinks) CMMDAuth.revealContratoLinks(); // mostra "Contrato" só a autorizados
+        if (CMMDAuth.revealKuspLinks) CMMDAuth.revealKuspLinks(); // mostra "KUSP" só a quem tem papel no KUSP
+
         const session = CMMDAuth.getSession();
         const walletInput = $('#p2pWallet');
         if (session && session.wallet && walletInput && !walletInput.value) {
@@ -2435,5 +2966,19 @@
     else init();
   })();
   </script>
+  <script>
+    /* Troca de abas da Mesa OTC */
+    (function () {
+      const tabs = document.querySelectorAll('[data-otc-tab]');
+      const panels = document.querySelectorAll('[data-otc-panel]');
+      if (!tabs.length) return;
+      function select(name) {
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t.getAttribute('data-otc-tab') === name)));
+        panels.forEach((p) => p.classList.toggle('hidden', p.getAttribute('data-otc-panel') !== name));
+      }
+      tabs.forEach((t) => t.addEventListener('click', () => select(t.getAttribute('data-otc-tab'))));
+    })();
+  </script>
+  <script src="./assets/otc-panels.js"></script>
 </body>
 </html>

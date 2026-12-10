@@ -72,6 +72,9 @@
             </button>
           </div>
         </div>
+        <div class="flex justify-end">
+          <button type="button" class="text-sm font-semibold text-casa-blue hover:underline" data-switch="forgot">Esqueci minha senha</button>
+        </div>
         <p id="loginError" class="hidden rounded-xl bg-down-soft px-4 py-3 text-sm font-semibold text-down-dark"></p>
         <button type="submit"
           class="w-full rounded-xl bg-casa-blue px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/40">
@@ -173,7 +176,7 @@
       <!-- ============ ETAPA: CONFIRMAR E-MAIL E TELEFONE ============ -->
       <section id="formVerify" class="hidden space-y-5 px-6 py-6">
         <div>
-          <h2 class="font-display text-lg font-bold text-casa-navy">Confirme seus dados</h2>
+          <h2 id="verifyTitle" class="font-display text-lg font-bold text-casa-navy">Confirme seus dados</h2>
           <p id="verifyIntro" class="mt-1 text-sm text-ink-soft">Enviamos um código de 6 dígitos para o seu e-mail.</p>
         </div>
 
@@ -210,6 +213,70 @@
         </div>
 
       </section>
+
+      <!-- ============ RECUPERAR SENHA ============ -->
+      <form id="formForgot" class="hidden space-y-4 px-6 py-6" novalidate>
+        <div>
+          <h2 class="font-display text-lg font-bold text-casa-navy">Recuperar senha</h2>
+          <p id="forgotIntro" class="mt-1 text-sm text-ink-soft">Informe seu e-mail e enviaremos um código de 6 dígitos para você redefinir a senha.</p>
+        </div>
+
+        <div>
+          <label for="forgotEmail" class="mb-1.5 block text-sm font-semibold text-ink-strong">E-mail</label>
+          <input id="forgotEmail" type="email" autocomplete="email" placeholder="voce@exemplo.com"
+            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+        </div>
+
+        <!-- Etapa 2: código + nova senha (revelada após o envio) -->
+        <div id="forgotStep2" class="hidden space-y-4">
+          <div>
+            <label for="forgotCode" class="mb-1.5 block text-sm font-semibold text-ink-strong">Código recebido por e-mail</label>
+            <input id="forgotCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"
+              class="w-full rounded-xl border border-gray-300 px-4 py-3 text-center font-mono text-lg tracking-[0.4em] text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+            <button type="button" id="forgotResendBtn" class="mt-1 text-xs font-semibold text-casa-blue hover:underline disabled:cursor-not-allowed disabled:text-ink-soft">Reenviar código</button>
+          </div>
+          <div>
+            <label for="forgotPass" class="mb-1.5 block text-sm font-semibold text-ink-strong">Nova senha</label>
+            <div class="relative">
+              <input id="forgotPass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"
+                class="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+              <button type="button" data-toggle-password="forgotPass" aria-label="Mostrar senha" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-ink-soft hover:text-casa-blue focus:outline-none focus-visible:text-casa-blue">
+                <svg data-icon="show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg data-icon="hide" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="forgotPass2" class="mb-1.5 block text-sm font-semibold text-ink-strong">Confirmar nova senha</label>
+            <div class="relative">
+              <input id="forgotPass2" type="password" autocomplete="new-password" placeholder="Repita a nova senha"
+                class="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+              <button type="button" data-toggle-password="forgotPass2" aria-label="Mostrar senha" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center px-3.5 text-ink-soft hover:text-casa-blue focus:outline-none focus-visible:text-casa-blue">
+                <svg data-icon="show" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg data-icon="hide" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p id="forgotError" class="hidden rounded-xl bg-down-soft px-4 py-3 text-sm font-semibold text-down-dark"></p>
+        <p id="forgotSuccess" class="hidden rounded-xl bg-up-soft px-4 py-3 text-sm font-semibold text-up-dark"></p>
+
+        <button type="button" id="forgotSendBtn"
+          class="w-full rounded-xl bg-casa-blue px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/40">
+          Enviar código
+        </button>
+        <button type="button" id="forgotResetBtn"
+          class="hidden w-full rounded-xl bg-up px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-up-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-up/40">
+          Redefinir senha
+        </button>
+        <p class="text-center text-sm text-ink-soft">
+          Lembrou a senha?
+          <button type="button" class="font-semibold text-casa-blue hover:underline" data-switch="login">Entrar</button>
+        </p>
+      </form>
     </div>
 
     <p class="mt-6 text-center text-xs text-white/60">
@@ -257,19 +324,25 @@
     const PHONE_VERIFICATION_REQUIRED = !!(window.CMMD_ENV && String(window.CMMD_ENV.PHONE_VERIFICATION_REQUIRED) === 'true');
     const phoneSatisfied = (user) => !PHONE_VERIFICATION_REQUIRED || !!(user && user.phoneVerified);
 
-    /* ---------- troca de abas ---------- */
+    /* ---------- troca de abas / visões ---------- */
+    const TAB_ACTIVE = 'border-b-2 border-casa-blue py-4 font-display text-sm font-bold text-casa-navy';
+    const TAB_INACTIVE = 'border-b-2 border-transparent py-4 font-display text-sm font-bold text-ink-soft hover:text-casa-navy';
     function showTab(which) {
       const login = which === 'login';
+      const register = which === 'register';
+      const forgot = which === 'forgot';
       $('#formLogin').classList.toggle('hidden', !login);
-      $('#formRegister').classList.toggle('hidden', login);
-      $('#tabLogin').className = login
-        ? 'border-b-2 border-casa-blue py-4 font-display text-sm font-bold text-casa-navy'
-        : 'border-b-2 border-transparent py-4 font-display text-sm font-bold text-ink-soft hover:text-casa-navy';
-      $('#tabRegister').className = !login
-        ? 'border-b-2 border-casa-blue py-4 font-display text-sm font-bold text-casa-navy'
-        : 'border-b-2 border-transparent py-4 font-display text-sm font-bold text-ink-soft hover:text-casa-navy';
-      $('#tabLogin').setAttribute('aria-selected', login);
-      $('#tabRegister').setAttribute('aria-selected', !login);
+      $('#formRegister').classList.toggle('hidden', !register);
+      $('#formForgot').classList.toggle('hidden', !forgot);
+      $('#formVerify').classList.add('hidden');
+      // A aba "Entrar" fica ativa tanto no login quanto na recuperação de senha.
+      const loginTabActive = login || forgot;
+      $('#tabLogin').className = loginTabActive ? TAB_ACTIVE : TAB_INACTIVE;
+      $('#tabRegister').className = register ? TAB_ACTIVE : TAB_INACTIVE;
+      $('#tabLogin').setAttribute('aria-selected', loginTabActive);
+      $('#tabRegister').setAttribute('aria-selected', register);
+      clearFieldErrors();
+      if (forgot) resetForgotView();
     }
     $('#tabLogin').addEventListener('click', () => showTab('login'));
     $('#tabRegister').addEventListener('click', () => showTab('register'));
@@ -303,7 +376,7 @@
       e.target.value = v;
     });
 
-    /* ---------- criar conta ---------- */
+    /* ---------- criar conta (o KYC NÃO é pedido aqui — só na compra com Pix) ---------- */
     $('#formRegister').addEventListener('submit', async (e) => {
       e.preventDefault();
       clearFieldErrors();
@@ -368,6 +441,13 @@
         startCooldown($('#resendPhoneBtn'));
       }
     }
+    // Mascara o telefone para +DDI + 1º dígito + •••• + 4 últimos (ex.: +5959••••9890).
+    function maskWhatsApp(phone) {
+      const ddi = String((phone && phone.ddi) || '').replace(/\D/g, '');
+      const num = String((phone && phone.number) || '').replace(/\D/g, '');
+      if (num.length < 5) return '+' + ddi + num;
+      return '+' + ddi + num.slice(0, 1) + '••••' + num.slice(-4);
+    }
     function showVerifyStep() {
       const user = CMMDAuth.currentUser();
       if (!user) { showTab('login'); return; }
@@ -378,11 +458,16 @@
       if (user.emailVerified) { $('#verifyEmailBlock').classList.add('hidden'); }
       // Sem verificação de SMS exigida, o bloco de telefone nem aparece.
       if (user.phoneVerified || !PHONE_VERIFICATION_REQUIRED) { $('#verifyPhoneBlock').classList.add('hidden'); }
+      // Mensagem de confirmação de recebimento dos dados (nome e WhatsApp do próprio cadastro).
+      const first = (user.name || '').trim().split(/\s+/)[0] || 'cliente';
+      const title = $('#verifyTitle');
+      if (title) title.textContent = 'Obrigado, ' + first + '!';
       const intro = $('#verifyIntro');
       if (intro) {
-        intro.textContent = PHONE_VERIFICATION_REQUIRED
-          ? 'Enviamos códigos de 6 dígitos para o seu e-mail e por SMS para o seu telefone.'
-          : 'Enviamos um código de 6 dígitos para o seu e-mail.';
+        intro.textContent =
+          'Recebemos os dados informados. Nossa equipe entrará em contato pelo WhatsApp '
+          + maskWhatsApp(user.phone) +
+          ' na data solicitada, no período da manhã (8h–12h), preferencialmente das 09:31 às 11:31 — fuso Brasília (GMT-3).';
       }
       sendCodes(false, false);
     }
@@ -405,6 +490,77 @@
 
     // Chegou com sessão ativa e ?verify=1 (banner do painel): abre direto a etapa de confirmação.
     if (wantsVerify && CMMDAuth.getSession()) showVerifyStep();
+
+    /* ---------- recuperar senha ---------- */
+    function setForgotMsg(kind, text) {
+      const err = $('#forgotError'), okEl = $('#forgotSuccess');
+      err.classList.add('hidden'); okEl.classList.add('hidden');
+      if (!text) return;
+      const el = kind === 'success' ? okEl : err;
+      el.textContent = text; el.classList.remove('hidden');
+    }
+    function resetForgotView() {
+      $('#forgotStep2').classList.add('hidden');
+      $('#forgotResetBtn').classList.add('hidden');
+      $('#forgotSendBtn').classList.remove('hidden');
+      $('#forgotSendBtn').disabled = false; $('#forgotSendBtn').textContent = 'Enviar código';
+      $('#forgotEmail').readOnly = false;
+      $('#forgotCode').value = ''; $('#forgotPass').value = ''; $('#forgotPass2').value = '';
+      setForgotMsg(null, '');
+    }
+    function startForgotCooldown() {
+      const btn = $('#forgotResendBtn');
+      let remaining = 60; btn.disabled = true;
+      const timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) { clearInterval(timer); btn.disabled = false; btn.textContent = 'Reenviar código'; }
+        else btn.textContent = 'Reenviar em ' + remaining + 's';
+      }, 1000);
+      btn.textContent = 'Reenviar em ' + remaining + 's';
+    }
+    async function sendForgotCode() {
+      const email = $('#forgotEmail').value;
+      if (!CMMDAuth.isValidEmail(email)) { setForgotMsg('error', 'Informe um e-mail válido.'); return; }
+      const btn = $('#forgotSendBtn');
+      btn.disabled = true; btn.textContent = 'Enviando…';
+      const r = await CMMDAuth.sendPasswordReset(email);
+      if (!r.ok) { setForgotMsg('error', r.message); btn.disabled = false; btn.textContent = 'Enviar código'; return; }
+      // Revela a etapa 2. Resposta é genérica: não confirma se o e-mail está cadastrado.
+      $('#forgotStep2').classList.remove('hidden');
+      btn.classList.add('hidden');
+      $('#forgotResetBtn').classList.remove('hidden');
+      $('#forgotEmail').readOnly = true;
+      setForgotMsg('success', 'Se o e-mail estiver cadastrado, enviaremos um código em instantes. Confira sua caixa de entrada (e o spam).');
+      startForgotCooldown();
+      $('#forgotCode').focus();
+    }
+    async function submitForgotReset() {
+      const email = $('#forgotEmail').value;
+      const code = $('#forgotCode').value.replace(/\D/g, '');
+      const pass = $('#forgotPass').value, pass2 = $('#forgotPass2').value;
+      if (code.length !== 6) { setForgotMsg('error', 'Digite os 6 dígitos do código.'); return; }
+      if (pass.length < 8) { setForgotMsg('error', 'A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+      if (pass !== pass2) { setForgotMsg('error', 'As senhas não coincidem.'); return; }
+      const btn = $('#forgotResetBtn');
+      btn.disabled = true; btn.textContent = 'Redefinindo…';
+      const r = await CMMDAuth.resetPassword(email, code, pass);
+      btn.disabled = false; btn.textContent = 'Redefinir senha';
+      if (!r.ok) { setForgotMsg('error', r.message); return; }
+      setForgotMsg('success', r.message || 'Senha redefinida com sucesso. Faça login com a nova senha.');
+      // Pré-preenche o login e volta para a aba Entrar.
+      setTimeout(() => {
+        showTab('login');
+        $('#loginEmail').value = email;
+        $('#loginPass').focus();
+      }, 1500);
+    }
+    $('#forgotSendBtn').addEventListener('click', sendForgotCode);
+    $('#forgotResetBtn').addEventListener('click', submitForgotReset);
+    $('#forgotResendBtn').addEventListener('click', async () => {
+      const r = await CMMDAuth.sendPasswordReset($('#forgotEmail').value);
+      setForgotMsg(r.ok ? 'success' : 'error', r.ok ? 'Novo código enviado. Confira seu e-mail.' : r.message);
+      startForgotCooldown();
+    });
 
     /* ---------- entrar ---------- */
     $('#formLogin').addEventListener('submit', async (e) => {

@@ -121,6 +121,24 @@ export class AuthService {
     return this.createSession(user);
   }
 
+  /**
+   * Redefine a senha de quem tem este e-mail e revoga TODAS as sessões ativas
+   * (força novo login em todos os dispositivos). A posse do e-mail já deve ter
+   * sido comprovada por código antes de chamar isto. Resposta sempre genérica:
+   * se a conta não existe, o UPDATE não afeta linhas e nada é revelado.
+   */
+  async setPasswordByEmail(emailRaw: string, newPassword: string): Promise<void> {
+    const email = String(emailRaw || '').trim().toLowerCase();
+    const [user] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
+    if (!user) return; // não vaza existência da conta
+    await this.db
+      .update(users)
+      .set({ passHash: hashPassword(newPassword), updatedAt: sql`now()` })
+      .where(eq(users.id, user.id));
+    await this.db.delete(authSessions).where(eq(authSessions.userId, user.id));
+    this.logger.info({ userId: user.id }, 'Senha redefinida');
+  }
+
   /** Valida o Bearer token e devolve o usuário; renova nada (TTL fixo). */
   async me(token: string): Promise<UserDTO> {
     const user = await this.userFromToken(token);

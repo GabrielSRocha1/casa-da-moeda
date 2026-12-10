@@ -54,7 +54,7 @@
     const $ = (s) => document.querySelector(s);
     const API = ((window.CMMD_ENV && typeof window.CMMD_ENV.API_URL === 'string') ? window.CMMD_ENV.API_URL
       : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : '')).replace(/\/+$/, '');
-    const LOGIN = 'login.html?next=admin-kyc.html';
+    const LOGIN = 'login?next=admin-kyc';
 
     function token() { const s = CMMDAuth.getSession(); return s && s.token; }
     function headers() { return { 'Authorization': 'Bearer ' + token() }; }

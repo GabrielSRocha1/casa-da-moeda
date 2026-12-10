@@ -323,14 +323,14 @@ svg{max-width:100%;height:auto}
     <div style="width:44px;height:44px;margin:0 auto 14px;border-radius:12px;background:#85BB65;display:grid;place-items:center;font:700 18px 'Sora',sans-serif;color:#202820;">M</div>
     <h1 style="font-family:'Sora',sans-serif;font-size:20px;margin:0 0 6px;">Terminal do Contrato</h1>
     <p id="contratoGateMsg" style="color:#59635A;font-size:14px;margin:0;">Verificando acesso…</p>
-    <a id="contratoGateLogin" href="login.html?next=contrato.html" style="display:none;margin-top:18px;background:#3F6B26;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px;">Entrar</a>
+    <a id="contratoGateLogin" href="login?next=contrato" style="display:none;margin-top:18px;background:#3F6B26;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px;">Entrar</a>
   </div>
 </div>
 <header class="wrap">
   <div class="top">
     <div class="logo"><i>M</i>Terminal do Contrato</div>
     <div class="topctl">
-      <a class="iconbtn" href="index.html" title="Voltar para a Casa da Moeda" style="text-decoration:none">← Casa da Moeda</a>
+      <a class="iconbtn" href="index" title="Voltar para a Casa da Moeda" style="text-decoration:none">← Casa da Moeda</a>
       <span class="net" id="net">Solana · devnet</span>
       <div class="modesw" role="group" aria-label="Rede Solana">
         <button id="net-devnet" aria-pressed="true">Devnet</button>
@@ -703,7 +703,7 @@ svg{max-width:100%;height:auto}
     var gate = document.getElementById('contratoGate');
     var msg = document.getElementById('contratoGateMsg');
     var loginBtn = document.getElementById('contratoGateLogin');
-    var NEXT = 'login.html?next=contrato.html';
+    var NEXT = 'login?next=contrato';
     function deny(text, login, label) { msg.textContent = text; msg.style.color = '#C8382F'; if (login) { loginBtn.style.display = 'inline-block'; loginBtn.href = NEXT; if (label) loginBtn.textContent = label; } }
     var s = (window.CMMDAuth && CMMDAuth.getSession && CMMDAuth.getSession()) || null;
     if (!s || !s.token) { deny('Página restrita. Entre com uma conta autorizada para ver o contrato.', true, 'Entrar'); return; }

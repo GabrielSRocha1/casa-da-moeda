@@ -29,7 +29,7 @@
         e.preventDefault();
         e.stopImmediatePropagation();
         if (window.CMMDAuth && CMMDAuth.requireAuth) CMMDAuth.requireAuth();
-        else location.href = 'login.html?next=index.html';
+        else location.href = 'login?next=index';
       }, true); // fase de captura: roda ANTES do onclick do próprio botão
     })();
   </script>
@@ -198,8 +198,8 @@
           <a href="#ativos" class="hover:text-casa-gold">Ativos nativos</a>
           <a href="#p2p" class="hover:text-casa-gold">Mesa OTC</a>
           <a href="#b2b" class="hover:text-casa-gold">Para negócios</a>
-          <a href="contrato.html" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
-          <a href="kusp.html" data-kusp-link class="hidden hover:text-casa-gold">KUSP</a>
+          <a href="contrato" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
+          <a href="kusp" data-kusp-link class="hidden hover:text-casa-gold">KUSP</a>
         </nav>
 
         <div class="ml-auto flex items-center gap-3 md:ml-0">
@@ -241,8 +241,8 @@
         <a href="#ativos" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Ativos nativos</a>
         <a href="#p2p" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Mesa OTC</a>
         <a href="#b2b" class="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Para negócios</a>
-        <a href="contrato.html" data-contrato-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Contrato</a>
-        <a href="kusp.html" data-kusp-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">KUSP</a>
+        <a href="contrato" data-contrato-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">Contrato</a>
+        <a href="kusp" data-kusp-link class="hidden rounded-xl px-4 py-3 hover:bg-white/10 hover:text-casa-gold">KUSP</a>
       </nav>
     </aside>
   </div>
@@ -663,9 +663,9 @@
         <p class="text-sm">© <span id="year"></span> Casa da Moeda Master Digital</p>
       </div>
       <nav class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" aria-label="Links legais">
-        <a href="termos.html" class="hover:text-casa-gold">Termos de Serviço</a>
-        <a href="privacidade.html" class="hover:text-casa-gold">Política de Privacidade</a>
-        <a href="contrato.html" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
+        <a href="termos" class="hover:text-casa-gold">Termos de Serviço</a>
+        <a href="privacidade" class="hover:text-casa-gold">Política de Privacidade</a>
+        <a href="contrato" data-contrato-link class="hidden hover:text-casa-gold">Contrato</a>
       </nav>
       <div class="mt-8 rounded-2xl border border-casa-gold/40 bg-white/5 p-5 text-sm leading-relaxed">
         <p class="disclaimer-text"></p>
@@ -1987,7 +1987,7 @@
       async submit() {
         // Compra com Pix exige login + KYC aprovado (bloqueio do fluxo).
         const session = window.CMMDAuth && CMMDAuth.getSession && CMMDAuth.getSession();
-        if (!session || !session.token) { location.href = 'login.html?next=index.html'; return; }
+        if (!session || !session.token) { location.href = 'login?next=index'; return; }
         const kyc = await CMMDAuth.kycStatus();
         const kycStatus = (kyc && kyc.ok && kyc.data && kyc.data.status) || 'none';
         if (kycStatus !== 'approved') { this.showKycGate(kycStatus); return; }

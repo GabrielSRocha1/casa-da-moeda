@@ -283,8 +283,8 @@
       Auto-custódia exclusiva: os ativos vão direto para a sua wallet. © Casa da Moeda Master Digital
     </p>
     <nav class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-center text-xs font-medium text-white/60" aria-label="Links legais">
-      <a href="termos.html" class="hover:text-casa-gold">Termos de Serviço</a>
-      <a href="privacidade.html" class="hover:text-casa-gold">Política de Privacidade</a>
+      <a href="termos" class="hover:text-casa-gold">Termos de Serviço</a>
+      <a href="privacidade" class="hover:text-casa-gold">Política de Privacidade</a>
     </nav>
   </main>
 
@@ -312,9 +312,9 @@
 
     // Já logado? Vai direto para o site (ou para a página pedida em ?next=)
     const nextPage = () => {
-      const n = new URLSearchParams(location.search).get('next') || 'index.html';
-      // só permite destinos internos; nunca a própria login.html (evita loop de redirect)
-      return /^[\w.-]+\.html(\?.*)?$/.test(n) && !/^login\.html/i.test(n) ? n : 'index.html';
+      const n = new URLSearchParams(location.search).get('next') || 'index';
+      // só permite destinos internos; nunca a própria login (evita loop de redirect)
+      return /^[\w.-]+(\.html)?(\?.*)?$/.test(n) && !/^login\b/i.test(n) ? n : 'index';
     };
     const wantsVerify = new URLSearchParams(location.search).get('verify') === '1';
     if (CMMDAuth.getSession() && !wantsVerify) { location.replace(nextPage()); return; }

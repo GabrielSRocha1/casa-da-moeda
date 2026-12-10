@@ -228,7 +228,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
     <h3>Acesso restrito</h3>
     <p style="color:var(--muted)">Acesso restrito — peça a um superadmin do KUSP para conceder um papel à sua conta.</p>
     <div class="mact" style="justify-content:center">
-      <a class="btn sec" href="index.html" style="text-decoration:none">Voltar ao site</a>
+      <a class="btn sec" href="index" style="text-decoration:none">Voltar ao site</a>
       <button class="btn" type="button" onclick="location.reload()">Tentar novamente</button>
     </div>
   </div>
@@ -253,7 +253,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
   'use strict';
 
   /* ================= autenticação ================= */
-  if (!window.CMMDAuth || !CMMDAuth.requireAuth()) return; // redireciona p/ login.html?next=kusp.html
+  if (!window.CMMDAuth || !CMMDAuth.requireAuth()) return; // redireciona p/ login.html?next=kusp
   var session = CMMDAuth.getSession();
   var token = session && session.token;
 

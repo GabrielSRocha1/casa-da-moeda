@@ -4,6 +4,8 @@
   "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run vercel-build",
   "outputDirectory": "public",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "functions": {
     "api/index.mjs": {
       "includeFiles": "backend/{drizzle/**,dist/modules/**/idl/*.json}",

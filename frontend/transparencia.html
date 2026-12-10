@@ -229,7 +229,7 @@ footer.site{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--fai
       var nets = (a.networks || []).map(function (n) {
         return '<span class="bdg mut">' + esc(n.chainName || n.chain) + (n.isCanonical ? ' ★' : '') + '</span>';
       }).join('');
-      return '<a class="assetcard" href="transparencia.html?ativo=' + encodeURIComponent(a.assetCode) + '">' +
+      return '<a class="assetcard" href="transparencia?ativo=' + encodeURIComponent(a.assetCode) + '">' +
         '<div class="top">' + iconHtml(a) +
           '<div><b class="code">' + esc(a.assetCode) + '</b><div class="nm">' + esc(a.name) + '</div></div></div>' +
         '<div class="px">Referência: ' + fmtPrice(a.referencePrice, a.referenceCurrency) + '</div>' +
@@ -248,14 +248,14 @@ footer.site{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--fai
   /* ================= FICHA DE UM ATIVO ================= */
   async function renderAsset(code) {
     document.getElementById('heroBody').innerHTML =
-      '<a class="backlink" href="transparencia.html">← Todos os ativos</a>' +
+      '<a class="backlink" href="transparencia">← Todos os ativos</a>' +
       '<h1 style="margin-top:8px">Transparência — ' + esc(code) + '</h1>';
 
     var detail, reserves, porHist, priceHist, status;
     try {
       detail = (await pub('/assets/' + encodeURIComponent(code))).data;
     } catch (err) {
-      main.innerHTML = '<div class="card"><div class="empty"><b>' + (err.status === 404 ? 'Ativo não encontrado.' : 'Não foi possível carregar os dados.') + '</b><br>' + esc(err.message) + '<br><br><a href="transparencia.html">Ver todos os ativos</a></div></div>';
+      main.innerHTML = '<div class="card"><div class="empty"><b>' + (err.status === 404 ? 'Ativo não encontrado.' : 'Não foi possível carregar os dados.') + '</b><br>' + esc(err.message) + '<br><br><a href="transparencia">Ver todos os ativos</a></div></div>';
       return;
     }
     var rRes = await pub('/assets/' + encodeURIComponent(code) + '/reserves').catch(function () { return { data: null }; });
@@ -396,7 +396,7 @@ footer.site{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--fai
       if (code) await renderAsset(code.trim());
       else await renderList();
     } catch (err) {
-      main.innerHTML = '<div class="card"><div class="empty"><b>Não foi possível carregar os dados públicos.</b><br>' + esc(err.message || '') + '<br><br><a href="transparencia.html">Tentar novamente</a></div></div>';
+      main.innerHTML = '<div class="card"><div class="empty"><b>Não foi possível carregar os dados públicos.</b><br>' + esc(err.message || '') + '<br><br><a href="transparencia">Tentar novamente</a></div></div>';
     }
   })();
 })();

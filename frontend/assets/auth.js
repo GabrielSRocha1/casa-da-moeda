@@ -108,8 +108,8 @@
     requireAuth() {
       if (!this.getSession()) {
         // Na raiz (/) o pathname não tem arquivo — usa index.html para não perder o ?next.
-        const next = encodeURIComponent((location.pathname.split('/').pop() || 'index.html') + location.search);
-        location.replace('login.html?next=' + next);
+        const next = encodeURIComponent((location.pathname.split('/').pop() || 'index') + location.search);
+        location.replace('login?next=' + next);
         return false;
       }
       return true;
@@ -221,7 +221,7 @@
       const s = loadSession();
       if (s && s.token) { callApi('/api/auth/logout', {}, { token: s.token }); } // revoga no servidor (sem bloquear a UI)
       localStorage.removeItem(SESSION_KEY);
-      location.href = 'login.html';
+      location.href = 'login';
     },
 
     /** result: { token, expiresAt, user } vindo de /api/auth/register ou /login. */
@@ -318,7 +318,7 @@
         banner.className = 'mx-auto mt-4 flex max-w-5xl items-center justify-between gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100';
         banner.innerHTML =
           '<span>Confirme seu ' + pending.join(' e ') + ' para proteger sua conta.</span>' +
-          '<a href="login.html?verify=1" class="shrink-0 rounded-xl border border-amber-300/50 bg-amber-300/20 px-3 py-1.5 text-xs font-bold text-amber-50 transition hover:bg-amber-300/30">Confirmar agora</a>';
+          '<a href="login?verify=1" class="shrink-0 rounded-xl border border-amber-300/50 bg-amber-300/20 px-3 py-1.5 text-xs font-bold text-amber-50 transition hover:bg-amber-300/30">Confirmar agora</a>';
         const main = document.querySelector('main') || document.body;
         main.insertBefore(banner, main.firstChild);
       };

@@ -37,10 +37,11 @@ export async function createDatabase(url: string, opts: { ssl?: boolean } = {}):
     return {
       db,
       driver: 'postgres',
-      // Advisory lock: cold starts concorrentes na Vercel não podem aplicar a mesma migration em paralelo.
-      // Cliente dedicado (fora do pool): lock, SETs e migração precisam ficar na MESMA sessão —
-      // com o pool, o lock ia numa conexão e a migração noutra, e o statement_timeout do
-      // Supabase cancelava migrations longas (as tabelas kusp_* nunca eram criadas em produção).
+      // Cliente dedicado (fora do pool) e pg_TRY_advisory_lock: o lock bloqueante (pg_advisory_lock)
+      // ficava órfão em sessões do pooler do Supabase (pgbouncer transaction mode) e travava todo
+      // cold start até o statement_timeout — as migrations novas nunca eram aplicadas em produção.
+      // try_lock nunca espera: quem não pegar o lock pula (a migração acontece no cold start seguinte).
+      // Chave nova (727275) para escapar de locks órfãos deixados pela chave antiga (727274).
       migrate: async () => {
         const client = new pg.Client({
           connectionString: url,
@@ -49,10 +50,11 @@ export async function createDatabase(url: string, opts: { ssl?: boolean } = {}):
         await client.connect();
         try {
           await client.query('set statement_timeout = 0').catch(() => {}); // pooler em modo transação pode recusar
-          await client.query('select pg_advisory_lock(727274)');
+          const { rows } = await client.query('select pg_try_advisory_lock(727275) as locked');
+          if (!rows[0]?.locked) return; // outra instância está migrando agora
           await migratePg(drizzlePg(client), { migrationsFolder: MIGRATIONS_FOLDER });
         } finally {
-          await client.query('select pg_advisory_unlock(727274)').catch(() => {});
+          await client.query('select pg_advisory_unlock(727275)').catch(() => {});
           await client.end().catch(() => {});
         }
       },

@@ -32,10 +32,11 @@ async function bootstrap() {
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
   const database = await createDatabase(env.DATABASE_URL, { ssl: env.DATABASE_SSL });
-  // migrate NÃO-bloqueante: o schema já está aplicado em produção, e o advisory lock
-  // no pooler do Supabase (pgbouncer transaction mode) pode TRAVAR o cold start (~60-120s → 504).
-  // Roda em background; se houver migration nova, aplica logo após o boot.
-  database.migrate().catch((err) => logger.warn({ err }, 'migrate em background falhou/pulou (schema já aplicado?)'));
+  // migrate BLOQUEANTE no cold start: em serverless, promise em background congela junto com a
+  // instância e a migração nunca termina (as tabelas kusp_* nunca nasciam em produção). O risco
+  // antigo de travar o boot sumiu: migrate() agora usa pg_try_advisory_lock, que nunca espera —
+  // ou migra na hora (DDL é rápido), ou pula porque outra instância está migrando.
+  await database.migrate().catch((err) => logger.warn({ err }, 'migrate falhou/pulou (schema já aplicado?)'));
   await seedNativeTokens(database.db).catch((err) => logger.warn({ err }, 'seed de tokens nativos pulado'));
 
   if (env.PRICE_FEED_MODE === 'live') {

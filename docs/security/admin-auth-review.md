@@ -50,7 +50,7 @@ Data: 2026-12-10 · Escopo: `backend/` (Express + Drizzle/Postgres) · Status: l
 1. **WebAuthn/FIDO2** (preferível a TOTP): exige biblioteca (`@simplewebauthn/server`), UI no frontend e decisão de RP ID/origens. **Implementado TOTP como primeiro fator adicional; WebAuthn fica como evolução recomendada.**
 2. **Argon2id (A8)**: exige dependência nativa (`argon2`/`@node-rs/argon2`) — risco de build no bundle serverless da Vercel precisa ser validado em preview antes de trocar. Estratégia proposta: re-hash transparente no login. **Mantido scrypt até essa validação.**
 3. **Cookies de sessão `HttpOnly` (A6)**: muda o contrato frontend↔backend (hoje Bearer + localStorage em 10+ páginas). Requer janela de migração.
-4. **`MFA_REQUIRED_FOR_ADMIN=true` em produção**: ligar somente após o(s) admin(s) cadastrarem o TOTP (senão auto-bloqueio). Backend pronto; habilitar por env.
+4. **`MFA_REQUIRED_FOR_ADMIN=true` em produção**: ligar somente após o(s) admin(s) cadastrarem o TOTP (senão auto-bloqueio). Backend E frontend prontos (página `seguranca.html` + passo 2 no `login.html`); habilitar por env.
 5. **Chave `MFA_TOTP_KEY`** (32 bytes, base64/hex) precisa ser gerada e colocada na Vercel (Sensitive) — sem ela o cadastro de TOTP é negado por padrão.
 6. **Verificação de senhas vazadas (HIBP k-anonymity)**: chamada externa no caminho de registro — decidir se aceitável (latência/disponibilidade). Implementada lista local de senhas comuns como piso.
 

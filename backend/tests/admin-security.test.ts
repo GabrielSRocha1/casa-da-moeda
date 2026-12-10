@@ -98,6 +98,9 @@ describe('segurança administrativa', () => {
     const recovery = confirm.body.data.recoveryCodes as string[];
     expect(recovery).toHaveLength(8);
 
+    const st = await request(ctx.app).get('/api/auth/mfa/status').set('Authorization', `Bearer ${token}`).expect(200);
+    expect(st.body.data.enabled).toBe(true);
+
     // Login agora é 2 passos: devolve pendingToken, que NÃO autentica rota nenhuma.
     const step1 = await request(ctx.app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(200);
     expect(step1.body.data.mfaRequired).toBe(true);
@@ -126,6 +129,8 @@ describe('segurança administrativa', () => {
     await request(ctx.app).post('/api/auth/mfa/totp/disable').set('Authorization', `Bearer ${full}`).send({ password: body.password, code: totpCode(secret) }).expect(200);
     const l4 = await request(ctx.app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(200);
     expect(l4.body.data.token).toBeTruthy(); // MFA desativado → login volta a 1 passo
+    const st2 = await request(ctx.app).get('/api/auth/mfa/status').set('Authorization', `Bearer ${l4.body.data.token}`).expect(200);
+    expect(st2.body.data.enabled).toBe(false);
   });
 
   // ------------------------------------------------- Revogação centralizada

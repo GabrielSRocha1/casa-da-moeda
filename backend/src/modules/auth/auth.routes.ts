@@ -104,6 +104,14 @@ export function authRoutes(
   );
 
   // ------------------------------------------------------------------ MFA (TOTP)
+  router.get(
+    '/mfa/status',
+    asyncHandler(async (req, res) => {
+      const user = await service.userFromToken(bearerToken(req.header('authorization')));
+      return ok(res, { enabled: await mfa.isEnabled(user.id) });
+    }),
+  );
+
   router.post(
     '/mfa/verify',
     guards.verify,

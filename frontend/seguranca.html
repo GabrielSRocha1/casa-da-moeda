@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Segurança da conta — Casa da Moeda Master Digital</title>
+
+  <link rel="icon" type="image/png" href="./logo-128px-MD.png" />
+  <meta name="description" content="Verificação em duas etapas (MFA) e sessões da sua conta." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/app.css" />
+  <script src="./assets/env.js"></script>
+  <script src="./assets/auth.js"></script>
+  <script src="./assets/qrcode.min.js"></script>
+
+  <style>
+    body { -webkit-font-smoothing: antialiased; }
+    .auth-bg {
+      background:
+        radial-gradient(800px 400px at 85% -10%, rgba(245,196,0,.35), transparent 60%),
+        radial-gradient(600px 300px at -10% 110%, rgba(255,255,255,.12), transparent 60%),
+        linear-gradient(135deg, #082B63 0%, #0B4AA8 100%);
+    }
+  </style>
+</head>
+
+<body class="auth-bg min-h-screen font-sans text-ink">
+
+  <main class="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-4 py-10">
+
+    <!-- Marca -->
+    <div class="mb-6 flex items-center justify-center gap-3">
+      <img src="./logo-128px-MD.png" width="48" height="48" alt="Casa da Moeda" class="h-12 w-12 rounded-full" />
+      <span class="leading-tight">
+        <span class="block font-display text-lg font-bold text-white">Segurança da conta</span>
+        <span class="block text-[11px] font-semibold uppercase tracking-[0.2em] text-casa-gold">Verificação em duas etapas</span>
+      </span>
+    </div>
+
+    <div class="overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div class="space-y-5 px-6 py-6">
+
+        <!-- Cabeçalho: usuário + status -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p id="who" class="truncate text-sm font-semibold text-ink-strong">—</p>
+            <p class="text-xs text-ink-soft">App autenticador (TOTP): Google Authenticator, 1Password, Authy…</p>
+          </div>
+          <span id="badgeOn" class="hidden shrink-0 rounded-full bg-up-soft px-3 py-1 text-xs font-bold text-up-dark">MFA ativo</span>
+          <span id="badgeOff" class="hidden shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">MFA inativo</span>
+        </div>
+
+        <p id="pageError" class="hidden rounded-xl bg-down-soft px-4 py-3 text-sm font-semibold text-down-dark"></p>
+
+        <!-- ===================== ESTADO: CARREGANDO ===================== -->
+        <p id="viewLoading" class="py-6 text-center text-sm text-ink-soft">Carregando…</p>
+
+        <!-- ===================== ESTADO: MFA INATIVO (iniciar cadastro) ===================== -->
+        <section id="viewEnroll" class="hidden space-y-4">
+          <div class="rounded-2xl border border-casa-blue/15 bg-casa-sky/40 p-4 text-sm text-ink-strong">
+            A verificação em duas etapas protege sua conta mesmo que a senha vaze:
+            além da senha, o login passa a pedir um código de 6 dígitos gerado no seu celular.
+          </div>
+          <div>
+            <label for="enrollPass" class="mb-1.5 block text-sm font-semibold text-ink-strong">Confirme sua senha para começar</label>
+            <input id="enrollPass" type="password" autocomplete="current-password" placeholder="Sua senha atual"
+              class="w-full rounded-xl border border-gray-300 px-4 py-3 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+          </div>
+          <button type="button" id="enrollBtn"
+            class="w-full rounded-xl bg-casa-blue px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-casa-navy">
+            Gerar QR code do autenticador
+          </button>
+        </section>
+
+        <!-- ===================== ESTADO: ESCANEAR QR + CONFIRMAR ===================== -->
+        <section id="viewConfirm" class="hidden space-y-4">
+          <ol class="list-inside list-decimal space-y-1 text-sm text-ink-strong">
+            <li>Abra o app autenticador e <strong>escaneie o QR code</strong> abaixo.</li>
+            <li>Digite o código de 6 dígitos que o app mostrar.</li>
+          </ol>
+          <div class="flex justify-center">
+            <img id="qrImg" alt="QR code do autenticador" class="h-52 w-52 rounded-xl border border-gray-200 p-2" />
+          </div>
+          <details class="text-xs text-ink-soft">
+            <summary class="cursor-pointer font-semibold text-casa-blue">Não consegue escanear? Digite o código manualmente</summary>
+            <div class="mt-2 flex items-center gap-2">
+              <code id="secretText" class="min-w-0 flex-1 break-all rounded-lg bg-gray-100 px-3 py-2 font-mono text-[11px] text-ink-strong"></code>
+              <button type="button" id="copySecret" class="shrink-0 rounded-lg border border-casa-blue/30 px-3 py-2 text-xs font-semibold text-casa-blue hover:bg-casa-sky">Copiar</button>
+            </div>
+          </details>
+          <div>
+            <label for="confirmCode" class="mb-1.5 block text-sm font-semibold text-ink-strong">Código do app</label>
+            <input id="confirmCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"
+              class="w-full rounded-xl border border-gray-300 px-4 py-3 text-center font-mono text-lg tracking-[0.4em] text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+          </div>
+          <button type="button" id="confirmBtn"
+            class="w-full rounded-xl bg-up px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-up-dark">
+            Ativar verificação em duas etapas
+          </button>
+        </section>
+
+        <!-- ===================== ESTADO: CÓDIGOS DE RECUPERAÇÃO (uma única vez) ===================== -->
+        <section id="viewRecovery" class="hidden space-y-4">
+          <div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+            Guarde estes códigos de recuperação em um lugar seguro (gerenciador de senhas ou papel).
+            Eles são mostrados <u>só agora</u> e cada um funciona <u>uma única vez</u> — são a sua
+            porta de entrada se você perder o celular.
+          </div>
+          <div id="recoveryGrid" class="grid grid-cols-2 gap-2 font-mono text-sm text-ink-strong"></div>
+          <div class="flex gap-2">
+            <button type="button" id="copyCodes" class="flex-1 rounded-xl border border-casa-blue/30 px-4 py-3 text-sm font-bold text-casa-blue hover:bg-casa-sky">Copiar todos</button>
+            <button type="button" id="downloadCodes" class="flex-1 rounded-xl border border-casa-blue/30 px-4 py-3 text-sm font-bold text-casa-blue hover:bg-casa-sky">Baixar .txt</button>
+          </div>
+          <button type="button" id="doneBtn"
+            class="w-full rounded-xl bg-casa-blue px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-casa-navy">
+            Salvei meus códigos — concluir
+          </button>
+        </section>
+
+        <!-- ===================== ESTADO: MFA ATIVO (gerenciar) ===================== -->
+        <section id="viewManage" class="hidden space-y-5">
+          <div class="rounded-2xl border border-up/30 bg-up-soft p-4 text-sm font-semibold text-up-dark">
+            ✓ Sua conta exige o código do autenticador a cada login.
+          </div>
+
+          <details class="rounded-2xl border border-gray-200 p-4">
+            <summary class="cursor-pointer text-sm font-bold text-down">Desativar a verificação em duas etapas</summary>
+            <div class="mt-3 space-y-3">
+              <p class="text-xs text-ink-soft">Operação crítica: exige sua senha e um código válido (do app ou de recuperação).</p>
+              <input id="disablePass" type="password" autocomplete="current-password" placeholder="Sua senha"
+                class="w-full rounded-xl border border-gray-300 px-4 py-3 text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+              <input id="disableCode" type="text" maxlength="14" placeholder="Código do app ou de recuperação" autocomplete="one-time-code" spellcheck="false"
+                class="w-full rounded-xl border border-gray-300 px-4 py-3 text-center font-mono text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+              <button type="button" id="disableBtn"
+                class="w-full rounded-xl bg-down px-6 py-3 font-display font-bold text-white transition hover:bg-down-dark">
+                Desativar MFA
+              </button>
+            </div>
+          </details>
+        </section>
+
+        <!-- ===================== SESSÕES (sempre visível após carregar) ===================== -->
+        <section id="viewSessions" class="hidden border-t border-gray-100 pt-5">
+          <button type="button" id="logoutAllBtn"
+            class="w-full rounded-xl border border-down/30 px-6 py-3 text-sm font-bold text-down transition hover:bg-down-soft">
+            Sair de todos os dispositivos
+          </button>
+          <p class="mt-2 text-center text-xs text-ink-soft">Revoga todas as sessões ativas (inclusive esta) — útil se você suspeitar de acesso indevido.</p>
+        </section>
+
+      </div>
+    </div>
+
+    <p class="mt-6 text-center text-xs text-white/70">
+      <a href="index" class="font-semibold hover:text-casa-gold">← Voltar ao site</a>
+    </p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    if (!CMMDAuth.requireAuth()) return;
+    const $ = (sel) => document.querySelector(sel);
+
+    const VIEWS = ['viewLoading', 'viewEnroll', 'viewConfirm', 'viewRecovery', 'viewManage'];
+    function show(view) {
+      VIEWS.forEach((v) => $('#' + v).classList.toggle('hidden', v !== view));
+      $('#viewSessions').classList.toggle('hidden', view === 'viewLoading' || view === 'viewRecovery');
+      setError('');
+    }
+    function setError(msg) {
+      const el = $('#pageError');
+      el.textContent = msg || '';
+      el.classList.toggle('hidden', !msg);
+    }
+    function setBadge(enabled) {
+      $('#badgeOn').classList.toggle('hidden', !enabled);
+      $('#badgeOff').classList.toggle('hidden', enabled);
+    }
+
+    const session = CMMDAuth.getSession();
+    $('#who').textContent = (session && session.email) || '';
+
+    async function loadStatus() {
+      show('viewLoading');
+      const r = await CMMDAuth.mfaStatus();
+      if (!r.ok) {
+        // Sessão vencida → volta ao login preservando o destino.
+        if (r.status === 401) { location.replace('login?next=seguranca'); return; }
+        setBadge(false); show('viewEnroll'); setError(r.message);
+        return;
+      }
+      setBadge(r.enabled);
+      show(r.enabled ? 'viewManage' : 'viewEnroll');
+    }
+
+    /* ---------- cadastro: gerar segredo + QR ---------- */
+    $('#enrollBtn').addEventListener('click', async () => {
+      const pass = $('#enrollPass').value;
+      if (!pass) { setError('Digite sua senha para continuar.'); return; }
+      const btn = $('#enrollBtn');
+      btn.disabled = true; btn.textContent = 'Gerando…';
+      const r = await CMMDAuth.mfaEnroll(pass);
+      btn.disabled = false; btn.textContent = 'Gerar QR code do autenticador';
+      if (!r.ok) {
+        setError(r.code === 'MFA_NOT_CONFIGURED'
+          ? 'O servidor ainda não está configurado para MFA (MFA_TOTP_KEY). Avise o administrador.'
+          : r.message);
+        return;
+      }
+      $('#enrollPass').value = '';
+      // QR local (biblioteca já usada no site p/ Pix): o segredo nunca sai desta página.
+      const qr = qrcode(0, 'M');
+      qr.addData(r.otpauthUrl);
+      qr.make();
+      $('#qrImg').src = qr.createDataURL(6, 8);
+      $('#secretText').textContent = r.secret;
+      show('viewConfirm');
+      $('#confirmCode').focus();
+    });
+
+    $('#copySecret').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('#secretText').textContent); $('#copySecret').textContent = 'Copiado ✓'; }
+      catch (_) {}
+      setTimeout(() => { $('#copySecret').textContent = 'Copiar'; }, 1500);
+    });
+
+    /* ---------- confirmar com o código do app ---------- */
+    let recoveryCodes = [];
+    $('#confirmBtn').addEventListener('click', async () => {
+      const code = $('#confirmCode').value.replace(/\D/g, '');
+      if (code.length !== 6) { setError('Digite os 6 dígitos mostrados no app.'); return; }
+      const btn = $('#confirmBtn');
+      btn.disabled = true; btn.textContent = 'Ativando…';
+      const r = await CMMDAuth.mfaConfirm(code);
+      btn.disabled = false; btn.textContent = 'Ativar verificação em duas etapas';
+      if (!r.ok) { setError(r.message); $('#confirmCode').select(); return; }
+      recoveryCodes = r.recoveryCodes || [];
+      const grid = $('#recoveryGrid');
+      grid.innerHTML = '';
+      recoveryCodes.forEach((c) => {
+        const cell = document.createElement('div');
+        cell.className = 'rounded-lg bg-gray-100 px-3 py-2 text-center';
+        cell.textContent = c;
+        grid.appendChild(cell);
+      });
+      setBadge(true);
+      show('viewRecovery');
+    });
+
+    /* ---------- códigos de recuperação: copiar / baixar ---------- */
+    const codesText = () =>
+      'Casa da Moeda Master Digital — códigos de recuperação (uso único)\n' +
+      'Conta: ' + (session && session.email) + '\n\n' + recoveryCodes.join('\n') + '\n';
+
+    $('#copyCodes').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(codesText()); $('#copyCodes').textContent = 'Copiado ✓'; }
+      catch (_) {}
+      setTimeout(() => { $('#copyCodes').textContent = 'Copiar todos'; }, 1500);
+    });
+    $('#downloadCodes').addEventListener('click', () => {
+      const blob = new Blob([codesText()], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'casa-da-moeda-codigos-recuperacao.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $('#doneBtn').addEventListener('click', () => { recoveryCodes = []; show('viewManage'); });
+
+    /* ---------- desativar ---------- */
+    $('#disableBtn').addEventListener('click', async () => {
+      const pass = $('#disablePass').value;
+      const code = $('#disableCode').value.trim();
+      if (!pass || !code) { setError('Para desativar, informe a senha e um código válido.'); return; }
+      const btn = $('#disableBtn');
+      btn.disabled = true; btn.textContent = 'Desativando…';
+      const r = await CMMDAuth.mfaDisable(pass, code);
+      btn.disabled = false; btn.textContent = 'Desativar MFA';
+      if (!r.ok) { setError(r.message); return; }
+      $('#disablePass').value = ''; $('#disableCode').value = '';
+      setBadge(false);
+      show('viewEnroll');
+    });
+
+    /* ---------- sessões ---------- */
+    $('#logoutAllBtn').addEventListener('click', async () => {
+      const btn = $('#logoutAllBtn');
+      btn.disabled = true; btn.textContent = 'Encerrando sessões…';
+      await CMMDAuth.logoutAllDevices(); // redireciona para o login
+    });
+
+    loadStatus();
+  })();
+  </script>
+</body>
+</html>

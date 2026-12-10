@@ -148,12 +148,67 @@
       return { ok: true };
     },
 
-    /** Login no backend. Retorna { ok } ou { ok:false, message }. */
+    /**
+     * Login no backend. Retorna { ok } ou { ok:false, message }.
+     * Contas com MFA ativo devolvem { ok:true, mfaRequired:true, pendingToken } —
+     * a sessão só é criada após verifyMfa() com o código do autenticador.
+     */
     async login(email, password) {
       const res = await callApi('/api/auth/login', { email: String(email || ''), password: String(password || '') });
       if (!res.ok) return { ok: false, message: res.message };
+      if (res.data && res.data.mfaRequired) {
+        return { ok: true, mfaRequired: true, pendingToken: res.data.pendingToken };
+      }
       this._setSession(res.data);
       return { ok: true };
+    },
+
+    /* ---------- MFA (TOTP) ---------- */
+    /** Passo 2 do login: troca pendingToken + código (app ou recuperação) pela sessão plena. */
+    async verifyMfa(pendingToken, code) {
+      const res = await callApi('/api/auth/mfa/verify', { code: String(code || '').trim() }, { token: pendingToken });
+      if (!res.ok) return { ok: false, message: res.message };
+      this._setSession(res.data);
+      return { ok: true };
+    },
+
+    /** MFA está ativo na conta logada? Retorna { ok, enabled }. */
+    async mfaStatus() {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login.' };
+      const res = await callApi('/api/auth/mfa/status', undefined, { method: 'GET', token: s.token });
+      return res.ok ? { ok: true, enabled: !!res.data.enabled } : res;
+    },
+
+    /** Inicia o cadastro TOTP (exige a senha). Retorna { ok, secret, otpauthUrl }. */
+    async mfaEnroll(password) {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login.' };
+      const res = await callApi('/api/auth/mfa/totp/enroll', { password: String(password || '') }, { token: s.token });
+      return res.ok ? { ok: true, secret: res.data.secret, otpauthUrl: res.data.otpauthUrl } : res;
+    },
+
+    /** Confirma o cadastro com o código do app. Retorna { ok, recoveryCodes } (mostrados UMA vez). */
+    async mfaConfirm(code) {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login.' };
+      const res = await callApi('/api/auth/mfa/totp/confirm', { code: String(code || '').trim() }, { token: s.token });
+      return res.ok ? { ok: true, recoveryCodes: res.data.recoveryCodes } : res;
+    },
+
+    /** Desativa o MFA (exige senha + código válido do app ou de recuperação). */
+    async mfaDisable(password, code) {
+      const s = loadSession();
+      if (!s || !s.token) return { ok: false, message: 'Faça login.' };
+      return callApi('/api/auth/mfa/totp/disable', { password: String(password || ''), code: String(code || '').trim() }, { token: s.token });
+    },
+
+    /** Encerra TODAS as sessões (todos os dispositivos) e volta ao login. */
+    async logoutAllDevices() {
+      const s = loadSession();
+      if (s && s.token) { await callApi('/api/auth/logout-all', {}, { token: s.token }); }
+      localStorage.removeItem(SESSION_KEY);
+      location.href = 'login';
     },
 
     /* ---------- recuperação de senha ---------- */
@@ -293,7 +348,7 @@
       chip.className = 'flex items-center gap-2';
       const firstName = (session.name || '').split(' ')[0] || session.email;
       chip.innerHTML =
-        '<span class="hidden max-w-[120px] truncate text-xs font-semibold text-white/80 sm:inline-block" title="' + session.email + '">' + firstName + '</span>' +
+        '<a href="seguranca" class="hidden max-w-[120px] truncate text-xs font-semibold text-white/80 hover:text-casa-gold hover:underline sm:inline-block" title="Segurança da conta — ' + session.email + '">' + firstName + '</a>' +
         '<button type="button" id="cmmdLogoutBtn" class="rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/20">Sair</button>';
       target.appendChild(chip);
       chip.querySelector('#cmmdLogoutBtn').addEventListener('click', () => CMMDAuth.logout());

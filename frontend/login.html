@@ -277,6 +277,37 @@
           <button type="button" class="font-semibold text-casa-blue hover:underline" data-switch="login">Entrar</button>
         </p>
       </form>
+
+      <!-- ============ ETAPA 2: VERIFICAÇÃO MFA (contas com autenticador) ============ -->
+      <form id="formMfa" class="hidden space-y-4 px-6 py-6" novalidate>
+        <div class="flex items-center gap-3">
+          <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-casa-sky text-casa-blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <div>
+            <h2 class="font-display text-lg font-bold text-casa-navy">Verificação em duas etapas</h2>
+            <p class="text-sm text-ink-soft">Digite o código do seu app autenticador.</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="mfaCode" class="mb-1.5 block text-sm font-semibold text-ink-strong">Código de 6 dígitos</label>
+          <input id="mfaCode" type="text" inputmode="numeric" maxlength="14" placeholder="000000" autocomplete="one-time-code" spellcheck="false"
+            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-center font-mono text-lg tracking-[0.4em] text-ink-strong focus:border-casa-blue focus:outline-none focus:ring-4 focus:ring-casa-blue/15" />
+          <p class="mt-1 text-xs text-ink-soft">Perdeu o acesso ao app? Digite um dos seus <strong>códigos de recuperação</strong> (formato XXXX-XXXX-XXXX).</p>
+        </div>
+
+        <p id="mfaError" class="hidden rounded-xl bg-down-soft px-4 py-3 text-sm font-semibold text-down-dark"></p>
+        <p id="mfaExpired" class="hidden rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">A verificação expirou (5 minutos). Faça login novamente.</p>
+
+        <button type="submit"
+          class="w-full rounded-xl bg-casa-blue px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/40">
+          Verificar e entrar
+        </button>
+        <p class="text-center text-sm text-ink-soft">
+          <button type="button" class="font-semibold text-casa-blue hover:underline" data-switch="login">← Voltar ao login</button>
+        </p>
+      </form>
     </div>
 
     <p class="mt-6 text-center text-xs text-white/60">
@@ -335,6 +366,7 @@
       $('#formRegister').classList.toggle('hidden', !register);
       $('#formForgot').classList.toggle('hidden', !forgot);
       $('#formVerify').classList.add('hidden');
+      $('#formMfa').classList.add('hidden');
       // A aba "Entrar" fica ativa tanto no login quanto na recuperação de senha.
       const loginTabActive = login || forgot;
       $('#tabLogin').className = loginTabActive ? TAB_ACTIVE : TAB_INACTIVE;
@@ -562,7 +594,21 @@
       startForgotCooldown();
     });
 
-    /* ---------- entrar ---------- */
+    /* ---------- entrar (com passo 2 de MFA quando a conta tem autenticador) ---------- */
+    let mfaPendingToken = null; // vive só nesta página; expira em 5 min no servidor
+
+    function showMfaStep() {
+      $('#formLogin').classList.add('hidden');
+      $('#formRegister').classList.add('hidden');
+      $('#formForgot').classList.add('hidden');
+      $('#formVerify').classList.add('hidden');
+      $('#formMfa').classList.remove('hidden');
+      $('#mfaError').classList.add('hidden');
+      $('#mfaExpired').classList.add('hidden');
+      $('#mfaCode').value = '';
+      $('#mfaCode').focus();
+    }
+
     $('#formLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
       clearFieldErrors();
@@ -573,6 +619,39 @@
       if (!result.ok) {
         $('#loginError').textContent = result.message;
         $('#loginError').classList.remove('hidden');
+        return;
+      }
+      if (result.mfaRequired) {
+        mfaPendingToken = result.pendingToken;
+        showMfaStep();
+        return;
+      }
+      location.replace(nextPage());
+    });
+
+    $('#formMfa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('#mfaCode').value.trim();
+      if (code.replace(/\D/g, '').length < 6 && !/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(code)) {
+        $('#mfaError').textContent = 'Digite o código de 6 dígitos do app (ou um código de recuperação XXXX-XXXX-XXXX).';
+        $('#mfaError').classList.remove('hidden');
+        return;
+      }
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Verificando…';
+      const r = await CMMDAuth.verifyMfa(mfaPendingToken, code);
+      btn.disabled = false; btn.textContent = 'Verificar e entrar';
+      if (!r.ok) {
+        // 401 com sessão pendente vencida/consumida → orienta a recomeçar o login.
+        if (/Sessão (inválida|expirada)/i.test(r.message || '')) {
+          mfaPendingToken = null;
+          $('#mfaError').classList.add('hidden');
+          $('#mfaExpired').classList.remove('hidden');
+          return;
+        }
+        $('#mfaError').textContent = r.message;
+        $('#mfaError').classList.remove('hidden');
+        $('#mfaCode').select();
         return;
       }
       location.replace(nextPage());

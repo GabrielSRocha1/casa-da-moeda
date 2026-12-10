@@ -47,13 +47,6 @@ const amountUi = z.union([z.number().positive(), z.string().regex(/^\d*\.?\d+$/)
 const BuyTxSchema = z.object({ tokenMint: base58, buyer: base58, quoteIn: posStr.optional(), quoteUi: amountUi.optional(), minTokensOut: uintStr.optional() });
 const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: posStr.optional(), tokensUi: amountUi.optional(), minQuoteOut: uintStr.optional() });
 
-const InjectSchema = z.object({
-  tokenMint: base58,
-  amount: posStr,
-  reference: z.string().min(1).max(128),
-  simulate: z.boolean().optional(),
-});
-
 const PausedSchema = z.object({ tokenMint: base58, paused: z.boolean() });
 
 function parse<T>(schema: z.ZodSchema<T>, body: unknown): T {
@@ -197,18 +190,7 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
     }
   });
 
-  // Injeção de USDC sem emitir tokens (idempotente por referência).
-  r.post('/inject', ...write, async (req, res, next) => {
-    try {
-      const data = parse(InjectSchema, req.body);
-      const result = await factory.injectQuote(data);
-      res.status(data.simulate ? 200 : 201).json(result);
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // Pausa/retoma compras e injeções (vendas nunca pausam).
+  // Pausa/retoma compras (vendas nunca pausam).
   r.post('/paused', ...write, async (req, res, next) => {
     try {
       const data = parse(PausedSchema, req.body);

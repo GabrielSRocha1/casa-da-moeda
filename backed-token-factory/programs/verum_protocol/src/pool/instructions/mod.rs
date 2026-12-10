@@ -1,10 +1,8 @@
-pub mod bank_reserve;
 pub mod config;
 pub mod fees;
 pub mod initialize_pool;
 pub mod swaps;
 
-pub use bank_reserve::*;
 pub use config::*;
 pub use fees::*;
 pub use initialize_pool::*;

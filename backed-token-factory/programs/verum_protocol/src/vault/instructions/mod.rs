@@ -1,13 +1,11 @@
 pub mod admin;
 pub mod buy;
 pub mod initialize_pool;
-pub mod inject_quote;
 pub mod sell;
 
 pub use admin::*;
 pub use buy::*;
 pub use initialize_pool::*;
-pub use inject_quote::*;
 pub use sell::*;
 
 use anchor_lang::prelude::*;

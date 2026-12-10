@@ -5,7 +5,6 @@ use anchor_lang::prelude::*;
 pub const POOL_SEED: &[u8] = b"mf_pool";
 pub const TOKEN_VAULT_SEED: &[u8] = b"token_vault";
 pub const QUOTE_VAULT_SEED: &[u8] = b"quote_vault";
-pub const DEPOSIT_SEED: &[u8] = b"deposit";
 
 /// Estado do cofre de um token. PDA: ["mf_pool", token_mint].
 ///
@@ -50,7 +49,11 @@ pub struct Pool {
     /// Pausa bloqueia compras e injecoes. Vendas NUNCA sao pausaveis.
     pub paused: bool,
 
-    // Contabilidade de auditoria
+    // Contabilidade de auditoria.
+    // `total_quote_injected` e `deposit_count` permanecem no layout por
+    // compatibilidade com os pools ja criados on-chain (remover deslocaria os
+    // offsets e tornaria as contas Pool existentes indecodificaveis). A injecao
+    // de lastro foi removida: estes dois campos ficam congelados no valor atual.
     pub total_quote_from_buys: u64,
     pub total_quote_injected: u64,
     pub total_quote_paid_on_sells: u64,
@@ -61,22 +64,4 @@ pub struct Pool {
     pub bump: u8,
     pub token_vault_bump: u8,
     pub quote_vault_bump: u8,
-}
-
-/// Registro individual de cada injecao de capital sem token.
-/// PDA: ["deposit", pool, reference] — a mesma referencia nao pode ser usada duas vezes.
-#[account]
-#[derive(InitSpace)]
-pub struct DepositRecord {
-    pub pool: Pubkey,
-    pub depositor: Pubkey,
-    /// Identificador externo (ex.: hash do comprovante Pix/TxID de origem).
-    pub reference: [u8; 32],
-    pub amount: u64,
-    pub index: u64,
-    pub slot: u64,
-    pub timestamp: i64,
-    /// Fase no momento do deposito (false = cunhagem, true = capitalizacao).
-    pub during_capitalization: bool,
-    pub bump: u8,
 }

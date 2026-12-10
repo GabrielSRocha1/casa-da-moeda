@@ -408,48 +408,16 @@ svg{max-width:100%;height:auto}
         <div class="field"><label for="tvSell">Vender: tokens</label><input id="tvSell" inputmode="decimal" placeholder="0,00"><small class="lots">Saldo token: <span id="tvBalTok">—</span> · <a href="#" id="tvMax">Máx</a></small></div>
         <div class="acts"><button class="btn sellbtn" id="tvSellBtn">Vender</button></div>
       </div>
-      <div class="inrow">
-        <div class="field"><label for="tvInject">Injetar lastro (USDC)</label><input id="tvInject" inputmode="decimal" placeholder="0,00"></div>
-        <div class="acts"><button class="btn sec" id="tvInjectBtn">Injetar</button></div>
-      </div>
       <div class="quoteprev" id="tvPreview" style="display:none"></div>
       <div class="msg" id="tvMsg" role="status"></div>
-      <p class="hint" id="tvInjectWarn" style="display:none;color:var(--bad)"><b>Injeção é irreversível.</b> O valor passa a lastrear todos os holders. Você não recebe tokens nem direito de resgate.</p>
       <p class="hint">No modo <b>Devnet</b>, cada ação monta a transação na API (<span class="num">/build-tx</span>), você <b>assina localmente</b> na sua carteira e envia. Nunca pedimos sua chave. A venda nunca é pausada.</p>
-    </div>
-
-    <!-- Lastro Bancário: dólares em conta liberam tokens já bloqueados (off-chain) -->
-    <div class="card" id="bankCard">
-      <h2>Lastro Bancário <span class="badge p1" id="bk-status">—</span></h2>
-      <p class="hint">Uma conta de investimento em dólares (titular fixo <b id="bk-cnpj">—</b>) vira liquidez real do token: o saldo validado <b>libera tokens já cunhados e bloqueados</b>, somado ao pool USDT/USDC. O saldo é atestado por um oráculo <b id="bk-oracle">—</b> (Ed25519) e o titular é conferido on-chain contra uma constante imutável do contrato.</p>
-      <div class="grid">
-        <div><b id="bk-saldo">—</b><span>Saldo na conta (US$)</span></div>
-        <div><b id="bk-reserva">—</b><span>Reserva reconhecida (US$)</span></div>
-        <div><b id="bk-liberado">—</b><span>Liberado pelo banco (tokens)</span></div>
-        <div><b id="bk-total">—</b><span>Liquidez total (pool + banco)</span></div>
-      </div>
-      <div class="row"><span>Credenciais Pluggy</span><span id="bk-cred">—</span></div>
-
-      <div class="inrow" style="margin-top:12px">
-        <div class="field" style="max-width:200px"><label for="bk-deposit">Depositar na conta (US$) — simulado</label><input id="bk-deposit" inputmode="decimal" value="1000"></div>
-        <div class="acts"><button class="btn sec" id="bk-setbal">Atualizar saldo</button></div>
-        <div class="acts"><button class="btn sec" id="bk-withdraw">Sacar tudo</button></div>
-      </div>
-      <div class="inrow">
-        <div class="acts"><button class="btn" id="bk-attest">1) Puxar saldo e atestar (oráculo M-de-N)</button></div>
-        <div class="field" style="max-width:160px"><label for="bk-amount">Liberar (tokens)</label><input id="bk-amount" inputmode="decimal" value="100"></div>
-        <div class="acts"><button class="btn" id="bk-release">2) Liberar tokens</button></div>
-        <div class="acts"><button class="btn sec" id="bk-refresh">Reavaliar status</button></div>
-      </div>
-      <div class="msg" id="bk-msg" role="status"></div>
-      <p class="hint">Fluxo: <b>depositar</b> → <b>atestar</b> (os operadores assinam o relatório de saldo; o contrato confere titular, versão de credencial, prazo e o conjunto de assinaturas) → <b>liberar</b> (move tokens do cofre, contabilizado separadamente do pool, sem drenar o lastro USDT/USDC). No modo de demonstração o saldo vem de um provedor simulado; em produção vem do Pluggy/Open Finance.</p>
     </div>
 
     <!-- Detalhes e taxas da transação: modelo fixo 2% (movido para o fim da página) -->
     <div class="card" id="feeStairCard">
       <h2>Taxas da transação <span class="badge p1">2% fixo</span></h2>
       <p class="hint">Taxa <b>fixa de 2%</b> na <b>compra e na venda</b>, imutável: <b>1%</b> para a Casa da Moeda + <b>1%</b> rateado entre até <b>2 carteiras</b> de taxa definidas na criação do pool. Não há escada nem variação por volume.</p>
-      <p class="hint" style="margin-top:4px"><b>Quem paga:</b> apenas o cliente (comprador/vendedor). O cofre nunca paga taxa. As taxas <b>saem do cofre</b> para as carteiras; a valorização dos tokens vem do <b>aporte de lastro</b> (injeção de USDC), não das taxas.</p>
+      <p class="hint" style="margin-top:4px"><b>Quem paga:</b> apenas o cliente (comprador/vendedor). O cofre nunca paga taxa. As taxas <b>saem do cofre</b> para as carteiras.</p>
     </div>
   </section>
 
@@ -581,8 +549,8 @@ svg{max-width:100%;height:auto}
         <button class="btn sec" id="h2Load">Carregar</button>
       </div>
       <div id="h2Chart"></div>
-      <div class="log" id="h2Log"><div>Preço muda apenas em injeções de lastro. Carregue um mint no modo Devnet.</div></div>
-      <p class="hint">Gráfico em degraus do preço (muda só em injeções), reserva e volume — derivado dos eventos on-chain (sem dados fictícios).</p>
+      <div class="log" id="h2Log"><div>Carregue um mint no modo Devnet.</div></div>
+      <p class="hint">Gráfico em degraus do preço, reserva e volume — derivado dos eventos on-chain (sem dados fictícios).</p>
     </div>
   </section>
 
@@ -591,7 +559,6 @@ svg{max-width:100%;height:auto}
     <div class="card hcard">
       <div class="htabs" role="tablist">
         <button data-htab="holders" aria-selected="true">Holders (<span id="hCount">—</span>)</button>
-        <button data-htab="lp" aria-selected="false">Injeções (<span id="lpCount">0</span>)</button>
       </div>
       <div class="hload">
         <input id="hMint" class="mono" placeholder="mint do token (cole um mint p/ holders reais)">
@@ -706,7 +673,7 @@ svg{max-width:100%;height:auto}
       <h2>Administração</h2>
       <div class="inrow">
         <div class="field"><label for="a-mint">Mint do pool</label><input id="a-mint" class="mono" placeholder="endereço do token"></div>
-        <button class="btn sec" id="pauseBtn">Pausar compras/injeções</button>
+        <button class="btn sec" id="pauseBtn">Pausar compras</button>
         <button class="btn sec" id="resumeBtn">Retomar</button>
       </div>
       <p class="hint">A venda nunca é pausável. O preço e as taxas são imutáveis após a criação (não há edição de preço neste modelo, diferente de um pool com preço administrado).</p>
@@ -882,7 +849,7 @@ svg{max-width:100%;height:auto}
         <div class="row"><span>Tokens liberados pelo aporte</span><b id="liqReleased">—</b></div>
       </div>
       <div class="ferr" id="liqErr"></div>
-      <p class="hint">O aporte lastreia a moeda e é <b>irreversível</b>: passa a lastrear todos os holders, sem direito de resgate. Aportes adicionais depois: use <b>Injetar lastro</b> no Pool de Liquidez.</p>
+      <p class="hint">O aporte lastreia a moeda e é <b>irreversível</b>: passa a lastrear todos os holders, sem direito de resgate.</p>
     </div>
 
     <div class="card">
@@ -913,7 +880,6 @@ svg{max-width:100%;height:auto}
     <div class="acts">
       <div class="qstat"><span>Cunhado total</span><b id="q-minted">—</b></div>
       <button class="btn" id="q-buy">Cunhar</button>
-      <button class="btn sec" id="q-inject">Injetar</button>
     </div>
   </div>
 </div>
@@ -1053,7 +1019,7 @@ function render(){
   $('s-minted').textContent = fmt(v.circulating,v.td,0)+' / '+fmt(v.maxSupply,v.td,0)+'  ('+pct.toFixed(2)+'%)';
   $('s-fees').textContent = (v.buyBps/100)+'% / '+(v.sellBps/100)+'%';
   $('s-ids').textContent = short(v.tokenMint)+'  ·  '+short(v.pool);
-  $('s-status').textContent = v.paused?'PAUSADO (compras/injeções)':(v.completed?'Fase 2 · cunhagem concluída':'Fase 1 · cunhando');
+  $('s-status').textContent = v.paused?'PAUSADO (compras)':(v.completed?'Fase 2 · cunhagem concluída':'Fase 1 · cunhando');
   const badge=$('phaseBadge');
   if(v.paused){badge.textContent='Pausado';badge.className='badge paused';}
   else if(v.completed){badge.textContent='Fase 2 — Capitalização';badge.className='badge p2';}
@@ -1357,13 +1323,6 @@ async function doSell(){
     pushTx(`<b>Venda</b> ${raw} tokens · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Venda concluída on-chain.',true); await reload();
   }catch(e){ gmsg('Venda: '+e.message,false); }
 }
-async function doInject(){
-  try{
-    if(mainnetBlocked()) return;
-    const raw=amt();
-    const ref='ui-'+Date.now(); const r=await apiPost('/api/factory/inject',{tokenMint:mustMint(),amount:String(Math.round(raw*10**QD)),reference:ref}); pushTx(`<b>Injeção</b> US$ ${raw} · <a href="${r.explorer}" target="_blank">tx</a>`); gmsg('Injeção enviada on-chain.',true); await reload();
-  }catch(e){ gmsg('Injeção: '+e.message,false); }
-}
 function mustMint(){ const m=qmint(); if(!m) throw new Error('Informe o mint do token (modo real)'); return m; }
 
 async function reload(){
@@ -1580,7 +1539,7 @@ async function connectWallet(){
 $('connectWalletBtn').addEventListener('click', connectWallet);
 $('saveCfg').addEventListener('click',()=>{ API.base=($('apiBase').value||API.base).trim(); API.key=$('opKey').value||''; localStorage.setItem('cmmd_api',API.base); localStorage.setItem('cmmd_key',API.key); gmsg('Configuração salva.',true); });
 $('loadBtn').addEventListener('click',async()=>{ try{ const m=($('mint').value||'').trim(); if(!m)throw new Error('Informe o mint'); if(MODE!=='real'){gmsg('Troque para "Devnet real" para carregar dados on-chain.',false);return;} const p=await apiGet('/api/factory/pool/'+m); VIEW=viewFromPool(p); $('q-mint').value=m; render(); const id=await loadPoolIdentity(m); showPoolIdentity(id); gmsg(id&&(id.name||id.symbol)?('Pool carregado: '+(id.name||'')+(id.symbol?(' ('+id.symbol+')'):'')):'Pool carregado.',true);}catch(e){gmsg('Carregar: '+e.message,false);} });
-$('q-buy').addEventListener('click',doBuy); $('q-inject').addEventListener('click',doInject);
+$('q-buy').addEventListener('click',doBuy);
 $('createBtn').addEventListener('click',doCreate); $('pauseBtn').addEventListener('click',()=>doPause(true)); $('resumeBtn').addEventListener('click',()=>doPause(false));
 
 // Perpétuos: sub-tabs, timeframes, reset
@@ -1618,8 +1577,7 @@ $('bmReset').addEventListener('click', ()=>{ bmSetData(LASTH); $('hAgo').textCon
 $('hRows').addEventListener('click', e=>{ const row=e.target.closest('.hrow'); if(!row||!row.dataset.addr)return; const n=byId(row.dataset.addr); if(!n)return; $('hMapBtn').click(); BM.sel=n; BM.cam.x=BM.W/2-n.x*BM.cam.k; BM.cam.y=BM.H/2-n.y*BM.cam.k; bmReheat(); });
 document.querySelectorAll('.htabs button').forEach(b=> b.addEventListener('click',()=>{
   document.querySelectorAll('.htabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
-  if(b.dataset.htab==='lp'){ $('hRows').innerHTML='<div class="hrow"><span class="addr" style="color:var(--muted)">Injeções de lastro aparecem no Histórico (eventos on-chain). Não há cotas de LP.</span><span></span><span></span><span></span></div>'; }
-  else { renderHoldersTable(LASTH); }
+  renderHoldersTable(LASTH);
 }));
 window.addEventListener('resize', ()=>{ if(BM.running) bmResize(); });
 
@@ -1697,7 +1655,6 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       if(NETWORK==='mainnet'){ tvmsg('Operações on-chain na mainnet ficam disponíveis após o deploy do contrato. Use a Devnet por enquanto.',false); return; }
       const mint=currentMint(); if(!mint) throw new Error('Informe o mint do token (carregue o pool acima).');
       if(!window.WalletActions) throw new Error('Módulo de carteira indisponível — recarregue a página.');
-      if(action==='inject'){ tvmsg('Injeção não disponível aqui — use o painel/admin.', false); return; }
       // NÃO-CUSTODIAL: compra/venda atômica contra o pool; VOCÊ assina na carteira.
       const amount=Number(String((action==='buy'?$('tvBuy').value:$('tvSell').value)||'0').replace(',','.'));
       if(!(amount>0)) throw new Error('Valor deve ser maior que zero.');
@@ -1725,7 +1682,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       const box=$('h2Log'); if(!d.events.length){ box.innerHTML='<div>Sem eventos ainda.</div>'; return; }
       box.innerHTML = d.events.map(e=>{
         const p = e.priceAfter? (Number(BigInt(e.priceAfter))/1e9/1e6).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:6}) : '—';
-        const kind = {poolInitialized:'Pool criado',tokensBought:'Compra',tokensSold:'Venda',liquidityInjected:'Injeção'}[e.kind]||e.kind;
+        const kind = {poolInitialized:'Pool criado',tokensBought:'Compra',tokensSold:'Venda'}[e.kind]||e.kind;
         return `<div><b>${kind}</b> · preço US$ ${p} · <a href="https://explorer.solana.com/tx/${e.signature}${EXP}" target="_blank">tx</a></div>`;
       }).join('');
     }catch(e){
@@ -1738,8 +1695,6 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   function wire(){
     if($('tvBuyBtn')) $('tvBuyBtn').addEventListener('click', ()=>doAction('buy'));
     if($('tvSellBtn')) $('tvSellBtn').addEventListener('click', ()=>doAction('sell'));
-    if($('tvInjectBtn')) $('tvInjectBtn').addEventListener('click', ()=>doAction('inject'));
-    if($('tvInject')) $('tvInject').addEventListener('input', ()=>{ $('tvInjectWarn').style.display = $('tvInject').value?'block':'none'; });
     if($('h2Load')) $('h2Load').addEventListener('click', loadHistory);
     // oculta Perpétuos salvo se perps=true explícito
     const perpsOn = (E.PERPS==='true') || /[?&]perps=true/.test(location.search);
@@ -2703,7 +2658,7 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   const DEMO_POOL = 'EF2uGz8MXctMEXku9r6c4y3Cr7UgcwfYkS4iF4Hdog54';
   function fillOtherTabs(){
     ['mint','tvMint','h2Mint','hMint','a-mint'].forEach(id=>{ const e=$(id); if(e) e.value=DEMO_MINT; });
-    setVal('hPrice','0,013'); setVal('tvBuy','100'); setVal('tvSell','5000'); setVal('tvInject','250');
+    setVal('hPrice','0,013'); setVal('tvBuy','100'); setVal('tvSell','5000');
     const bu=$('tvBalUsdc'); if(bu) bu.textContent='1.250,00'; const bt=$('tvBalTok'); if(bt) bt.textContent='480.000';
     try{
       SIM.td=9; SIM.qd=QD; SIM.maxSupply=1000000n*pow10(9);
@@ -2712,17 +2667,17 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
       SIM.buyBps=200; SIM.sellBps=200; SIM.tokenMint=DEMO_MINT; SIM.pool=DEMO_POOL;
       VIEW=SIM; HPRICE=0.013; render();
       renderHoldersTable(SAMPLE_HOLDERS);
-      const hl=$('h2Log'); if(hl) hl.innerHTML=['Injeção +US$ 1.000 · preço ↑','Compra 5.000 tokens · US$ 65','Injeção +US$ 250 · preço ↑','Venda 2.000 tokens · US$ 26'].map(t=>`<div>${t}</div>`).join('');
+      const hl=$('h2Log'); if(hl) hl.innerHTML=['Compra 5.000 tokens · US$ 65','Venda 2.000 tokens · US$ 26'].map(t=>`<div>${t}</div>`).join('');
     }catch(e){ /* variáveis do pool indisponíveis — segue só com os campos */ }
   }
   function clearOtherTabs(){
-    ['mint','tvMint','h2Mint','hMint','a-mint','tvBuy','tvSell','tvInject'].forEach(id=>{ const e=$(id); if(e) e.value=''; });
+    ['mint','tvMint','h2Mint','hMint','a-mint','tvBuy','tvSell'].forEach(id=>{ const e=$(id); if(e) e.value=''; });
     setVal('hPrice','');
     const bu=$('tvBalUsdc'); if(bu) bu.textContent='—'; const bt=$('tvBalTok'); if(bt) bt.textContent='—';
     try{
       SIM=emptyView(); VIEW=SIM; render();
       renderHoldersTable(EMPTY_HOLDERS);
-      const hl=$('h2Log'); if(hl) hl.innerHTML='<div>Preço muda apenas em injeções de lastro. Carregue um mint no modo Devnet.</div>';
+      const hl=$('h2Log'); if(hl) hl.innerHTML='<div>Carregue um mint no modo Devnet.</div>';
     }catch(e){}
   }
 
@@ -2999,58 +2954,6 @@ VIEW=SIM; render(); selectCoin(COIN.sym); renderMarketList(); loadMarkets();
   $('liqQuote').addEventListener('change', calc);
   ['cfgDecimals','cfgSupply'].forEach(id=>{ const e=$(id); if(e) e.addEventListener('input', calc); });
   calc();
-})();
-</script>
-
-<!-- ============ Lastro Bancário: ligação com /api/bank-reserve ============ -->
-<script>
-(function(){
-  'use strict';
-  var $=function(id){return document.getElementById(id);};
-  var base=function(){ var E=window.CMMD_ENV||{}; if(typeof E.API_URL==='string') return E.API_URL; var sb=localStorage.getItem('cmmd_api'); if(sb && !/localhost|127\.0\.0\.1/.test(sb)) return sb; return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'http://localhost:3333':''; };
-  var busy=false;
-  function usd(micro){ if(micro==null) return '—'; return 'US$ '+(Number(micro)/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-  function tok(b){ if(b==null) return '—'; return (Number(b)/1e6).toLocaleString('pt-BR',{maximumFractionDigits:6}); }
-  function msg(m,ok){ var e=$('bk-msg'); if(!e) return; e.textContent=m; e.style.color=ok===false?'var(--bad)':(ok?'#1f9d55':''); }
-  function setStatus(s){ var b=$('bk-status'); if(!b) return; b.textContent=s||'—'; }
-
-  async function api(path,opts){
-    var r=await fetch(base()+'/api/bank-reserve'+path, Object.assign({headers:{'content-type':'application/json'}},opts||{}));
-    var j=await r.json().catch(function(){return {};});
-    if(!r.ok) throw new Error((j&&j.error&&j.error.message)||j.message||('HTTP '+r.status));
-    return j;
-  }
-
-  async function loadStatus(){
-    try{
-      var s=await api('/status');
-      $('bk-cnpj').textContent=s.holderCnpj;
-      $('bk-oracle').textContent=s.oracle.threshold+'-de-'+s.oracle.operators.length;
-      $('bk-cred').textContent='v'+s.credentialsVersion+(s.credentialsRevoked?' (revogada)':' · ativa');
-    }catch(e){ msg('Backend indisponível ('+base()+'): '+e.message+'. Ajuste a "API base" na aba Admin/Criar se necessário.',false); }
-  }
-  async function loadView(){
-    try{
-      var v=await api('/view');
-      $('bk-saldo').textContent=usd(v.mock&&v.mock.availableMicro);
-      $('bk-reserva').textContent=v.liquidity?usd(v.liquidity.reservaBancaria):'—';
-      $('bk-liberado').textContent=v.account?tok(v.account.releasedByBank):'—';
-      $('bk-total').textContent=v.liquidity?usd(v.liquidity.liquidezTotal):'—';
-      setStatus(v.account?v.account.status:(v.registered?'—':'NÃO REGISTRADO'));
-    }catch(e){ /* silencioso no polling */ }
-  }
-  async function guard(fn){ if(busy) return; busy=true; try{ await fn(); }catch(e){ msg(e.message,false); } finally{ busy=false; await loadView(); } }
-
-  function wire(){
-    if(!$('bankCard')) return;
-    $('bk-setbal').onclick=function(){ guard(async function(){ var v=Number(($('bk-deposit').value||'0').replace(',','.')); await api('/mock-balance',{method:'POST',body:JSON.stringify({availableUsd:v,minUsd:v})}); msg('Saldo simulado: US$ '+v.toLocaleString('pt-BR'),true); }); };
-    $('bk-withdraw').onclick=function(){ guard(async function(){ await api('/mock-balance',{method:'POST',body:JSON.stringify({availableUsd:0,minUsd:0})}); msg('Conta zerada (saque simulado).',true); }); };
-    $('bk-attest').onclick=function(){ guard(async function(){ msg('Puxando saldo, assinando (M-de-N) e submetendo…'); var r=await api('/attest',{method:'POST',body:'{}'}); msg('Atestação aceita on-chain · seq '+r.sequence+' · tx '+String(r.signature).slice(0,16)+'…',true); }); };
-    $('bk-release').onclick=function(){ guard(async function(){ var amt=Number(($('bk-amount').value||'0').replace(',','.')); msg('Liberando '+amt+' tokens lastreado pelo banco…'); var r=await api('/release',{method:'POST',body:JSON.stringify({amountTokens:amt})}); msg('Tokens liberados · tx '+String(r.signature).slice(0,16)+'…',true); }); };
-    $('bk-refresh').onclick=function(){ guard(async function(){ await api('/refresh',{method:'POST',body:'{}'}); msg('Status reavaliado on-chain.',true); }); };
-    loadStatus(); loadView(); setInterval(loadView,6000);
-  }
-  if(document.readyState!=='loading') wire(); else document.addEventListener('DOMContentLoaded',wire);
 })();
 </script>
 </body>

@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { Program as AnchorProgram } from '@coral-xyz/anchor';
 import {
@@ -34,7 +33,6 @@ const SEED = {
   pool: 'mf_pool',
   tokenVault: 'token_vault',
   quoteVault: 'quote_vault',
-  deposit: 'deposit',
 } as const;
 
 export interface FactoryClientConfig {
@@ -95,14 +93,6 @@ export interface SellInput {
   simulate?: boolean;
 }
 
-export interface InjectInput {
-  tokenMint: string;
-  /** Quanto injetar em unidades-base da quote. */
-  amount: bigint | string | number;
-  /** Referência única do depósito (idempotência). Qualquer string → 32 bytes (sha256). */
-  reference: string;
-  simulate?: boolean;
-}
 
 const EXPLORER_SUFFIX: Record<string, string> = { mainnet: '', devnet: '?cluster=devnet', testnet: '?cluster=testnet' };
 
@@ -113,12 +103,6 @@ export interface HoldersResult {
   count: number;
   holders: { address: string; amount: string; uiAmount: string | null; pct: number }[];
   rateLimited?: boolean;
-}
-
-/** Normaliza uma referência arbitrária para 32 bytes determinísticos. */
-function toReference32(reference: string): Buffer {
-  if (/^[0-9a-fA-F]{64}$/.test(reference)) return Buffer.from(reference, 'hex');
-  return createHash('sha256').update(reference, 'utf8').digest();
 }
 
 /**
@@ -205,7 +189,6 @@ export class FactoryClient {
       VaultPoolInitialized: 'poolInitialized',
       VaultTokensBought: 'tokensBought',
       VaultTokensSold: 'tokensSold',
-      VaultQuoteInjected: 'liquidityInjected',
     };
     const events: Array<{ kind: string; priceAfter: string | null; signature: string; slot: number; blockTime: string | null }> = [];
     for (const si of sigs) {
@@ -689,44 +672,7 @@ export class FactoryClient {
     return { txBase64: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64') };
   }
 
-  /** Injeta USDC no cofre sem emitir tokens (idempotente por referência). */
-  async injectQuote(input: InjectInput): Promise<{ signature: string; explorer: string; signer: string }> {
-    const tokenMint = new PublicKey(input.tokenMint);
-    const pool = this.poolPda(tokenMint);
-    const p: any = await (this.program.account as any).pool.fetch(pool);
-    const quoteMint: PublicKey = p.quoteMint;
-    const { tokenVault, quoteVault } = this.vaults(pool);
-    const depositor = this.signer.publicKey;
-    const reference = toReference32(input.reference);
-    const depositRecord = this.pda([Buffer.from(SEED.deposit), pool.toBuffer(), reference]);
-
-    const depositorQuoteAccount = (await getOrCreateAssociatedTokenAccount(this.conn, this.signer, quoteMint, depositor)).address;
-
-    const builder = (this.program.methods as any)
-      .injectQuote(new BN(input.amount.toString()), Array.from(reference))
-      .accountsStrict({
-        depositor,
-        pool,
-        tokenMint,
-        quoteMint,
-        tokenVault,
-        quoteVault,
-        depositorQuoteAccount,
-        depositRecord,
-        tokenProgram: TOKEN_PROGRAM_ID,
-        systemProgram: SystemProgram.programId,
-      });
-
-    if (input.simulate) {
-      await builder.simulate();
-      return { signature: 'SIMULATED', explorer: '', signer: this.signerAddress };
-    }
-    const signature: string = await builder.rpc();
-    this.cfg.logger.info({ tokenMint: input.tokenMint, amount: input.amount.toString(), signature }, 'inject_quote enviado on-chain');
-    return { signature, explorer: this.explorerUrl(signature), signer: this.signerAddress };
-  }
-
-  /** Pausa/retoma compras e injeções (vendas nunca pausam). Só a authority do pool. */
+  /** Pausa/retoma compras (vendas nunca pausam). Só a authority do pool. */
   async setPaused(tokenMint: string, paused: boolean): Promise<{ signature: string; explorer: string }> {
     const mint = new PublicKey(tokenMint);
     const pool = this.poolPda(mint);

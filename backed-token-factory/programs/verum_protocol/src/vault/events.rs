@@ -49,17 +49,6 @@ pub struct VaultTokensSold {
     pub price_after: u64,
 }
 
-#[event]
-pub struct VaultQuoteInjected {
-    pub pool: Pubkey,
-    pub depositor: Pubkey,
-    pub reference: [u8; 32],
-    pub amount: u64,
-    pub index: u64,
-    pub during_capitalization: bool,
-    pub price_after: u64,
-}
-
 /// Transição de fase: último token cunhado, autoridade de cunhagem revogada.
 #[event]
 pub struct VaultMintingCompleted {

@@ -170,7 +170,8 @@
     .swp-route .hop{ background:rgba(255,255,255,.1); border:1px solid var(--line); border-radius:7px; padding:1px 6px; font-weight:700; font-size:11px; color:#fff; }
 
     /* ======= Abas da Mesa OTC ======= */
-    .otc-tab{ border:1px solid rgba(8,43,99,.25); background:#fff; color:#082B63; border-radius:14px; padding:9px 18px; font-family:'Sora','Inter',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:background-color .15s,color .15s,border-color .15s; }
+    .otc-tab{ display:inline-flex; align-items:center; gap:7px; border:1px solid rgba(8,43,99,.25); background:#fff; color:#082B63; border-radius:14px; padding:9px 18px; font-family:'Sora','Inter',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:background-color .15s,color .15s,border-color .15s; }
+    .pix-ico{ flex-shrink:0; }
     .otc-tab:hover{ background:#eaf1fe; }
     .otc-tab[aria-selected="true"]{ background:#082B63; color:#fff; border-color:#082B63; box-shadow:0 6px 18px rgba(8,43,99,.25); }
   </style>
@@ -306,7 +307,7 @@
 
         <!-- Abas da Mesa OTC -->
         <div role="tablist" aria-label="Operações da Mesa OTC" class="mb-6 flex flex-wrap justify-center gap-2">
-          <button type="button" role="tab" data-otc-tab="mesa"  data-no-auth aria-selected="false" class="otc-tab">Comprar com Pix</button>
+          <button type="button" role="tab" data-otc-tab="mesa"  data-no-auth aria-selected="false" class="otc-tab"><svg class="pix-ico" width="16" height="16" viewBox="0 0 512 512" fill="#32BCAD" aria-hidden="true"><path d="M112.57 391.19c20.056 0 38.928-7.808 53.12-22l76.693-76.692c5.385-5.404 14.765-5.384 20.15 0l76.989 76.989c14.191 14.192 33.045 22 53.12 22h15.098l-97.138 97.139c-30.326 30.344-79.505 30.344-109.85 0l-97.415-97.436h9.232zM398.64 120.38c-20.056 0-38.929 7.809-53.12 22l-76.97 76.99c-5.551 5.53-14.6 5.568-20.15-.02l-76.711-76.693c-14.192-14.191-33.046-22-53.12-22h-9.231l97.416-97.417c30.344-30.344 79.523-30.344 109.87 0l97.138 97.138h-15.116zM22.758 201.26l58.561-58.562h31.251c13.843 0 27.391 5.605 37.179 15.393l76.693 76.692c7.144 7.144 16.527 10.716 25.911 10.716 9.365 0 18.748-3.572 25.892-10.716l76.99-76.99c9.787-9.787 23.335-15.393 37.178-15.393h31.509l58.819 58.82c30.344 30.344 30.344 79.523 0 109.87l-58.819 58.819h-31.509c-13.843 0-27.391-5.605-37.178-15.393l-76.99-76.99c-13.843-13.843-37.959-13.843-51.803.019l-76.693 76.674c-9.788 9.788-23.336 15.393-37.179 15.393h-31.251l-58.561-58.561c-30.345-30.345-30.345-79.524 0-109.87z"/></svg>Comprar com Pix</button>
           <button type="button" role="tab" data-otc-tab="swap"  data-no-auth aria-selected="true"  class="otc-tab">Swap</button>
           <button type="button" role="tab" data-otc-tab="pool"  data-no-auth aria-selected="false" class="otc-tab">Comprar / Vender</button>
           <button type="button" role="tab" data-otc-tab="saque" data-no-auth aria-selected="false" class="otc-tab">Saque</button>
@@ -319,7 +320,7 @@
             class="flex w-full items-center justify-between gap-4 bg-casa-blue px-5 py-5 text-left text-white transition hover:bg-casa-navy focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-gold/60 sm:px-7">
             <span class="flex items-center gap-4">
               <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-casa-gold text-casa-navy">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+                <svg width="24" height="24" viewBox="0 0 512 512" fill="#32BCAD" aria-hidden="true"><path d="M112.57 391.19c20.056 0 38.928-7.808 53.12-22l76.693-76.692c5.385-5.404 14.765-5.384 20.15 0l76.989 76.989c14.191 14.192 33.045 22 53.12 22h15.098l-97.138 97.139c-30.326 30.344-79.505 30.344-109.85 0l-97.415-97.436h9.232zM398.64 120.38c-20.056 0-38.929 7.809-53.12 22l-76.97 76.99c-5.551 5.53-14.6 5.568-20.15-.02l-76.711-76.693c-14.192-14.191-33.046-22-53.12-22h-9.231l97.416-97.417c30.344-30.344 79.523-30.344 109.87 0l97.138 97.138h-15.116zM22.758 201.26l58.561-58.562h31.251c13.843 0 27.391 5.605 37.179 15.393l76.693 76.692c7.144 7.144 16.527 10.716 25.911 10.716 9.365 0 18.748-3.572 25.892-10.716l76.99-76.99c9.787-9.787 23.335-15.393 37.178-15.393h31.509l58.819 58.82c30.344 30.344 30.344 79.523 0 109.87l-58.819 58.819h-31.509c-13.843 0-27.391-5.605-37.178-15.393l-76.99-76.99c-13.843-13.843-37.959-13.843-51.803.019l-76.693 76.674c-9.788 9.788-23.336 15.393-37.179 15.393h-31.251l-58.561-58.561c-30.345-30.345-30.345-79.524 0-109.87z"/></svg>
               </span>
               <span>
                 <span class="block font-display text-lg font-bold">Comprar Crypto — Mesa OTC</span>

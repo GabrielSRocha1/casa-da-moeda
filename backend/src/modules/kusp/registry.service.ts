@@ -298,6 +298,85 @@ export class KuspRegistryService {
       .orderBy(kuspRpcEndpoints.priority);
   }
 
+  // ---------------------------------------------------------------- Auto-registro (Cunhagem → KUSP)
+  /**
+   * Auto-registro IDEMPOTENTE de um token criado na Cunhagem/cofre como ativo KUSP.
+   * Cria o Asset (status DRAFT) por `assetCode` e o Deployment na rede Solana, se ainda
+   * não existirem; é seguro chamar várias vezes (reusa o que já existe). Em colisão de
+   * símbolo (mesmo code já cadastrado na rede com OUTRO mint), NÃO sobrescreve: devolve
+   * `skipped: 'SYMBOL_COLLISION'` para o admin resolver manualmente no Registry.
+   *
+   * O ativo nasce DRAFT de propósito: ainda faltam oráculo de preço e reservas para ele
+   * sair de "dados insuficientes" — o auto-registro só garante que ele APAREÇA no painel.
+   */
+  async ensureFactoryRegistration(
+    actor: string,
+    input: {
+      assetCode: string;
+      name: string;
+      symbol: string;
+      decimals: number;
+      mint: string;
+      treasuryAddress?: string;
+      chainKey: string;
+      referencePrice?: string;
+      referenceCurrency?: string;
+    },
+  ): Promise<{ assetId: string; assetCode: string; deploymentId: string | null; createdAsset: boolean; createdDeployment: boolean; skipped?: 'SYMBOL_COLLISION' }> {
+    const assetCode = input.assetCode.trim().toUpperCase();
+
+    // 1) Asset: reusa por código ou cria novo (DRAFT).
+    const [found] = await this.db.select().from(kuspAssets).where(eq(kuspAssets.assetCode, assetCode)).limit(1);
+    const createdAsset = !found;
+    const asset: KuspAsset = found ?? (await this.createAsset(actor, {
+      assetCode,
+      name: input.name,
+      symbol: input.symbol || assetCode,
+      decimals: input.decimals,
+      referencePrice: input.referencePrice,
+      referenceCurrency: input.referenceCurrency,
+      metadata: { source: 'factory-autoregister', mint: input.mint.trim() },
+    }));
+
+    // 2) Rede: acha por key (semeia as padrões se faltar).
+    let [chain] = await this.db.select().from(kuspChains).where(eq(kuspChains.key, input.chainKey)).limit(1);
+    if (!chain) {
+      await this.seedDefaultChains();
+      [chain] = await this.db.select().from(kuspChains).where(eq(kuspChains.key, input.chainKey)).limit(1);
+    }
+    if (!chain) throw notFound('CHAIN_NOT_FOUND', `Rede ${input.chainKey} não cadastrada.`);
+
+    // 3) Deployment: idempotente por asset+rede. Se já existe com OUTRO mint = colisão de símbolo.
+    const [existingDep] = await this.db
+      .select()
+      .from(kuspAssetDeployments)
+      .where(and(eq(kuspAssetDeployments.assetId, asset.id), eq(kuspAssetDeployments.chainId, chain.id)))
+      .limit(1);
+    if (existingDep) {
+      const collision = existingDep.contractAddress.trim() !== input.mint.trim();
+      return {
+        assetId: asset.id,
+        assetCode,
+        deploymentId: existingDep.id,
+        createdAsset,
+        createdDeployment: false,
+        ...(collision ? { skipped: 'SYMBOL_COLLISION' as const } : {}),
+      };
+    }
+
+    const deployment = await this.addDeployment(actor, {
+      assetId: asset.id,
+      chainId: chain.id,
+      contractAddress: input.mint,
+      tokenStandard: 'spl',
+      decimals: input.decimals,
+      // Só marca canônica quando o ativo acabou de nascer (evita CANONICAL_EXISTS num ativo manual pré-existente).
+      isCanonical: createdAsset,
+      treasuryAddress: input.treasuryAddress,
+    });
+    return { assetId: asset.id, assetCode, deploymentId: deployment.id, createdAsset, createdDeployment: true };
+  }
+
   /** Seed idempotente das redes padrão (Solana mainnet/devnet) — não duplica. */
   async seedDefaultChains(): Promise<void> {
     const defaults = [

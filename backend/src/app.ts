@@ -174,8 +174,15 @@ export function createApp(deps: AppDeps): AppContainer {
     res.json(status);
   });
 
+  // KUSP (camada aditiva) é montado mais abaixo, mas o registry é construído aqui para
+  // permitir o AUTO-REGISTRO de tokens da Cunhagem como ativos DRAFT no painel KUSP.
+  const kusp = buildKusp(env, db, auth, logger);
+
   if (factory) {
-    app.use('/api/factory', factoryRoutes(factory, { webhook: guards.webhook, write: guards.write }));
+    app.use(
+      '/api/factory',
+      factoryRoutes(factory, { webhook: guards.webhook, write: guards.write }, { kuspRegistry: kusp?.services.registry ?? null, logger }),
+    );
     logger.info({ programId: factory.programId.toBase58(), signer: factory.signerAddress }, 'mastter_factory: cliente on-chain ativo (/api/factory)');
   }
 
@@ -192,8 +199,7 @@ export function createApp(deps: AppDeps): AppContainer {
 
   // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
   // Camada ADITIVA: registry, oráculo de referência, reservas, tesouraria,
-  // investimentos, resgates, multichain, PoR, auditoria e RBAC.
-  const kusp = buildKusp(env, db, auth, logger);
+  // investimentos, resgates, multichain, PoR, auditoria e RBAC. (Construído acima.)
   if (kusp) {
     app.use('/api/kusp/public', kusp.publicRouter());
     app.use('/api/kusp', kusp.adminRouter({ write: guards.write }));

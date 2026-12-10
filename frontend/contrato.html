@@ -1260,6 +1260,8 @@ async function doCreate(){
     $('createOut').style.display='block'; $('createOut').textContent=JSON.stringify(Object.assign({}, r, ident?{identidade:ident}:{}),null,2);
     $('mint').value=r.tokenMint; $('q-mint').value=r.tokenMint; $('a-mint').value=r.tokenMint;
     pushTx(`<b>Pool criado</b> ${short(r.tokenMint)} · <a href="${r.explorer}" target="_blank">tx</a>`);
+    // Auto-registro no painel KUSP (best-effort: não bloqueia nem falha a criação).
+    if(symbol){ apiPost('/api/factory/kusp-register',{mint:r.tokenMint,symbol,name}).catch(()=>{}); }
     gmsg('Pool criado on-chain'+(ident&&(ident.name||ident.symbol)?(': '+(ident.name||'')+(ident.symbol?(' ('+ident.symbol+')'):'')):'')+'! Mint: '+r.tokenMint,true); await reload();
   }catch(e){ gmsg('Criar pool: '+e.message,false); }
 }

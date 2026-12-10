@@ -153,6 +153,11 @@ export class FactoryClient {
     return this.signer.publicKey.toBase58();
   }
 
+  /** Cluster on-chain configurado (devnet/mainnet/testnet) — usado p/ mapear a rede do KUSP. */
+  get cluster(): 'mainnet' | 'devnet' | 'testnet' {
+    return this.cfg.cluster;
+  }
+
   private pda(seeds: (Buffer | Uint8Array)[]): PublicKey {
     return PublicKey.findProgramAddressSync(seeds, this.programId)[0];
   }

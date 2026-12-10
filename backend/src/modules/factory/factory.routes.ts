@@ -1,6 +1,8 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { badRequest } from '../../shared/errors.js';
+import type { Logger } from '../../shared/logger.js';
+import type { KuspRegistryService } from '../kusp/registry.service.js';
 import type { FactoryClient } from './factory-client.js';
 import { getMarkets } from './markets.js';
 
@@ -49,6 +51,14 @@ const SellTxSchema = z.object({ tokenMint: base58, seller: base58, tokensIn: pos
 
 const PausedSchema = z.object({ tokenMint: base58, paused: z.boolean() });
 
+// Auto-registro no KUSP: símbolo é o código global do ativo; nome e preço de referência opcionais.
+const KuspRegisterSchema = z.object({
+  mint: base58,
+  symbol: z.string().trim().min(1).max(10),
+  name: z.string().trim().max(60).optional(),
+  referencePrice: z.string().regex(/^\d+(\.\d+)?$/).optional(),
+});
+
 function parse<T>(schema: z.ZodSchema<T>, body: unknown): T {
   const r = schema.safeParse(body);
   if (!r.success) {
@@ -61,9 +71,38 @@ function parse<T>(schema: z.ZodSchema<T>, body: unknown): T {
  * Rotas do programa on-chain `mastter_factory` (modelo Cofre de Cunhagem Evolutiva).
  * `guards.webhook` + `guards.write` protegem as rotas de escrita (custodiais).
  */
-export function factoryRoutes(factory: FactoryClient, guards: { webhook: RequestHandler; write: RequestHandler }): Router {
+export function factoryRoutes(
+  factory: FactoryClient,
+  guards: { webhook: RequestHandler; write: RequestHandler },
+  opts: { kuspRegistry: KuspRegistryService | null; logger: Logger } = { kuspRegistry: null, logger: console as unknown as Logger },
+): Router {
   const r = Router();
   const write: RequestHandler[] = [guards.webhook, guards.write];
+
+  // Mapeia o cluster on-chain para a key da rede no KUSP.
+  const kuspChainKey = () =>
+    factory.cluster === 'mainnet' ? 'solana-mainnet' : factory.cluster === 'testnet' ? 'solana-testnet' : 'solana-devnet';
+
+  /**
+   * Registra (idempotente) um token da Cunhagem como ativo DRAFT no KUSP.
+   * Verifica o pool on-chain antes (getPool lança se não existir) e usa o token_vault
+   * do cofre como treasuryAddress (inventário pré-cunhado que o KUSP lê como "cofre").
+   */
+  async function autoRegisterKusp(mint: string, symbol: string, name?: string, referencePrice?: string) {
+    if (!opts.kuspRegistry) return { enabled: false as const };
+    const pool = await factory.getPool(mint);
+    const result = await opts.kuspRegistry.ensureFactoryRegistration('system:factory-autoregister', {
+      assetCode: symbol,
+      name: name || symbol,
+      symbol,
+      decimals: Number(pool.tokenDecimals),
+      mint,
+      treasuryAddress: pool.tokenVault,
+      chainKey: kuspChainKey(),
+      referencePrice,
+    });
+    return { enabled: true as const, ...result };
+  }
 
   r.get('/status', async (_req, res, next) => {
     try {
@@ -135,8 +174,34 @@ export function factoryRoutes(factory: FactoryClient, guards: { webhook: Request
     try {
       const data = parse(InitPoolSchema, req.body);
       const result = await factory.initializePool(data);
+      // Auto-registro no KUSP (best-effort: não bloqueia nem falha a criação do token).
+      if (!data.simulate && data.symbol && opts.kuspRegistry) {
+        autoRegisterKusp(result.tokenMint, data.symbol, data.name).catch((err) =>
+          opts.logger.warn({ err, mint: result.tokenMint }, 'KUSP auto-registro (custodial) falhou — ignorado'),
+        );
+      }
       res.status(data.simulate ? 200 : 201).json(result);
     } catch (err) {
+      next(err);
+    }
+  });
+
+  // Auto-registro no KUSP de um token criado na Cunhagem (fluxo não-custodial do frontend).
+  // Idempotente; verifica o pool on-chain. Sem guard de escrita: o próprio contrato on-chain
+  // é a prova (getPool falha p/ mint sem pool) e o ativo nasce DRAFT, revisado pelo admin.
+  r.post('/kusp-register', async (req, res, next) => {
+    try {
+      const data = parse(KuspRegisterSchema, req.body);
+      if (!opts.kuspRegistry) return res.json({ enabled: false, registered: false });
+      const out = await autoRegisterKusp(data.mint, data.symbol, data.name, data.referencePrice);
+      const created = 'createdAsset' in out && (out.createdAsset || out.createdDeployment);
+      res.status(created ? 201 : 200).json({ registered: !('skipped' in out && out.skipped), ...out });
+    } catch (err) {
+      // Lag de confirmação: o pool pode ainda não estar visível no RPC logo após criar.
+      const msg = (err as Error)?.message || '';
+      if (/does not exist|has no data|could not find|account not found|não existe/i.test(msg)) {
+        return res.status(202).json({ registered: false, pending: true, reason: 'POOL_NOT_FOUND_YET' });
+      }
       next(err);
     }
   });

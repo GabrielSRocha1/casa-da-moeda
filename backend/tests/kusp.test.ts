@@ -498,3 +498,49 @@ describe('KUSP — API pública (transparência)', () => {
     expect(res.body.data.oracleSignerPubkey).toBeTruthy();
   });
 });
+
+describe('KUSP — auto-registro da Cunhagem (ensureFactoryRegistration)', () => {
+  const registry = () => {
+    const reg = app.kusp?.services.registry;
+    if (!reg) throw new Error('KUSP desativado no teste');
+    return reg;
+  };
+
+  it('cria ativo DRAFT + deployment Solana e é idempotente', async () => {
+    const mint = solanaAddress();
+    const treasury = solanaAddress();
+    const input = { assetCode: 'AUTX', name: 'Auto Token X', symbol: 'AUTX', decimals: 9, mint, treasuryAddress: treasury, chainKey: 'solana-devnet' };
+
+    const first = await registry().ensureFactoryRegistration('system:test', input);
+    expect(first.createdAsset).toBe(true);
+    expect(first.createdDeployment).toBe(true);
+    expect(first.skipped).toBeUndefined();
+
+    // Nasce DRAFT, com 1 deployment Solana apontando pro mint/cofre certos.
+    const asset = await registry().getAsset('AUTX');
+    expect(asset.status).toBe('DRAFT');
+    const deployments = await registry().listDeployments(asset.id);
+    expect(deployments).toHaveLength(1);
+    expect(deployments[0]?.contractAddress).toBe(mint);
+    expect(deployments[0]?.treasuryAddress).toBe(treasury);
+    expect(deployments[0]?.chain.family).toBe('solana');
+
+    // Repetir com o MESMO mint não duplica nada.
+    const second = await registry().ensureFactoryRegistration('system:test', input);
+    expect(second.createdAsset).toBe(false);
+    expect(second.createdDeployment).toBe(false);
+    expect(second.assetId).toBe(first.assetId);
+  });
+
+  it('colisão de símbolo (mesmo code, mint diferente) é sinalizada e não sobrescreve', async () => {
+    const base = { assetCode: 'AUTY', name: 'Auto Token Y', symbol: 'AUTY', decimals: 6, chainKey: 'solana-devnet' };
+    const original = await registry().ensureFactoryRegistration('system:test', { ...base, mint: solanaAddress() });
+    expect(original.createdDeployment).toBe(true);
+
+    const collision = await registry().ensureFactoryRegistration('system:test', { ...base, mint: solanaAddress() });
+    expect(collision.skipped).toBe('SYMBOL_COLLISION');
+    expect(collision.createdDeployment).toBe(false);
+    // Segue com só o deployment original.
+    expect(await registry().listDeployments(original.assetId)).toHaveLength(1);
+  });
+});

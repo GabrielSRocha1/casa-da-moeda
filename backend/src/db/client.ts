@@ -38,14 +38,22 @@ export async function createDatabase(url: string, opts: { ssl?: boolean } = {}):
       db,
       driver: 'postgres',
       // Advisory lock: cold starts concorrentes na Vercel não podem aplicar a mesma migration em paralelo.
+      // Cliente dedicado (fora do pool): lock, SETs e migração precisam ficar na MESMA sessão —
+      // com o pool, o lock ia numa conexão e a migração noutra, e o statement_timeout do
+      // Supabase cancelava migrations longas (as tabelas kusp_* nunca eram criadas em produção).
       migrate: async () => {
-        const conn = await pool.connect();
+        const client = new pg.Client({
+          connectionString: url,
+          ssl: opts.ssl ? { rejectUnauthorized: false } : undefined,
+        });
+        await client.connect();
         try {
-          await conn.query('select pg_advisory_lock(727274)');
-          await migratePg(drizzlePg(pool), { migrationsFolder: MIGRATIONS_FOLDER });
+          await client.query('set statement_timeout = 0').catch(() => {}); // pooler em modo transação pode recusar
+          await client.query('select pg_advisory_lock(727274)');
+          await migratePg(drizzlePg(client), { migrationsFolder: MIGRATIONS_FOLDER });
         } finally {
-          await conn.query('select pg_advisory_unlock(727274)').catch(() => {});
-          conn.release();
+          await client.query('select pg_advisory_unlock(727274)').catch(() => {});
+          await client.end().catch(() => {});
         }
       },
       ping: async () => {

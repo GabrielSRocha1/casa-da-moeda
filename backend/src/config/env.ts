@@ -104,7 +104,7 @@ const EnvSchema = z
     SMTP_SECURE: bool(true),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
-    MAIL_FROM: z.string().default('Casa da Moeda Master Digital <no-reply@mastter.digital>'),
+    MAIL_FROM: z.string().default('Casa da Moeda Master Digital <no-reply@kiryatbit.com>'),
 
     // Twilio Verify (confirmação de telefone por SMS). Sem credenciais em dev, os códigos vão para o log.
     TWILIO_ACCOUNT_SID: z.string().optional(),

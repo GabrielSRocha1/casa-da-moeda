@@ -125,6 +125,21 @@ const EnvSchema = z
     KYC_REQUIRED_FOR_P2P: bool(false),
     // E-mails com acesso de administrador (revisão de KYC). Ex.: ADMIN_EMAILS=voce@dominio.com,outro@dominio.com
     ADMIN_EMAILS: csv(''),
+
+    // ---------------------------------------------------------------- Segurança de autenticação (admin)
+    /**
+     * Chave de 32 bytes (base64 ou hex) para criptografar segredos TOTP no banco (AES-256-GCM).
+     * Sem a chave, o CADASTRO de MFA é negado (negar por padrão); verificação de quem já tem segue.
+     * Gerar com: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+     */
+    MFA_TOTP_KEY: z.string().optional(),
+    /**
+     * Exige MFA verificado na sessão para rotas administrativas. Ligar SOMENTE depois
+     * que os admins cadastrarem o TOTP (senão, auto-bloqueio). Default: false.
+     */
+    MFA_REQUIRED_FOR_ADMIN: bool(false),
+    /** Trava progressiva de login persistida no banco (anti força bruta entre instâncias). */
+    AUTH_THROTTLE_ENABLED: bool(true),
     // E-mails autorizados a ver a página do contrato (contrato.html). Ex.: CONTRATO_EMAILS=voce@dominio.com
     CONTRATO_EMAILS: csv(''),
 

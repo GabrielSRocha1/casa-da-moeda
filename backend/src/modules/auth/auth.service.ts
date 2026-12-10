@@ -1,12 +1,21 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
-import { authSessions, users, type User } from '../../db/schema.js';
+import { authSessions, mfaTotp, users, type User } from '../../db/schema.js';
 import { badRequest, conflict, unauthorized } from '../../shared/errors.js';
 import type { Logger } from '../../shared/logger.js';
 import type { WalletService } from '../wallet/wallet.service.js';
+import { assertPasswordAcceptable } from './password-policy.js';
 
 const SESSION_TTL_DAYS = 30;
+/** Sessão intermediária do login em 2 passos (MFA): só vale para /auth/mfa/verify. */
+const PENDING_MFA_TTL_MINUTES = 5;
+/**
+ * Parâmetros do scrypt (OWASP-aceitável; N=2^14, 64 MB): a senha INTEIRA entra no
+ * KDF — sem truncamento (limites 8..200 validados nas rotas). Migração para
+ * Argon2id é decisão pendente (dependência nativa × bundle serverless) —
+ * ver docs/security/admin-auth-review.md §3.
+ */
 const SCRYPT = { N: 16384, r: 8, p: 1, keyLen: 64 };
 
 export interface RegisterInput {
@@ -35,6 +44,15 @@ export interface SessionResult {
   expiresAt: string;
   user: UserDTO;
 }
+
+/** Login em 2 passos: a conta tem MFA ativo — troque o pendingToken + código em /auth/mfa/verify. */
+export interface MfaPendingResult {
+  mfaRequired: true;
+  pendingToken: string;
+  expiresAt: string;
+}
+
+export type LoginResult = SessionResult | MfaPendingResult;
 
 export function toUserDTO(u: User): UserDTO {
   return {
@@ -84,6 +102,9 @@ export class AuthService {
       throw badRequest('PHONE_INVALID', 'Telefone inválido. Confira o DDI e o número.', [{ field: 'phoneNumber', message: 'Telefone inválido.' }]);
     }
 
+    // Política de senha: bloqueia senhas comuns/derivadas do e-mail (mín/máx no zod da rota).
+    assertPasswordAcceptable(input.password, email);
+
     try {
       const [row] = await this.db
         .insert(users)
@@ -111,14 +132,32 @@ export class AuthService {
     }
   }
 
-  async login(emailRaw: string, password: string): Promise<SessionResult> {
+  async login(emailRaw: string, password: string): Promise<LoginResult> {
     const email = String(emailRaw || '').trim().toLowerCase();
     const [user] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
     // Mensagem única para e-mail inexistente e senha errada (não revela qual dos dois).
     if (!user || !verifyPassword(String(password || ''), user.passHash)) {
       throw unauthorized('E-mail ou senha incorretos.');
     }
+
+    // Conta com MFA confirmado → login em 2 passos: sessão PENDENTE curta, que não
+    // passa em nenhuma rota autenticada; só /auth/mfa/verify a aceita e a rotaciona.
+    const [mfa] = await this.db
+      .select({ userId: mfaTotp.userId })
+      .from(mfaTotp)
+      .where(and(eq(mfaTotp.userId, user.id), isNotNull(mfaTotp.confirmedAt)))
+      .limit(1);
+    if (mfa) {
+      const pending = await this.createSession(user, { pendingMfa: true });
+      return { mfaRequired: true, pendingToken: pending.token, expiresAt: pending.expiresAt };
+    }
+
     return this.createSession(user);
+  }
+
+  /** Reautenticação por senha (operações críticas: cadastrar/desativar MFA). */
+  verifyUserPassword(user: User, password: string): boolean {
+    return verifyPassword(String(password || ''), user.passHash);
   }
 
   /**
@@ -129,6 +168,7 @@ export class AuthService {
    */
   async setPasswordByEmail(emailRaw: string, newPassword: string): Promise<void> {
     const email = String(emailRaw || '').trim().toLowerCase();
+    assertPasswordAcceptable(newPassword, email);
     const [user] = await this.db.select().from(users).where(eq(users.email, email)).limit(1);
     if (!user) return; // não vaza existência da conta
     await this.db
@@ -149,7 +189,48 @@ export class AuthService {
     await this.db.delete(authSessions).where(eq(authSessions.tokenHash, sha256(token)));
   }
 
+  /** Revogação centralizada: encerra TODAS as sessões do usuário (todos os dispositivos). */
+  async logoutAll(userId: string): Promise<number> {
+    const deleted = await this.db.delete(authSessions).where(eq(authSessions.userId, userId)).returning({ tokenHash: authSessions.tokenHash });
+    return deleted.length;
+  }
+
+  /** Sessão PLENA + usuário (sessões pendentes de MFA são rejeitadas aqui). */
+  async sessionFromToken(token: string): Promise<{ user: User; session: typeof authSessions.$inferSelect }> {
+    const row = await this.rowFromToken(token);
+    // Sessão pendente de MFA não vale como autenticação em NENHUMA rota.
+    if (row.session.pendingMfa) throw unauthorized('Sessão inválida. Faça login novamente.');
+    return row;
+  }
+
   async userFromToken(token: string): Promise<User> {
+    return (await this.sessionFromToken(token)).user;
+  }
+
+  /** Sessão PENDENTE de MFA (passo 2 do login) — apenas /auth/mfa/verify usa. */
+  async pendingFromToken(token: string): Promise<{ user: User; session: typeof authSessions.$inferSelect }> {
+    const row = await this.rowFromToken(token);
+    if (!row.session.pendingMfa) throw unauthorized('Sessão inválida. Faça login novamente.');
+    return row;
+  }
+
+  /** Troca a sessão pendente por uma sessão plena ROTACIONADA (token novo, MFA verificado). */
+  async promotePendingSession(pendingToken: string, user: User): Promise<SessionResult> {
+    await this.db.delete(authSessions).where(eq(authSessions.tokenHash, sha256(pendingToken)));
+    return this.createSession(user, { mfaVerified: true });
+  }
+
+  /** Marca a sessão atual como MFA-verificada (usado na confirmação do cadastro TOTP). */
+  async markSessionMfaVerified(tokenHash: string): Promise<void> {
+    await this.db.update(authSessions).set({ mfaVerified: true }).where(eq(authSessions.tokenHash, tokenHash));
+  }
+
+  /** Hash do token (p/ correlacionar a sessão sem nunca persistir o token em claro). */
+  tokenHashOf(token: string): string {
+    return sha256(token);
+  }
+
+  private async rowFromToken(token: string): Promise<{ user: User; session: typeof authSessions.$inferSelect }> {
     if (!token || token.length < 32) throw unauthorized('Sessão inválida. Faça login novamente.');
     const [row] = await this.db
       .select({ session: authSessions, user: users })
@@ -162,13 +243,20 @@ export class AuthService {
       await this.db.delete(authSessions).where(eq(authSessions.tokenHash, row.session.tokenHash));
       throw unauthorized('Sessão expirada. Faça login novamente.');
     }
-    return row.user;
+    return row;
   }
 
-  private async createSession(user: User): Promise<SessionResult> {
+  private async createSession(user: User, opts: { pendingMfa?: boolean; mfaVerified?: boolean } = {}): Promise<SessionResult> {
     const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
-    await this.db.insert(authSessions).values({ tokenHash: sha256(token), userId: user.id, expiresAt });
+    const ttlMs = opts.pendingMfa ? PENDING_MFA_TTL_MINUTES * 60_000 : SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+    const expiresAt = new Date(Date.now() + ttlMs);
+    await this.db.insert(authSessions).values({
+      tokenHash: sha256(token),
+      userId: user.id,
+      expiresAt,
+      pendingMfa: opts.pendingMfa ?? false,
+      mfaVerified: opts.mfaVerified ?? false,
+    });
     // Limpeza oportunista de sessões vencidas do usuário.
     await this.db.delete(authSessions).where(sql`${authSessions.userId} = ${user.id} and ${authSessions.expiresAt} < now()`);
     return { token, expiresAt: expiresAt.toISOString(), user: toUserDTO(user) };

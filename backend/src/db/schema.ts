@@ -208,9 +208,72 @@ export const authSessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    /** Sessão intermediária do login em 2 passos: só serve para POST /auth/mfa/verify. */
+    pendingMfa: boolean('pending_mfa').notNull().default(false),
+    /** true quando a sessão nasceu de uma verificação MFA (exigido p/ admin com MFA_REQUIRED_FOR_ADMIN). */
+    mfaVerified: boolean('mfa_verified').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('auth_sessions_user_idx').on(t.userId)],
+);
+
+/** Segredo TOTP (RFC 6238) por usuário — criptografado (AES-256-GCM, chave MFA_TOTP_KEY fora do banco). */
+export const mfaTotp = pgTable('mfa_totp', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** iv.tag.ciphertext em base64 — nunca o segredo em claro. */
+  secretEnc: text('secret_enc').notNull(),
+  /** null = cadastro iniciado mas não confirmado (não conta como MFA ativo). */
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Códigos de recuperação do MFA — só o verificador SHA-256; uso único. */
+export const mfaRecoveryCodes = pgTable(
+  'mfa_recovery_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('mfa_recovery_user_idx').on(t.userId)],
+);
+
+/**
+ * Controle de força bruta no login, persistido no banco (funciona entre instâncias
+ * serverless). key = sha256(email) ou sha256(email|ip) — nunca o e-mail em claro.
+ */
+export const authThrottle = pgTable('auth_throttle', {
+  key: varchar('key', { length: 64 }).primaryKey(),
+  failures: integer('failures').notNull().default(0),
+  windowStartedAt: timestamp('window_started_at', { withTimezone: true }).notNull().defaultNow(),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Trilha de auditoria de autenticação e ações administrativas.
+ * NUNCA grava senha, código, token ou segredo — apenas metadados.
+ */
+export const authEvents = pgTable(
+  'auth_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** login.ok | login.fail | login.locked | mfa.* | admin.granted | admin.denied | kyc.review | password.reset | logout.all */
+    type: varchar('type', { length: 40 }).notNull(),
+    userId: uuid('user_id'),
+    email: varchar('email', { length: 254 }),
+    ip: varchar('ip', { length: 64 }),
+    userAgent: varchar('user_agent', { length: 300 }),
+    meta: jsonb('meta'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('auth_events_type_time_idx').on(t.type, t.createdAt), index('auth_events_user_idx').on(t.userId)],
 );
 
 /**

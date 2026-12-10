@@ -1,9 +1,10 @@
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { asyncHandler, ok } from '../../shared/http.js';
-import { forbidden } from '../../shared/errors.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { bearerToken } from '../auth/auth.routes.js';
+import type { AuthAuditService } from '../auth/auth-audit.service.js';
+import type { AdminGuard } from '../../middlewares/admin-guard.js';
 import type { KycService } from './kyc.service.js';
 
 const SubmitBody = z.object({
@@ -26,10 +27,10 @@ const ReviewBody = z.object({
  * Usuário (Bearer):
  *   POST /api/kyc/submit  → envia CPF/CNPJ + foto do documento (fila de revisão manual)
  *   GET  /api/kyc/status  → status do KYC do usuário logado
- * Admin (Bearer de uma conta em ADMIN_EMAILS — sem segredo para digitar):
+ * Admin (guarda central: Bearer + ADMIN_EMAILS + MFA quando exigido + auditoria):
  *   GET  /api/kyc/admin/pending            → lista submissões em análise
- *   GET  /api/kyc/admin/:userId/document   → imagem do documento (para revisão)
- *   POST /api/kyc/admin/:userId/review     → { decision: approve|reject, reason? }
+ *   GET  /api/kyc/admin/:userId/document   → imagem do documento (para revisão; auditada)
+ *   POST /api/kyc/admin/:userId/review     → { decision: approve|reject, reason? } (auditada)
  *
  * O limite de corpo próprio (imagem) é montado em app.ts (o express.json global é de 20 kB).
  */
@@ -37,17 +38,10 @@ export function kycRoutes(
   service: KycService,
   auth: AuthService,
   guards: { verify: RequestHandler },
-  adminEmails: string[] = [],
+  security: { adminGuard: AdminGuard; audit: AuthAuditService },
 ): Router {
   const router = Router();
-  const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean));
-
-  /** Exige um Bearer de uma conta marcada como administradora (ADMIN_EMAILS). */
-  async function requireAdmin(req: Request) {
-    const user = await auth.userFromToken(bearerToken(req.header('authorization')));
-    if (!admins.has(user.email.toLowerCase())) throw forbidden('ADMIN_ONLY', 'Acesso restrito a administradores.');
-    return user;
-  }
+  const { adminGuard, audit } = security;
 
   router.post(
     '/submit',
@@ -68,11 +62,11 @@ export function kycRoutes(
     }),
   );
 
-  // --------------------------------------------------- Admin (revisão manual, por login)
+  // --------------------------------------------------- Admin (guarda central + auditoria)
   router.get(
     '/admin/pending',
     asyncHandler(async (req, res) => {
-      await requireAdmin(req);
+      await adminGuard.requireAdmin(req, 'kyc.pending');
       return ok(res, await service.listPending());
     }),
   );
@@ -80,10 +74,12 @@ export function kycRoutes(
   router.get(
     '/admin/:userId/document',
     asyncHandler(async (req, res) => {
-      await requireAdmin(req);
+      const admin = await adminGuard.requireAdmin(req, 'kyc.document');
       const { userId } = UserIdParam.parse(req.params);
       const { kind } = DocKindQuery.parse(req.query);
       const { mime, buffer } = await service.getDocument(userId, kind ?? 'document');
+      // Trilha: quem viu o documento de quem (dado pessoal sensível).
+      await audit.log({ type: 'kyc.document_viewed', userId: admin.id, email: admin.email, req, meta: { subjectUserId: userId, kind: kind ?? 'document' } });
       res.setHeader('Content-Type', mime);
       res.setHeader('Cache-Control', 'no-store');
       return res.send(buffer);
@@ -93,10 +89,12 @@ export function kycRoutes(
   router.post(
     '/admin/:userId/review',
     asyncHandler(async (req, res) => {
-      await requireAdmin(req);
+      const admin = await adminGuard.requireAdmin(req, 'kyc.review');
       const { userId } = UserIdParam.parse(req.params);
       const body = ReviewBody.parse(req.body);
-      return ok(res, await service.review(userId, body.decision, body.reason));
+      const result = await service.review(userId, body.decision, body.reason);
+      await audit.log({ type: 'kyc.review', userId: admin.id, email: admin.email, req, meta: { subjectUserId: userId, decision: body.decision } });
+      return ok(res, result);
     }),
   );
 

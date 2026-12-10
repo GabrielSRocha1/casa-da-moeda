@@ -8,6 +8,11 @@ import { corsPolicy, globalRateLimit, securityHeaders, verificationRateLimit, wr
 import { webhookAuth } from './middlewares/webhook-auth.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { AuthAuditService } from './modules/auth/auth-audit.service.js';
+import { AuthThrottleService } from './modules/auth/throttle.service.js';
+import { MfaService } from './modules/auth/mfa.service.js';
+import { parseMfaKey } from './modules/auth/totp.js';
+import { createAdminGuard } from './middlewares/admin-guard.js';
 import { b2bRoutes } from './modules/b2b/b2b.routes.js';
 import { B2BService } from './modules/b2b/b2b.service.js';
 import { ConsoleEmailSender, NodemailerEmailSender, type EmailSender } from './modules/verification/email-sender.js';
@@ -102,6 +107,16 @@ export function createApp(deps: AppDeps): AppContainer {
   const kyc = new KycService(db, kycProvider, logger);
   const cofreFees = new CofreFeesService(db);
 
+  // Segurança de autenticação/admin: trava anti força bruta (persistida no banco),
+  // auditoria de eventos e MFA TOTP. Chave inválida de MFA derruba o boot de propósito
+  // (configuração errada não pode passar despercebida).
+  const authAudit = new AuthAuditService(db, logger);
+  const authThrottle = new AuthThrottleService(db, env.AUTH_THROTTLE_ENABLED);
+  const mfaKey = env.MFA_TOTP_KEY ? parseMfaKey(env.MFA_TOTP_KEY) : null;
+  if (!mfaKey) logger.warn('MFA_TOTP_KEY ausente: cadastro de MFA desabilitado (negar por padrão)');
+  const mfa = new MfaService(db, auth, mfaKey, authAudit, authThrottle);
+  const adminGuard = createAdminGuard(auth, mfa, authAudit, { adminEmails: env.ADMIN_EMAILS, mfaRequired: env.MFA_REQUIRED_FOR_ADMIN });
+
   // ---------------------------------------------------------------- Middlewares globais
   const app = express();
   app.disable('x-powered-by');
@@ -193,9 +208,9 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use('/api/p2p', p2pRoutes(p2p, auth, guards, { kycRequired: env.KYC_REQUIRED_FOR_P2P }));
   app.use('/api/b2b', b2bRoutes(b2b, guards));
   app.use('/api/verification', verificationRoutes(verification, guards));
-  app.use('/api/kyc', kycRoutes(kyc, auth, guards, env.ADMIN_EMAILS));
+  app.use('/api/kyc', kycRoutes(kyc, auth, guards, { adminGuard, audit: authAudit }));
   app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS));
-  app.use('/api/auth', authRoutes(auth, verification, guards));
+  app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa }));
 
   // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
   // Camada ADITIVA: registry, oráculo de referência, reservas, tesouraria,

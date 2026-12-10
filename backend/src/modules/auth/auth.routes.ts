@@ -4,6 +4,9 @@ import { asyncHandler, created, ok } from '../../shared/http.js';
 import { unauthorized } from '../../shared/errors.js';
 import type { AuthService } from './auth.service.js';
 import type { VerificationService } from '../verification/verification.service.js';
+import type { AuthAuditService } from './auth-audit.service.js';
+import type { AuthThrottleService } from './throttle.service.js';
+import type { MfaService } from './mfa.service.js';
 
 const RegisterBody = z.object({
   name: z.string({ required_error: 'name é obrigatório' }).trim().min(3, 'Informe seu nome completo.').max(120),
@@ -34,19 +37,30 @@ export function bearerToken(header: string | undefined): string {
   return m[1]!;
 }
 
+const MfaCodeBody = z.object({ code: z.string({ required_error: 'code é obrigatório' }).trim().min(6).max(20) });
+const MfaEnrollBody = z.object({ password: z.string({ required_error: 'password é obrigatório' }).max(200) });
+const MfaDisableBody = MfaEnrollBody.merge(MfaCodeBody);
+
 /**
- * POST /api/auth/register        → cria a conta e já devolve a sessão
- * POST /api/auth/login           → sessão nova
- * POST /api/auth/reset-password  → redefine a senha com o código enviado por e-mail
- * GET  /api/auth/me              → usuário da sessão (Bearer)
- * POST /api/auth/logout          → revoga a sessão (Bearer)
+ * POST /api/auth/register           → cria a conta e já devolve a sessão
+ * POST /api/auth/login              → sessão nova (ou { mfaRequired, pendingToken } p/ contas com MFA)
+ * POST /api/auth/mfa/verify         → passo 2 do login: pendingToken (Bearer) + código → sessão plena
+ * POST /api/auth/mfa/totp/enroll    → inicia cadastro TOTP (Bearer + senha) — segredo devolvido UMA vez
+ * POST /api/auth/mfa/totp/confirm   → confirma com código do app; devolve códigos de recuperação UMA vez
+ * POST /api/auth/mfa/totp/disable   → desativa (Bearer + senha + código) — operação crítica
+ * POST /api/auth/reset-password     → redefine a senha com o código enviado por e-mail
+ * GET  /api/auth/me                 → usuário da sessão (Bearer)
+ * POST /api/auth/logout             → revoga a sessão (Bearer)
+ * POST /api/auth/logout-all         → revoga TODAS as sessões do usuário (Bearer)
  */
 export function authRoutes(
   service: AuthService,
   verification: VerificationService,
   guards: { verify: RequestHandler },
+  security: { throttle: AuthThrottleService; audit: AuthAuditService; mfa: MfaService },
 ): Router {
   const router = Router();
+  const { throttle, audit, mfa } = security;
 
   router.post(
     '/register',
@@ -62,7 +76,72 @@ export function authRoutes(
     guards.verify,
     asyncHandler(async (req, res) => {
       const { email, password } = LoginBody.parse(req.body);
-      return ok(res, await service.login(email, password));
+      const ip = req.ip ?? 'unknown';
+
+      // Trava persistida no banco ANTES de tocar na senha (vale entre instâncias serverless).
+      try {
+        await throttle.assertAllowed(email, ip);
+      } catch (err) {
+        await audit.log({ type: 'login.locked', email, req });
+        throw err;
+      }
+
+      try {
+        const result = await service.login(email, password);
+        await throttle.onSuccess(email, ip);
+        if ('mfaRequired' in result) {
+          await audit.log({ type: 'login.mfa_pending', email, req });
+        } else {
+          await audit.log({ type: 'login.ok', userId: result.user.id, email, req });
+        }
+        return ok(res, result);
+      } catch (err) {
+        await throttle.onFailure(email, ip);
+        await audit.log({ type: 'login.fail', email, req });
+        throw err;
+      }
+    }),
+  );
+
+  // ------------------------------------------------------------------ MFA (TOTP)
+  router.post(
+    '/mfa/verify',
+    guards.verify,
+    asyncHandler(async (req, res) => {
+      const { code } = MfaCodeBody.parse(req.body);
+      return ok(res, await mfa.verifyLogin(bearerToken(req.header('authorization')), code, req));
+    }),
+  );
+
+  router.post(
+    '/mfa/totp/enroll',
+    guards.verify,
+    asyncHandler(async (req, res) => {
+      const { password } = MfaEnrollBody.parse(req.body);
+      const user = await service.userFromToken(bearerToken(req.header('authorization')));
+      return ok(res, await mfa.enroll(user, password, req));
+    }),
+  );
+
+  router.post(
+    '/mfa/totp/confirm',
+    guards.verify,
+    asyncHandler(async (req, res) => {
+      const { code } = MfaCodeBody.parse(req.body);
+      const token = bearerToken(req.header('authorization'));
+      const user = await service.userFromToken(token);
+      return ok(res, await mfa.confirm(user, code, service.tokenHashOf(token), req));
+    }),
+  );
+
+  router.post(
+    '/mfa/totp/disable',
+    guards.verify,
+    asyncHandler(async (req, res) => {
+      const { password, code } = MfaDisableBody.parse(req.body);
+      const user = await service.userFromToken(bearerToken(req.header('authorization')));
+      await mfa.disable(user, password, code, req);
+      return ok(res, { disabled: true });
     }),
   );
 
@@ -75,6 +154,7 @@ export function authRoutes(
       // só então grava a nova senha e revoga as sessões.
       await verification.confirmEmailCode(email, code);
       await service.setPasswordByEmail(email, password);
+      await audit.log({ type: 'password.reset', email, req });
       return ok(res, { reset: true, message: 'Senha redefinida com sucesso. Faça login com a nova senha.' });
     }),
   );
@@ -91,6 +171,16 @@ export function authRoutes(
     asyncHandler(async (req, res) => {
       await service.logout(bearerToken(req.header('authorization')));
       return ok(res, { loggedOut: true });
+    }),
+  );
+
+  router.post(
+    '/logout-all',
+    asyncHandler(async (req, res) => {
+      const user = await service.userFromToken(bearerToken(req.header('authorization')));
+      const sessions = await service.logoutAll(user.id);
+      await audit.log({ type: 'logout.all', userId: user.id, email: user.email, req, meta: { sessions } });
+      return ok(res, { loggedOut: true, sessions });
     }),
   );
 

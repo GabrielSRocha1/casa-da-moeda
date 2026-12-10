@@ -74,6 +74,8 @@ const EnvSchema = z
     FACTORY_RPC_URL: z.string().url().default('https://api.devnet.solana.com'),
     /** Rótulo do cluster do factory (links do explorer / status). */
     FACTORY_CLUSTER: z.enum(['mainnet', 'devnet', 'testnet']).default('devnet'),
+    /** Override do program ID. Vazio = usa o do IDL (devnet 2E4Dw…). Mainnet = DDR4rGVyqjJ9…(ver MAINNET). */
+    FACTORY_PROGRAM_ID: z.string().optional(),
     /** Keypair do comprador/pagador que assina as instruções do factory. Default: a tesouraria. */
     FACTORY_BUYER_KEYPAIR_PATH: z.string().optional(),
     FACTORY_BUYER_SECRET_KEY: z.string().optional(),

@@ -269,6 +269,7 @@ function buildFactoryClient(env: Env, logger: Logger): FactoryClient | null {
     return new FactoryClient({
       rpcUrl: env.FACTORY_RPC_URL,
       cluster: env.FACTORY_CLUSTER,
+      programId: env.FACTORY_PROGRAM_ID,
       buyerKeypairPath,
       buyerSecretKey,
       quoteMint: env.FACTORY_QUOTE_MINT,

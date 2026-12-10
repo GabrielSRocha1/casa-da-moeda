@@ -38,6 +38,11 @@ const SEED = {
 export interface FactoryClientConfig {
   rpcUrl: string;
   cluster: 'mainnet' | 'devnet' | 'testnet';
+  /**
+   * Override do program ID. Se definido, substitui o `address` do IDL — permite apontar
+   * o backend para a mainnet (DDR4r…) sem trocar o IDL (devnet 2E4Dw… continua o default).
+   */
+  programId?: string;
   /** Hot wallet custodial que assina (authority/buyer/seller/depositor). Default: a tesouraria. */
   buyerKeypairPath?: string;
   buyerSecretKey?: string;
@@ -125,8 +130,10 @@ export class FactoryClient {
     this.conn = new Connection(cfg.rpcUrl, this.commitment);
     this.signer = loadTreasuryKeypair({ treasuryKeypairPath: cfg.buyerKeypairPath, treasurySecretKey: cfg.buyerSecretKey });
     const provider = new AnchorProvider(this.conn, new Wallet(this.signer), { commitment: this.commitment });
-    // MERGE: IDL do programa unificado. O programId vem do campo `address` dele.
+    // MERGE: IDL do programa unificado. O programId vem do campo `address` dele,
+    // salvo quando `cfg.programId` força outro (ex.: DDR4r… na mainnet).
     const idl = JSON.parse(readFileSync(new URL('./idl/verum_protocol.json', import.meta.url), 'utf8'));
+    if (cfg.programId) idl.address = cfg.programId;
     this.program = new Program(idl, provider);
     this.programId = this.program.programId;
     this.defaultQuoteMint = cfg.quoteMint ? new PublicKey(cfg.quoteMint) : null;

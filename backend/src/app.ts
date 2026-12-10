@@ -23,8 +23,6 @@ import { SimulatedTokenDispatcher, type TokenDispatcher } from './modules/p2p/cu
 import { SolanaTokenDispatcher } from './modules/p2p/custody/solana-dispatcher.js';
 import { FactoryClient } from './modules/factory/factory-client.js';
 import { factoryRoutes } from './modules/factory/factory.routes.js';
-import { TokenConfigService } from './modules/token-config/token-config.service.js';
-import { tokenConfigRoutes } from './modules/token-config/token-config.routes.js';
 import { CofreFeesService } from './modules/cofre-fees/cofre-fees.service.js';
 import { cofreFeesRoutes } from './modules/cofre-fees/cofre-fees.routes.js';
 import { p2pRoutes } from './modules/p2p/p2p.routes.js';
@@ -102,7 +100,6 @@ export function createApp(deps: AppDeps): AppContainer {
       ? new HttpKycProvider({ apiUrl: env.KYC_API_URL, apiKey: env.KYC_API_KEY }, logger)
       : new ManualKycProvider(logger);
   const kyc = new KycService(db, kycProvider, logger);
-  const tokenConfig = new TokenConfigService(db);
   const cofreFees = new CofreFeesService(db);
 
   // ---------------------------------------------------------------- Middlewares globais
@@ -134,9 +131,6 @@ export function createApp(deps: AppDeps): AppContainer {
       name: 'Casa da Moeda Master Digital API',
       version: '1.0.0',
       endpoints: [
-        'POST   /api/token-configs',
-        'GET    /api/token-configs/:id',
-        'PATCH  /api/token-configs/:id',
         'GET    /api/cofre-fees/:mint',
         'POST   /api/cofre-fees                (x-webhook-secret)',
         'GET    /api/tokens',
@@ -185,7 +179,6 @@ export function createApp(deps: AppDeps): AppContainer {
     logger.info({ programId: factory.programId.toBase58(), signer: factory.signerAddress }, 'mastter_factory: cliente on-chain ativo (/api/factory)');
   }
 
-  app.use('/api/token-configs', tokenConfigRoutes(tokenConfig, { write: guards.write }));
   app.use('/api/cofre-fees', cofreFeesRoutes(cofreFees, { webhook: guards.webhook, write: guards.write }));
   app.use('/api/tokens', tokensRoutes(tokens));
   app.use('/api/holders', holdersRoutes(new SolanaRpcClient(env.SOLANA_RPC_URL), { write: guards.write }));

@@ -6,7 +6,6 @@
 //! | módulo  | origem                 | papel                                             |
 //! |---------|------------------------|---------------------------------------------------|
 //! | issuer  | backed_token_factory   | emissor de token lastreado (Modelo C)             |
-//! | custom  | custom_token_factory   | fábrica de token customizável (aba "Cunhagem")    |
 //! | hook    | custom_transfer_hook   | Transfer Hook (anti-baleia/anti-bot)              |
 //! | pool    | liquidity_pool         | pool de liquidez / swap não-custodial             |
 //! | vault   | mastter_factory        | cofre de cunhagem evolutiva                        |
@@ -25,7 +24,6 @@
 
 use anchor_lang::prelude::*;
 
-pub mod custom;
 pub mod hook;
 pub mod issuer;
 pub mod pool;
@@ -41,7 +39,6 @@ pub mod vault;
 // `use` (não `pub use`): basta trazer os idents ao escopo da raiz para o
 // `#[program]` resolvê-los; re-exportar (`pub use`) colidiria com as funções
 // homônimas que o próprio macro gera (warnings "ambiguous glob re-exports").
-use crate::custom::*;
 use crate::hook::*;
 use crate::issuer::*;
 use crate::pool::*;
@@ -112,59 +109,6 @@ pub mod verum_protocol {
         args: crate::issuer::CreateBackedTokenArgs,
     ) -> Result<()> {
         crate::issuer::instructions::create_backed_token::create_backed_token(ctx, args)
-    }
-
-    // ============================================================
-    // Módulo CUSTOM — fábrica de token customizável (aba "Cunhagem")
-    // ============================================================
-
-    pub fn create_custom_token(
-        ctx: Context<CreateCustomToken>,
-        args: crate::custom::CreateCustomTokenArgs,
-    ) -> Result<()> {
-        crate::custom::create_custom_token::create_custom_token(ctx, args)
-    }
-
-    pub fn initialize_backing(
-        ctx: Context<InitializeBacking>,
-        initial_price: u64,
-        deposit_amount: u64,
-    ) -> Result<()> {
-        crate::custom::backing::initialize_backing(ctx, initial_price, deposit_amount)
-    }
-
-    pub fn custom_initialize_config(
-        ctx: Context<CustomInitializeConfig>,
-        casa_wallet: Pubkey,
-    ) -> Result<()> {
-        crate::custom::config::custom_initialize_config(ctx, casa_wallet)
-    }
-
-    pub fn custom_update_config(
-        ctx: Context<CustomUpdateConfig>,
-        new_casa: Option<Pubkey>,
-        new_admin: Option<Pubkey>,
-    ) -> Result<()> {
-        crate::custom::config::custom_update_config(ctx, new_casa, new_admin)
-    }
-
-    pub fn initialize_fee_config(
-        ctx: Context<InitializeFeeConfig>,
-        recipients: Vec<crate::custom::state::FeeRecipient>,
-    ) -> Result<()> {
-        crate::custom::fees::initialize_fee_config(ctx, recipients)
-    }
-
-    pub fn harvest_fees<'info>(
-        ctx: Context<'_, '_, 'info, 'info, HarvestFees<'info>>,
-    ) -> Result<()> {
-        crate::custom::fees::harvest_fees(ctx)
-    }
-
-    pub fn distribute_fees<'info>(
-        ctx: Context<'_, '_, 'info, 'info, DistributeFees<'info>>,
-    ) -> Result<()> {
-        crate::custom::fees::distribute_fees(ctx)
     }
 
     // ============================================================

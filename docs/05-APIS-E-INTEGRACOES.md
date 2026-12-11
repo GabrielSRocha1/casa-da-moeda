@@ -1,0 +1,114 @@
+# 05 — APIs e Integrações
+
+> Parte da [documentação oficial](../DOCUMENTACAO.md) · Atualizado em 2026-12-10
+>
+> Formato de resposta: `{ data, meta? }` em sucesso; `{ error: { code, message,
+> details?, requestId } }` em erro. Guardas: **(B)** Bearer · **(A)** adminGuard
+> (Bearer + `ADMIN_EMAILS` + MFA quando exigido + auditoria) · **(W)** header
+> `x-webhook-secret` · **(R)** papel KUSP (RBAC) · *(rl)* apenas rate-limit.
+
+## API própria (Express — mesma origem em produção)
+
+### Infra
+- `GET /health` — ping do banco. `GET /api` — índice. `GET /api/custody` — modo do dispatcher.
+
+### Auth (`/api/auth`)
+`POST /register` *(rl)* · `POST /login` *(rl; throttle; pode devolver `{mfaRequired,
+pendingToken}`)* · `POST /mfa/verify` *(rl; Bearer pendente)* · `GET /mfa/status` (B) ·
+`POST /mfa/totp/enroll|confirm|disable` (B + senha) · `POST /reset-password` *(rl)* ·
+`GET /me` (B) · `POST /logout` (B) · `POST /logout-all` (B)
+
+### Verificação (`/api/verification`) *(rl)*
+`POST /email/send|confirm` · `POST /phone/send|confirm`
+
+### KYC (`/api/kyc`)
+`POST /submit` (B) · `GET /status` (B) · `GET /admin/pending` (A) ·
+`GET /admin/:userId/document?kind=document|selfie` (A, auditado) ·
+`POST /admin/:userId/review` (A, auditado)
+
+### P2P (`/api/p2p`)
+`POST /orders` *(rl write; Bearer+KYC se `KYC_REQUIRED_FOR_P2P`)* · `GET /orders/:id` ·
+`POST /orders/:id/cancel` *(rl)* · `PATCH /orders/:id/status` (W — confirmação de pagamento)
+
+### Tokens/Carteira/Holders
+`GET /api/tokens` · `GET /api/tokens/:symbol` · `GET /api/tokens/:symbol/activity`
+(RPC, cache 30 s) · `POST /api/wallet/validate` · `GET /api/holders/:mintOrSymbol`
+*(rl; exige RPC dedicada p/ não tomar 429)*
+
+### B2B (`/api/b2b`)
+`GET /tokens/categories` · `POST /tokens/create` *(rl)* · `GET /tokens/requests/:id` ·
+`POST /partnerships` *(rl)*
+
+### Factory / cofre on-chain (`/api/factory` — só monta com keypair configurada)
+Leitura: `GET /status | /markets | /pools | /pool/:mint | /pool/:mint/history |
+/holders/:mint`.
+Custodial (W + rl): `POST /pool | /buy | /sell | /paused`.
+Não-custodial (sem guard — monta tx p/ o USUÁRIO assinar): `POST /pool-tx | /buy-tx |
+/sell-tx`. · `POST /kusp-register` (sem guard; cria ativo DRAFT no KUSP).
+
+### Cofre-fees (`/api/cofre-fees`)
+`GET /:mint` · `POST /` (W; write-once por mint)
+
+### Acesso restrito
+`GET /api/access/contrato` (B) — 200 se e-mail ∈ `CONTRATO_EMAILS`.
+
+### KUSP admin (`/api/kusp`, todos (B)+(R))
+`/dashboard` · `/roles` (+`grant|revoke` superadmin) · `/issuers` · `/assets` (+revisions)
+· `/chains` · `/rpc-endpoints` · `/deployments` (+`sync-supply`, supply manual/history) ·
+`/oracle/*` (publish/latest/history/revoke) · `/treasury/*` (accounts/movements/balances)
+· `/approvals` (maker-checker) · `/investments/*` · `/reserve/*` (policy/compute/
+snapshots) · `/redemptions/*` (máquina de estados) · `/por/*` · `/alerts` ·
+`/exceptions` · `/audit` (+verify-chain)
+
+### KUSP público (`/api/kusp/public`, sem auth)
+`/assets` · `/assets/:code` · `/assets/:code/price|supply|reserves|por-history|
+price-history` · `/status`
+
+## Compatibilidade de contrato de API
+
+Antes de alterar formato de rota existente, verifique os consumidores: as páginas do
+frontend chamam as rotas diretamente (grep por `fetch(`/`callApi(`); `kusp.html` cobre
+quase todo o `/api/kusp`. Mudanças de payload exigem atualização casada do frontend —
+documentar em [12-HISTORICO](12-HISTORICO-DE-ATUALIZACOES.md).
+
+## Integrações externas (saída)
+
+| Serviço | Uso | Onde | Falha → |
+|---|---|---|---|
+| Jupiter `lite-api.jup.ag` | Preço USD dos nativos | backend `live-price-feed` + index.html | fallback DexScreener |
+| DexScreener | Preço fallback (BDC quase sempre) | backend | mantém último preço |
+| GeckoTerminal | OHLCV 24h (gráficos) | index.html | gráfico some/placeholder |
+| AwesomeAPI / open.er-api | Câmbio USD→BRL | backend | último câmbio conhecido |
+| RPC Solana mainnet (`SOLANA_RPC_URL`) | Preço/atividade/holders | backend | holders 429 sem RPC dedicada |
+| RPC devnet Helius (`SOLANA_DISPATCH_RPC_URL`, front `RPC_DEVNET`) | Dispatcher, assinaturas no cliente | backend + wallet-actions.js | operações falham com retry/backoff |
+| SMTP Zoho | Códigos de e-mail | verification | console sender (dev) |
+| Twilio Verify | SMS | verification | console verifier (dev) |
+| Supabase Storage `token-assets` | Logo/metadata de token | contrato.html (direto do browser) | criação de token falha na etapa de identidade |
+| esm.sh | web3.js/spl-token no browser | wallet-actions.js | ações de carteira indisponíveis |
+
+## Programas on-chain (IDs canônicos)
+
+| Programa | ID | Rede | Status |
+|---|---|---|---|
+| `verum_protocol` | `2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG` | devnet | ATIVO (25 instruções após remoção do módulo custom) |
+| `verum_protocol` | `DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn` | mainnet | LIVE (deploy 2026-12-10; authority fria `ERAo8v…`) |
+| `mastter_factory` | `BC3WUYCqQiBPW2MiBeJjQrRrHBjfZsQfdGzvvEbKy5p7` | devnet | legado (cofre antigo) |
+| `backed_token_factory` / `custom_token_factory` / `custom_transfer_hook` / `liquidity_pool` | `2aKT…` / `9xb1…` / `6DDT…` / `8s6t…` | devnet | legados (fundidos no verum_protocol; custom descontinuado) |
+| `pool_stub` | `4Xqz…` | — | **dublê de TESTE — nunca deployar em mainnet** |
+
+IDLs consumidos pelo backend: `backend/src/modules/factory/idl/{verum_protocol,
+mastter_factory}.json` (copiados a `dist/` pelo `copy-idl.mjs` no build — sem isso as
+rotas on-chain quebram em produção).
+
+⚠️ Discrepância conhecida: `mastter-factory/idl/mastter_factory.json` traz address
+`FZ4d…` ≠ `declare_id` `BC3W…`. O backend usa a cópia própria com `BC3W…` (correta).
+Qual IDL da pasta legada está desatualizado: PENDENTE DE VALIDAÇÃO (baixa prioridade —
+programa legado).
+
+## Webhooks (entrada)
+
+Único webhook de entrada: `PATCH /api/p2p/orders/:id/status` (+ rotas custodiais do
+factory e `POST /api/cofre-fees`), autenticados por `x-webhook-secret` (timing-safe,
+mín. 16 chars, obrigatório em produção). Não há assinatura HMAC por payload — ao
+integrar um PSP real, implementar verificação de assinatura do provedor
+([03-FUNCIONALIDADES pendência 1](03-FUNCIONALIDADES.md)).

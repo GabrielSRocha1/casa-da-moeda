@@ -1,0 +1,58 @@
+# DOCUMENTAÇÃO — Casa da Moeda Master Digital (Kiryat Bit)
+
+> **Fonte oficial de conhecimento técnico do projeto.** Nenhuma atualização relevante
+> está concluída sem atualizar o documento correspondente (regras no [CLAUDE.md](CLAUDE.md)).
+> Última revisão completa: **2026-12-10** (auditoria de código em 3 varreduras).
+
+## Comece por aqui
+
+| Se você quer… | Leia |
+|---|---|
+| Entender o que o sistema é e o que é REAL vs simulado | [01-VISAO-GERAL](docs/01-VISAO-GERAL.md) → [03-FUNCIONALIDADES](docs/03-FUNCIONALIDADES.md) |
+| Entender como as peças se encaixam | [02-ARQUITETURA](docs/02-ARQUITETURA.md) |
+| Rodar localmente / publicar | [07-DEPLOY](docs/07-DEPLOY.md) |
+| Corrigir um problema | **primeiro** [11-ERROS-E-SOLUCOES](docs/11-ERROS-E-SOLUCOES.md), depois [14-RECUPERACAO-E-ROLLBACK](docs/14-RECUPERACAO-E-ROLLBACK.md) |
+| Mexer no banco | [04-BANCO-DE-DADOS](docs/04-BANCO-DE-DADOS.md) |
+| Consumir/alterar APIs | [05-APIS-E-INTEGRACOES](docs/05-APIS-E-INTEGRACOES.md) |
+| Configurar ambientes | [06-CONFIGURACOES](docs/06-CONFIGURACOES.md) |
+| Segurança/credenciais | [08-SEGURANCA](docs/08-SEGURANCA.md) (+ [relatório técnico](docs/security/admin-auth-review.md)) |
+| Rodar/criar testes | [09-TESTES](docs/09-TESTES.md) |
+| Operar o dia a dia | [10-OPERACAO-E-MANUTENCAO](docs/10-OPERACAO-E-MANUTENCAO.md) |
+| Saber o que mudou e por quê | [12-HISTORICO](docs/12-HISTORICO-DE-ATUALIZACOES.md) · [13-DECISOES](docs/13-DECISOES-TECNICAS.md) · [CHANGELOG](CHANGELOG.md) |
+
+## Mapa completo
+
+```
+CLAUDE.md                      Regras permanentes de trabalho (OBRIGATÓRIO ler antes de qualquer tarefa)
+README.md                      Visão rápida + quickstart
+CHANGELOG.md                   Resumo cronológico de mudanças
+DOCUMENTACAO.md                (este arquivo) índice central
+docs/
+  01-VISAO-GERAL.md            Produto, blocos de negócio, IDs on-chain, estado atual
+  02-ARQUITETURA.md            Diagrama, monorepo, boot, limites de confiança
+  03-FUNCIONALIDADES.md        Estado REAL por funcionalidade + pendências consolidadas
+  04-BANCO-DE-DADOS.md         Esquemas, migrations, poolers, RLS, órfãs, storage
+  05-APIS-E-INTEGRACOES.md     Todas as rotas + integrações externas + programas on-chain
+  06-CONFIGURACOES.md          Todas as envs (fonte: env.ts) + arquivos de config
+  07-DEPLOY.md                 Local, produção Vercel, banco, on-chain, verificação, rollback
+  08-SEGURANCA.md              Auth/MFA/autorização/segredos/rotação
+  09-TESTES.md                 Suítes, como rodar, política de testes
+  10-OPERACAO-E-MANUTENCAO.md  Runbook do dia a dia
+  11-ERROS-E-SOLUCOES.md       Base histórica de problemas (ERR-001…) — consultar ANTES de corrigir
+  12-HISTORICO-DE-ATUALIZACOES.md  Linha do tempo detalhada
+  13-DECISOES-TECNICAS.md      ADRs (D-01…) + decisões pendentes do responsável
+  14-RECUPERACAO-E-ROLLBACK.md Runbook de reversão e incidentes
+  kusp/                        Documentação específica do protocolo KUSP (14 arquivos)
+  security/admin-auth-review.md  Relatório de segurança administrativa (achados A1–A10)
+  PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)
+AUDIT.md / DECISIONS.md        Registros da fase inicial (contexto histórico)
+backend/README.md · mastter-factory/README.md · backed-token-factory/README.md
+```
+
+## Convenções desta documentação
+
+- **PENDENTE DE VALIDAÇÃO** marca informação que não pôde ser confirmada no código/infra
+  — não tratar como fato até validar.
+- Datas absolutas (AAAA-MM-DD). Sem versões semânticas (projeto sem tags git).
+- Nunca valores de segredos — apenas NOMES de variáveis.
+- Cada documento referencia os IDs de erro (ERR-xxx) e decisão (D-xx) relevantes.

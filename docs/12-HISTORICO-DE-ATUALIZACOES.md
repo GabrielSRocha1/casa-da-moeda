@@ -1,0 +1,83 @@
+# 12 — Histórico de Atualizações
+
+> Parte da [documentação oficial](../DOCUMENTACAO.md) · Mais recente primeiro.
+> Projeto **não usa tags/versões git** — referência é data + commit. Entradas anteriores
+> a 2026-11-18 estão resumidas no fim (fase inicial).
+>
+> Modelo de entrada nova no fim do arquivo. CHANGELOG.md (raiz) é o resumo; aqui é o detalhe.
+
+---
+
+## 2026-12-10 — Documentação e governança técnica (este trabalho)
+- **Objetivo:** base permanente de documentação (18 arquivos) + regras no CLAUDE.md.
+- **Adicionado:** README/CLAUDE/DOCUMENTACAO/CHANGELOG + docs/01–14; auditoria completa de código executada antes (3 varreduras independentes).
+- **Testes:** nenhuma mudança de comportamento do sistema (docs + .env.example).
+- **Impacto:** nenhum em runtime.
+
+## 2026-12-10 — UI do MFA (commit `a349113`)
+- **Adicionado:** `seguranca.html` (cadastro TOTP com QR local, recovery codes copiar/baixar, desativar, logout-all); passo 2 no `login.html`; métodos MFA no `auth.js`; rota `GET /api/auth/mfa/status`; links de acesso (chip do header, botão no admin-kyc).
+- **Modificado:** `tailwind.config.js` (content + rebuild app.css).
+- **Testes:** vitest `admin-security` 7/7; E2E real local (enroll→confirm com código TOTP verdadeiro→login 2 passos) com screenshots.
+- **Deploy:** produção via `vercel --prod`; verificado no ar (página 200, rota 401 sem token, migration ativa).
+- **Impacto:** nenhum para usuários sem MFA.
+
+## 2026-12-10 — Segurança administrativa no backend (commit `708ba4a`)
+- **Objetivo:** controles de autenticação/autorização aplicados no backend (negar por padrão).
+- **Adicionado:** MFA TOTP completo (AES-256-GCM, recovery codes, sessão pendente 5 min com rotação); `MFA_REQUIRED_FOR_ADMIN`; throttle anti força bruta persistido (`auth_throttle`); auditoria `auth_events`; política de senhas comuns; `POST /logout-all`; guarda admin central (`middlewares/admin-guard.ts`) com auditoria; relatório `docs/security/admin-auth-review.md`.
+- **Banco:** migration `0013_admin_auth_security` (4 tabelas + 2 colunas + RLS; preserva órfãs token_configs — ver ERR-010).
+- **APIs:** novas rotas `/api/auth/mfa/*`, `/logout-all`; login pode responder `{mfaRequired,pendingToken}`.
+- **Testes:** suíte completa **145/145**; 7 novos em `admin-security.test.ts`; typecheck limpo.
+- **Impacto:** flags default seguros (nada muda sem opt-in); frontend precisou da etapa MFA (entregue no commit seguinte).
+
+## 2026-12-10 — Admin de produção provisionado
+- Conta `ceo@verumcrypto.com` criada **pela API de produção** (ERR-009 documenta o caminho errado anterior); `ADMIN_EMAILS` atualizado (local + painel Vercel pelo responsável); acesso admin validado (`/api/kyc/admin/pending` 200). Conta residual do banco local removida.
+
+## 2026-12-10 — Ícone Pix + script create-admin (commits `1603f53`, `910eb60`)
+- Ícone oficial do Pix (#32BCAD) no botão "Comprar com Pix" e no card da Mesa OTC; `backend/scripts/create-admin.ts` (provisioning idempotente via env). Incidente de deploy (Redeploy reusa commit antigo) documentado em ERR-008; resolvido com `vercel --prod`.
+
+## 2026-12-10 — Backend flipável p/ mainnet + DEPLOY MAINNET (commit `ed39f9a` + ops)
+- **On-chain:** `verum_protocol` deployado na **mainnet** `DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn` (authority fria `ERAo8v…`; build 4.4.2 byte-idêntico ao devnet; ~1,91 SOL). Programa-lixo 9BNW… fechado, 1,905 SOL recuperados (ERR-005).
+- **Backend:** FACTORY_* por env (default devnet); produção configurada para mainnet (status verificado via `/api/factory/status`).
+- **Pendência registrada:** UI do contrato.html segue devnet-default com mainnet bloqueada.
+
+## 2026-12-10 — Remoção da cunhagem Token-2022 custom (commit `bbb57c0`)
+- Módulo `custom` removido das 3 camadas (programa — redeploy 2E4Dw com 25 instruções; backend token-config; frontend aba). **Efeito colateral:** tabelas `token_configs` órfãs no banco (ERR-010).
+
+## 2026-12-09 — KUSP (Kiryat Universal Stablecoin Protocol)
+- Camada ADITIVA completa no backend: 22 tabelas `kusp_*` (migrations 0011/0012), RBAC 9 papéis, tesouraria maker-checker, reservas/cobertura, resgates (máquina de estados; nunca queima tokens), PoR, auditoria hash-encadeada, rotas admin+públicas; páginas `kusp.html` e `transparencia.html`. Testes: 23 novos (suíte 149/149 na época). Auto-registro de tokens da Cunhagem como DRAFT (commit `877eaee`).
+
+## 2026-12-07/08 — Produção estabilizada no domínio novo
+- Domínio **www.kiryatbit.com** (antigo ativo.mastter.digital morto); guard same-origin definitivo no env.mjs (ERR-007); crash uuid@14 resolvido com override+npm ci (ERR-001, commit `1133150`); reconstrução de banco Supabase com poolers corretos e envs de acesso (ERR-002/003); URLs limpas sem .html (commit `7e7a19c`); e-mails @kiryatbit.com (commit `0b9d1a8`).
+- **Metadata Metaplex no pool** (redeploy 2E4Dw em 2026-12-07): `vault_initialize_pool` grava name/symbol/uri on-chain antes de queimar a mint authority (IDL mudou — params no início da struct).
+
+## 2026-12-06 — Modelo de taxas 2% + supply pré-cunhado (redeploy 2E4Dw)
+- Vault reescrito: taxa TOTAL 2% fixa (1% Casa imutável + 1% split até 2 carteiras), supply 100% pré-cunhado com mint authority queimada no init, 2 fases de preço. `cargo test` 44/44; validação on-chain `validate-2pct.mjs` 10/10. Backend/frontet/IDL atualizados em conjunto.
+
+## 2026-12-04 — Programa unificado `verum_protocol` (devnet `2E4Dw…`)
+- Fusão dos 5 programas em um único `#[program]` (issuer/hook/pool/vault; seeds e instruções colididas renomeadas; CPIs viram self-CPI). Smoke on-chain completo passou (inclusive transfer hook via fallback e self-CPI de criação de pool). Toolchain 4.4.2 descoberta como obrigatória (ERR-004).
+
+## 2026-11-27 — Swap em modo simulação no painel
+- Motor anti-drenagem BigInt validado por testes de propriedade (2791 checagens); UI completa. On-chain do swap segue pendente.
+
+## 2026-11-22 — Ponte backend→on-chain
+- `SolanaTokenDispatcher` (entrega SPL real na liquidação P2P, por env) e `FactoryClient` Anchor (status/leitura + compra custodial gated). Armadilha CJS do Anchor sob ESM resolvida via `createRequire`.
+
+## 2026-11-18 — Integração ponta a ponta
+- Frontend → backend Express → Supabase; auth própria (scrypt+Bearer); confirmação e-mail (Zoho) e telefone (Twilio); tabelas antigas renomeadas `*_legacy`; RLS habilitado em tudo.
+
+## Fase inicial (antes de 2026-11-18, resumo)
+- Site estático + API P2P simulada + migrations Supabase 001–003; KYC (dez: colunas, documentos, selfie, gate por flag); dispatcher/factory evoluíram conforme acima. Detalhes em git log e memórias do projeto.
+
+---
+
+## Modelo de entrada
+
+```markdown
+## AAAA-MM-DD — <título> (commit <hash>)
+- **Objetivo:** …
+- **Adicionado / Modificado / Corrigido:** …
+- **Arquivos:** … · **Banco:** migrations/efeitos · **APIs:** contratos alterados
+- **Segurança:** mudanças relevantes
+- **Testes executados:** comando + resultado REAL
+- **Impacto em outros módulos:** …
+```

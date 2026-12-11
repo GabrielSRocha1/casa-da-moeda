@@ -1,0 +1,54 @@
+# CHANGELOG
+
+Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impactos:
+[docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
+Projeto sem tags/versões git — referência é **data + commit**.
+
+## 2026-12-10
+- **Acesso ao contrato p/ admin**: `CONTRATO_EMAILS` (lista separada da ADMIN_EMAILS)
+  atualizada em produção para os 2 e-mails do responsável + redeploy (ERR-015).
+- **Docs**: sistema permanente de documentação e governança (README/CLAUDE/
+  DOCUMENTACAO/CHANGELOG + docs/01–14), precedido de auditoria completa do código.
+- **MFA UI** (`a349113`): página `seguranca` (TOTP com QR, recovery codes, logout-all)
+  + passo 2 no login + `GET /api/auth/mfa/status`.
+- **Segurança admin no backend** (`708ba4a`): MFA TOTP, trava anti força bruta
+  persistida, auditoria `auth_events`, política de senha, logout-all, guarda admin
+  central; migration `0013`. Suíte 145/145.
+- **Admin de produção**: conta `ceo@verumcrypto.com` provisionada via API de produção;
+  `ADMIN_EMAILS` atualizado (painel).
+- **create-admin + ícone Pix** (`910eb60`, `1603f53`).
+- **MAINNET**: `verum_protocol` deployado em `DDR4r…` (authority fria `ERAo8v…`);
+  backend flipável por env (`ed39f9a`) e produção apontando p/ mainnet. UI do contrato
+  ainda devnet-default (pendência).
+- **Remoção da cunhagem Token-2022 custom** (`bbb57c0`) nas 3 camadas (redeploy 2E4Dw,
+  25 instruções); tabelas `token_configs` ficaram órfãs no banco.
+
+## 2026-12-09
+- **KUSP** completo (camada aditiva): 22 tabelas, RBAC, tesouraria maker-checker,
+  reservas, resgates, PoR, auditoria hash-encadeada, páginas kusp/transparencia;
+  auto-registro de tokens da Cunhagem (`877eaee`).
+
+## 2026-12-07/08
+- Produção estabilizada em **www.kiryatbit.com**: fix crash uuid@14 (`1133150`,
+  override + npm ci), guard same-origin do env.js, reconstrução do banco Supabase
+  (poolers corretos), URLs limpas (`7e7a19c`), e-mails kiryatbit (`0b9d1a8`).
+- **Metadata Metaplex** no `vault_initialize_pool` (redeploy 2E4Dw).
+
+## 2026-12-06
+- **Modelo de taxas 2%** (1% Casa + 1% split) + supply 100% pré-cunhado no vault;
+  validado on-chain (10/10).
+
+## 2026-12-04
+- **`verum_protocol` unificado** (issuer+hook+pool+vault) deployado em devnet
+  `2E4Dw…`; smoke on-chain completo; toolchain 4.4.2 obrigatória identificada.
+
+## 2026-11 (marcos)
+- 27/11: swap em modo simulação no painel (motor anti-drenagem validado).
+- 22/11: ponte backend→on-chain (dispatcher SPL real; FactoryClient Anchor).
+- 18/11: integração ponta a ponta frontend→Express→Supabase; auth própria; verificação
+  e-mail/SMS.
+- KYC (CPF/CNPJ + documento + selfie, revisão manual) ao longo de nov–dez.
+
+## Fase inicial (out–nov/2026)
+- Site estático + API P2P (Pix simulado) + migrations Supabase legadas 001–003.
+  Contexto em `AUDIT.md`/`DECISIONS.md` e `docs/PENDENCIAS.md` (históricos).

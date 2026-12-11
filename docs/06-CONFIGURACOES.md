@@ -1,0 +1,117 @@
+# 06 — Configurações (variáveis de ambiente)
+
+> Parte da [documentação oficial](../DOCUMENTACAO.md) · Atualizado em 2026-12-10
+>
+> Fonte da verdade: `backend/src/config/env.ts` (validação zod; boot falha com config
+> inválida). **NUNCA** commitar valores reais — `.env*` está no `.gitignore` (exceto
+> `.env.example`). Em produção, configurar no painel da Vercel (marcar segredos como
+> **Sensitive**; lembrando que Sensitive é write-only — guarde cópia no gerenciador de
+> senhas do responsável).
+
+## Núcleo
+
+| Variável | Default | Propósito |
+|---|---|---|
+| `NODE_ENV` | development | production ativa exigências extras (abaixo) |
+| `PORT` | 3333 | porta do server residente |
+| `LOG_LEVEL` | info | pino |
+| `DATABASE_URL` | `pglite://./data/pglite` | ver [04-BANCO](04-BANCO-DE-DADOS.md) (prod: pooler 6543) |
+| `DATABASE_SSL` | false | true em Supabase |
+| `CORS_ORIGINS` | `*` | csv de origens; restringir é pendência ([08](08-SEGURANCA.md)) |
+| `WEBHOOK_SECRET` | dev fixo | **obrigatório em prod, ≥16 chars, ≠ default** |
+| `RATE_LIMIT_ENABLED` | true | desliga rate-limits (só p/ testes) |
+| `TRUST_PROXY` | false | forçado true na Vercel (IP real p/ throttle/audit) |
+
+## P2P / Pix
+
+`P2P_FEE_BPS`(150) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(15)
+· `AUTO_SETTLE`(false — PAID já dispara entrega) · `WALLET_NETWORKS`(`solana,evm`) ·
+`PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code sandbox)
+
+## Preços / Solana (leitura)
+
+`PRICE_FEED_MODE`(live|simulated) · `PRICE_FEED_INTERVAL_MS`(15000; serverless mínimo
+15 s) · `SOLANA_RPC_URL`(mainnet-beta pública — **produção precisa de RPC dedicada**,
+senão holders toma 429)
+
+## Custódia P2P (dispatcher)
+
+| Variável | Default | Propósito |
+|---|---|---|
+| `DISPATCHER_MODE` | auto | auto = real se houver keypair; `solana` força; `simulated` força mock |
+| `SOLANA_DISPATCH_RPC_URL` / `SOLANA_DISPATCH_CLUSTER` | devnet | rede da ENTREGA (separada do preço!) |
+| `SOLANA_TREASURY_KEYPAIR_PATH` | — | arquivo local (gitignored, `backend/.secrets/`) |
+| `SOLANA_TREASURY_SECRET_KEY` | — | **base58** (Vercel). ⚠️ Array JSON aqui derruba as rotas (`Non-base58 character`) — array é só p/ CLI |
+| `SOLANA_TOKEN_MINTS` | — | mapa `SYMBOL:mint` por cluster |
+
+## Factory (cofre on-chain)
+
+`FACTORY_RPC_URL`(devnet) · `FACTORY_CLUSTER`(devnet) · `FACTORY_PROGRAM_ID`(default =
+address do IDL; produção usa `DDR4r…` mainnet) · `FACTORY_BUYER_KEYPAIR_PATH` /
+`FACTORY_BUYER_SECRET_KEY`(default = tesouraria) · `FACTORY_QUOTE_MINT`(USDC real em
+mainnet: `EPjF…`) · `FACTORY_CASA_RECIPIENT`(carteira que recebe o 1% da Casa)
+
+Sem keypair de comprador → rotas `/api/factory` **não são montadas**.
+
+## E-mail / SMS
+
+`SMTP_HOST`(smtp.zoho.com) · `SMTP_PORT`(465) · `SMTP_SECURE`(true) · `SMTP_USER` ·
+`SMTP_PASS` · `MAIL_FROM` · `TWILIO_ACCOUNT_SID` · `TWILIO_AUTH_TOKEN` ·
+`TWILIO_VERIFY_SERVICE_SID`
+**Em produção os 5 (SMTP_USER/PASS + trio Twilio) são OBRIGATÓRIOS** (boot falha).
+Dev sem credenciais: códigos saem no console. `VERIFY_CODE_TTL_MINUTES`(10) ·
+`VERIFY_MAX_ATTEMPTS`(5) · `VERIFY_RESEND_COOLDOWN_SECONDS`(60) ·
+`PHONE_VERIFICATION_REQUIRED` (frontend, via env.js)
+
+## KYC / Admin / Acesso
+
+`KYC_API_URL` + `KYC_API_KEY` (presentes → provedor automático HTTP; ausentes → revisão
+manual) · `KYC_REQUIRED_FOR_P2P`(false) · `ADMIN_EMAILS`(csv — admin KYC + fallback
+superadmin KUSP) · `CONTRATO_EMAILS`(csv — gate da página do contrato)
+
+⚠️ `ADMIN_EMAILS`/`CONTRATO_EMAILS` **vazios negam todo mundo** — primeiro setup de um
+ambiente novo precisa defini-los ([ERR-003](11-ERROS-E-SOLUCOES.md#err-003)).
+
+## Segurança admin (MFA/throttle)
+
+| Variável | Default | Propósito |
+|---|---|---|
+| `MFA_TOTP_KEY` | — | 32 bytes (base64/hex) que cifram segredos TOTP. Sem ela, CADASTRO de MFA é negado. Gerar: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `MFA_REQUIRED_FOR_ADMIN` | false | ligar SÓ depois dos admins cadastrarem TOTP (senão auto-bloqueio) |
+| `AUTH_THROTTLE_ENABLED` | true | trava anti força bruta persistida |
+
+## KUSP
+
+`KUSP_ENABLED`(true) · `KUSP_ORACLE_SECRET_KEY`(seed ed25519; sem ela publica NÃO
+assinado) · `KUSP_SUPERADMIN_EMAILS`(vazio → usa ADMIN_EMAILS) ·
+`KUSP_PRICE_MAX_AGE_MINUTES`(1440) · `KUSP_APPROVAL_THRESHOLD_BASE`(1.000.000,00 em
+centavos) · `KUSP_REDEMPTION_MAX_PER_REQUEST_BASE`(0=∞) ·
+`KUSP_REDEMPTION_MAX_PER_USER_DAY_BASE`(0=∞)
+
+## Frontend (allowlist pública gerada em `assets/env.js` por `frontend/scripts/env.mjs`)
+
+`SUPABASE_URL` · `SUPABASE_ANON_KEY` (publishable — chave de CLIENTE, não é segredo de
+servidor) · `API_URL` (deploy força `''` same-origin; URLs absolutas são ignoradas) ·
+`PHONE_VERIFICATION_REQUIRED` · `POOL_API_URL` (obsoleta p/ histórico — mantida por
+compat). Nada além da allowlist entra no env.js; `SUPABASE_SERVICE_ROLE_KEY` NUNCA.
+
+## Arquivos de configuração
+
+| Arquivo | Papel |
+|---|---|
+| `backend/.env` | dev local (gitignored) |
+| `backend/.env.example` | catálogo de variáveis com placeholders (ver abaixo) |
+| `vercel.json` | build, função, rewrites, includeFiles (IDLs/drizzle) |
+| `.vercelignore` | exclui workspaces Anchor, docs, supabase, tests do deploy |
+| `frontend/tailwind.config.js` | paleta/fontes; **content precisa listar cada página** que usa classes utilitárias (senão purge remove) |
+| `backend/drizzle.config.ts` | schemas (array) + pasta de migrations |
+
+⚠️ Armadilhas de `.env` já tropeçadas: valor com `#` precisa de aspas; senha com `@` na
+connection string vira `%40`; `vercel env pull` devolve `[SENSITIVE]` para variáveis
+Sensitive (não dá para ler de volta — use a API pública da aplicação ou o painel).
+
+## Pendências de validação
+
+- Valores efetivos em produção (painel Vercel) de: `KYC_REQUIRED_FOR_P2P`,
+  `SOLANA_RPC_URL`/`FACTORY_RPC_URL` (dedicadas?), `CORS_ORIGINS`, projeto Supabase do
+  `DATABASE_URL` — **PENDENTE DE VALIDAÇÃO** (Sensitive/consulta ao painel).

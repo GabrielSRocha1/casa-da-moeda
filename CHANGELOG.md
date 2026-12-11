@@ -5,6 +5,11 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-10
+- **Cunhagem (contrato.html) — identidade do token**: logo preenche o círculo da
+  moldura (58%→74%); upload agora hospeda a imagem na hora e preenche "Imagem (URL)"
+  com a URL pública curta (com limpeza do upload anterior ao trocar); indicador de
+  dimensões/proporção do arquivo (ex.: 512×512 · 1:1 ✓) e dicas de padrão (logo 1:1
+  512×512; banner 3:1 1500×500).
 - **Acesso ao contrato p/ admin**: `CONTRATO_EMAILS` (lista separada da ADMIN_EMAILS)
   atualizada em produção para os 2 e-mails do responsável + redeploy (ERR-015).
 - **Docs**: sistema permanente de documentação e governança (README/CLAUDE/

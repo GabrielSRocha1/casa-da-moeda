@@ -294,7 +294,9 @@ svg{max-width:100%;height:auto}
 .imgprev.empty{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:11px;text-align:center}
 /* Moldura dourada da moeda (DIGITAL/USD) em volta do preview do token */
 .coin-frame{position:relative;width:112px;height:112px;flex:0 0 auto}
-.coin-frame .coin{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);width:58%;height:58%;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.06)}
+/* O logo PREENCHE o furo da moldura (74% ≈ diâmetro interno do anel); a moldura é
+   desenhada por cima, então a sobra do círculo fica escondida sob a borda dourada. */
+.coin-frame .coin{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);width:74%;height:74%;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.06)}
 .coin-frame .coin.empty{display:none} /* Token-2022: alterna via classe .empty; some até ter imagem */
 .coin-frame .frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .catrow{display:flex;gap:18px;flex-wrap:wrap}
@@ -612,8 +614,8 @@ svg{max-width:100%;height:auto}
         <div class="field"><label for="c-name">Nome (≤ 32 bytes)</label><input id="c-name" placeholder="ex.: Bode Coin" maxlength="32"></div>
         <div class="field" style="max-width:170px"><label for="c-symbol">Símbolo (≤ 10)</label><input id="c-symbol" placeholder="ex.: BDC" maxlength="10"></div>
         <div class="field" style="grid-column:1/-1"><label for="c-desc">Descrição</label><input id="c-desc" placeholder="Utility token do seu ecossistema"></div>
-        <div class="field"><label for="c-imgurl">Imagem (URL)</label><input id="c-imgurl" class="mono" placeholder="https://…/logo.png"></div>
-        <div class="field"><label for="c-banner">Banner (URL)</label><input id="c-banner" class="mono" placeholder="https://…/banner.png"></div>
+        <div class="field"><label for="c-imgurl">Imagem (URL)</label><input id="c-imgurl" class="mono" placeholder="https://…/logo.png" spellcheck="false"><small class="hint">Proporção <b>1:1</b> (quadrada) — padrão <b>512×512 px</b>. O upload abaixo preenche este campo sozinho.</small></div>
+        <div class="field"><label for="c-banner">Banner (URL)</label><input id="c-banner" class="mono" placeholder="https://…/banner.png" spellcheck="false"><small class="hint">Proporção <b>3:1</b> (horizontal) — padrão <b>1500×500 px</b>.</small></div>
         <div class="field"><label for="c-site">Site</label><input id="c-site" placeholder="https://…"></div>
         <div class="field"><label for="c-tg">Telegram</label><input id="c-tg" placeholder="https://t.me/…"></div>
         <div class="field"><label for="c-x">X</label><input id="c-x" placeholder="https://x.com/…"></div>
@@ -630,7 +632,11 @@ svg{max-width:100%;height:auto}
             <img id="c-imgprev" class="coin" alt="" style="display:none">
             <img class="frame" src="assets/moldura-moeda.png" alt="Moldura da moeda">
           </div>
-          <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+          <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+            <input id="c-imgfile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+            <small id="c-imgdim" class="hint"></small>
+            <small id="c-imgup" class="hint"></small>
+          </div>
         </div>
         <input id="c-image" type="hidden">
         <small id="c-imgerr" class="hint" style="color:var(--bad)"></small>
@@ -1195,14 +1201,55 @@ function showPoolIdentity(id){
   $('poolIdentDesc').textContent=id.description||'';
   box.style.display='flex';
 }
+// Apaga um upload anterior desta sessão ao trocar o arquivo (policy do bucket permite
+// delete só nos primeiros 30 min — depois vira permanente, sem problema).
+var _poolLastUpload=null;
+async function poolSupaDel(path){
+  var s=_poolSupa(); if(!s.url||!s.key) return;
+  try{ await fetch(s.url+'/storage/v1/object/'+POOL_BUCKET+'/'+path, { method:'DELETE', headers:{ Authorization:'Bearer '+s.key, apikey:s.key } }); }catch(_){}
+}
+// "1024×512 px · 2:1" — razão simplificada (aproxima quando os termos ficam feios).
+function _imgRatioLabel(w,h){
+  function gcd(a,b){ return b? gcd(b,a%b) : a; }
+  var g=gcd(w,h)||1, a=w/g, b=h/g;
+  var ratio=(a<=32&&b<=32) ? (a+':'+b) : ((w/h>=1)? (w/h).toFixed(2).replace('.',',')+':1' : '1:'+(h/w).toFixed(2).replace('.',','));
+  return w+'×'+h+' px · proporção '+ratio;
+}
 (function(){
   var f=$('c-imgfile');
   if(f) f.addEventListener('change', function(e){
-    var file=e.target.files&&e.target.files[0], err=$('c-imgerr'); if(err) err.textContent='';
+    var file=e.target.files&&e.target.files[0], err=$('c-imgerr'), dim=$('c-imgdim'), up=$('c-imgup');
+    if(err) err.textContent=''; if(dim) dim.textContent=''; if(up) up.textContent='';
     if(!file) return;
     if(!/^image\//.test(file.type)){ if(err) err.textContent='Selecione uma imagem.'; return; }
     if(file.size>2*1024*1024){ if(err) err.textContent='Imagem muito grande (máx. 2 MB).'; return; }
-    var fr=new FileReader(); fr.onload=function(){ $('c-image').value=fr.result; var pv=$('c-imgprev'); if(pv){ pv.src=fr.result; pv.style.display=''; } }; fr.readAsDataURL(file);
+    var fr=new FileReader(); fr.onload=function(){
+      $('c-image').value=fr.result;
+      var pv=$('c-imgprev'); if(pv){ pv.src=fr.result; pv.style.display=''; }
+      // Dimensões + proporção (padrão do logo: 1:1, ex. 512×512).
+      var im=new Image(); im.onload=function(){
+        var ok=(im.naturalWidth===im.naturalHeight);
+        if(dim){ dim.innerHTML=_imgRatioLabel(im.naturalWidth,im.naturalHeight)+(ok?' <b style="color:var(--ok,#16a34a)">✓ 1:1</b>':' — <b style="color:var(--bad)">recomendado 1:1</b> (ex.: 512×512 px); a imagem será recortada em círculo'); }
+      }; im.src=fr.result;
+      // Hospeda JÁ no Supabase e preenche a Imagem (URL) com a URL pública CURTA
+      // (~110 caracteres — cabe com folga; o limite de 200 bytes é só da URI on-chain).
+      (async function(){
+        try{
+          if(up) up.textContent='Hospedando imagem…';
+          var p=_poolDataUrl(fr.result);
+          var ext=/png/i.test(p.mime)?'png':/jpe?g/i.test(p.mime)?'jpg':/webp/i.test(p.mime)?'webp':/gif/i.test(p.mime)?'gif':/svg/i.test(p.mime)?'svg':'png';
+          var path='img/pool-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.'+ext;
+          var url=await poolSupaPut(path, p.bytes, p.mime);
+          if(_poolLastUpload) poolSupaDel(_poolLastUpload); // troca de arquivo: remove o anterior
+          _poolLastUpload=path;
+          var iu=$('c-imgurl'); if(iu){ iu.value=url; iu.title=url; }
+          if(up) up.innerHTML='<b style="color:var(--ok,#16a34a)">✓ Hospedada</b> — URL preenchida no campo Imagem (URL).';
+        }catch(_){
+          // Sem rede/storage: mantém o data URL escondido; hospedamos na hora de criar.
+          if(up) up.textContent='Será hospedada automaticamente ao criar o token.';
+        }
+      })();
+    }; fr.readAsDataURL(file);
   });
   // Preview também quando colam a Imagem (URL).
   var iu=$('c-imgurl'); if(iu) iu.addEventListener('input', function(){ var v=(iu.value||'').trim(); var pv=$('c-imgprev'); if(pv && /^https?:/i.test(v)){ pv.src=v; pv.style.display=''; } });

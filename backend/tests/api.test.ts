@@ -28,6 +28,18 @@ describe('Infra e segurança', () => {
     expect(res.body).toMatchObject({ status: 'ok', database: 'pglite' });
   });
 
+  it('GET /api/geo → país do header da Vercel (ou null sem ele; nunca valor inválido)', async () => {
+    const semHeader = await api().get('/api/geo');
+    expect(semHeader.status).toBe(200);
+    expect(semHeader.body.data).toEqual({ country: null });
+
+    const br = await api().get('/api/geo').set('x-vercel-ip-country', 'br');
+    expect(br.body.data).toEqual({ country: 'BR' });
+
+    const invalido = await api().get('/api/geo').set('x-vercel-ip-country', 'Brasil<script>');
+    expect(invalido.body.data).toEqual({ country: null });
+  });
+
   it('aplica Helmet e x-request-id', async () => {
     const res = await api().get('/api/tokens').set('x-request-id', 'req-test-12345');
     expect(res.headers['x-content-type-options']).toBe('nosniff');

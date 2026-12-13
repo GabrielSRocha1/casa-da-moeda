@@ -351,6 +351,11 @@
   var current = storedLang();
   var listeners = [];
 
+  /** O usuário já escolheu idioma manualmente? (clique no seletor grava no localStorage) */
+  function hasManualChoice() {
+    try { return LANGS.indexOf(localStorage.getItem(STORE_KEY)) >= 0; } catch (e) { return false; }
+  }
+
   function toPt(coreKey) {
     if (current === 'pt') return coreKey;
     return REV[current][coreKey] || coreKey;
@@ -495,9 +500,29 @@
     get lang() { return current; }
   };
 
+  /* ---------------------------------------------------------------
+     Idioma automático pelo país do IP (assets/geo.js), aplicado só
+     enquanto o usuário não escolheu manualmente. NÃO persiste: quem
+     grava a preferência é o clique no seletor (set()).
+     --------------------------------------------------------------- */
+  function autoDetectLang() {
+    if (hasManualChoice() || !window.CMMDGeo) return;
+    window.CMMDGeo.country().then(function (c) {
+      var lang = window.CMMDGeo.langFor(c);
+      if (!lang || LANGS.indexOf(lang) < 0 || lang === current || hasManualChoice()) return;
+      applyTo(lang);
+      current = lang;
+      setHtmlLang(lang);
+      updateSwitcher();
+      listeners.forEach(function (cb) { try { cb(lang); } catch (e) {} });
+    });
+  }
+
+  function init() { buildSwitcher(); autoDetectLang(); }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', buildSwitcher);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    buildSwitcher();
+    init();
   }
 })();

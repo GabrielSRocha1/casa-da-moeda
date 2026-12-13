@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="./assets/app.css" />
   <!-- Variáveis públicas geradas do .env (Supabase). Veja scripts/env.mjs -->
   <script src="./assets/env.js"></script>
+  <!-- País por IP: pré-seleciona o DDI do telefone (o usuário pode trocar) -->
+  <script src="./assets/geo.js"></script>
   <script src="./assets/auth.js"></script>
 
   <style>
@@ -425,6 +427,9 @@
       else if (v.length > 2) v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
       e.target.value = v;
     });
+
+    /* ---------- DDI sugerido pelo país do IP (o usuário pode trocar à vontade) ---------- */
+    if (window.CMMDGeo) CMMDGeo.presetDdiSelect($('#regDdi'));
 
     /* ---------- máscara do CPF/CNPJ ---------- */
     $('#regCpf').addEventListener('input', (e) => {

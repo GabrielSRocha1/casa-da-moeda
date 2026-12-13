@@ -11,6 +11,9 @@
 
 ### Infra
 - `GET /health` — ping do banco. `GET /api` — índice. `GET /api/custody` — modo do dispatcher.
+- `GET /api/geo` — `{ country }` do IP (header `x-vercel-ip-country` da borda da Vercel;
+  `null` fora dela). Consumido por `frontend/assets/geo.js` para idioma automático e DDI
+  sugerido — conveniência de UI, nunca segurança.
 
 ### Auth (`/api/auth`)
 `POST /register` *(rl; exige `cpfCnpj` válido — dígitos verificadores, 1 documento por

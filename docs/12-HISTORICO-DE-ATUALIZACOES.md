@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-13 — Idioma automático e DDI pré-selecionado pelo país do IP
+- **Objetivo:** visitante estrangeiro vê o site no idioma certo e o DDI do telefone já vem do seu país — sempre podendo trocar manualmente.
+- **Backend:** `GET /api/geo` em `app.ts` devolve `{ country }` lido do header `x-vercel-ip-country` (injetado/sobrescrito pela borda da Vercel; valida `^[A-Z]{2}$`, senão `null`; `Cache-Control: no-store`). Registrado no índice do `GET /api`.
+- **Frontend:** novo `assets/geo.js` (`window.CMMDGeo`): consulta `/api/geo` uma vez por sessão (cache em `sessionStorage`, marcador `??` para "sem país"), fallback `navigator.language` fora da Vercel; mapas país→idioma (lusófonos→pt, hispanófonos→es, resto→en) e país→DDI (BR/PY/AR/UY/US/CA/PT — os países dos selects); `presetDdiSelect()` só aplica se o usuário ainda não mexeu no campo.
+- **i18n.js:** detecção automática aplicada SÓ quando não há escolha manual no `localStorage` (`cmmd_lang`); a detecção não persiste — quem grava é o clique no seletor, que continua mandando.
+- **Páginas:** `index.html` (geo.js antes do i18n; preset nos `.pf-ddi` do formulário de parceria, mantendo o ajuste por fuso de Assunção) e `login.html` (preset no `regDdi` do cadastro).
+- **Testes:** typecheck limpo; `api.test.ts` 44/44 com caso novo (sem header → null; `br` → `BR`; header inválido → null).
+- **Impacto:** aditivo; sem header (dev/local) tudo cai nos defaults atuais. Nunca usar o país do IP para autorização.
+
 ## 2026-12-13 — Responsividade mobile: fim do estouro horizontal nas páginas
 - **Objetivo:** no celular (360–390px) algumas páginas vazavam para fora da tela (scroll horizontal), escondendo conteúdo.
 - **Método:** auditoria exaustiva das 9 páginas (4 varreduras paralelas cobrindo HTML, `<style>` e templates JS de `innerHTML`), caçando: tabelas sem wrapper rolável, strings sem quebra (base58/mint/e-mail/URL em mono), larguras fixas, grids sem variante responsiva, `truncate` sem `min-width:0`, `position:fixed` além da viewport.

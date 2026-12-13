@@ -141,11 +141,20 @@ export function createApp(deps: AppDeps): AppContainer {
     }
   });
 
+  // País do visitante por IP (header injetado pela borda da Vercel; sobrescrito por ela,
+  // não spoofável em produção). Uso: idioma e DDI padrão no frontend — nunca segurança.
+  app.get('/api/geo', (req, res) => {
+    const country = String(req.header('x-vercel-ip-country') || '').trim().toUpperCase();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ data: { country: /^[A-Z]{2}$/.test(country) ? country : null } });
+  });
+
   app.get('/api', (_req, res) =>
     res.json({
       name: 'Casa da Moeda Master Digital API',
       version: '1.0.0',
       endpoints: [
+        'GET    /api/geo',
         'GET    /api/cofre-fees/:mint',
         'POST   /api/cofre-fees                (x-webhook-secret)',
         'GET    /api/tokens',

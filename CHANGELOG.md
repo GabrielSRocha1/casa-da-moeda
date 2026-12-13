@@ -5,6 +5,12 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-13
+- **Idioma e DDI automáticos por IP**: nova rota `GET /api/geo` (país via
+  `x-vercel-ip-country`) + `assets/geo.js` (cache por sessão, fallback
+  `navigator.language` em dev). O i18n aplica pt/es/en pelo país SÓ enquanto o usuário
+  não escolheu idioma no seletor (a escolha manual continua gravada e vence); os selects
+  de DDI (cadastro e formulário de parceria) vêm pré-selecionados pelo país, livres para
+  trocar. Teste novo em api.test.ts (44/44).
 - **Responsividade mobile (estouro horizontal)**: auditoria completa das 9 páginas e
   correções pontuais — quebra de strings longas (endereços/mints/e-mails/URLs) em
   `.msg`/`.log` do contrato.html, `.mono` da transparencia.html, `td.mono` do kusp.html

@@ -34,6 +34,8 @@
     })();
   </script>
 
+  <!-- País por IP (idioma automático + DDI sugerido) — precisa vir antes do i18n -->
+  <script src="./assets/geo.js"></script>
   <!-- Internacionalização (PT-BR / ES / EN) -->
   <script src="./assets/i18n.js"></script>
   <script src="./assets/wallet-actions.js"></script>
@@ -2509,6 +2511,8 @@
         $('#pfTimezone').innerHTML = TIMEZONES.map((tz) => `<option value="${tz.id}">${t(tz.label)}</option>`).join('');
         if (TIMEZONES.some((tz) => tz.id === localTz)) $('#pfTimezone').value = localTz;
         if (localTz === 'America/Asuncion') $$('.pf-ddi').forEach((s) => { s.value = '595'; });
+        // DDI pelo país do IP (assets/geo.js) — sugestão apenas: trocar manualmente cancela o ajuste.
+        if (window.CMMDGeo) $$('.pf-ddi').forEach((sel) => CMMDGeo.presetDdiSelect(sel));
 
         $('#pfDays').innerHTML = WEEK_DAYS.map((d) => `
           <label class="pf-chip cursor-pointer select-none rounded-xl border-2 border-gray-200 px-2 py-2.5 text-center text-sm font-semibold text-ink transition hover:border-casa-blue/50">

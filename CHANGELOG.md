@@ -5,6 +5,13 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-13
+- **Responsividade mobile (estouro horizontal)**: auditoria completa das 9 páginas e
+  correções pontuais — quebra de strings longas (endereços/mints/e-mails/URLs) em
+  `.msg`/`.log` do contrato.html, `.mono` da transparencia.html, `td.mono` do kusp.html
+  e cards do admin-kyc; toast do kusp limitado à viewport; grid de holders com
+  `min-width:0`; funding dos perpétuos e recovery codes em 1 coluna no celular;
+  imagem do KYC com `max-w-full`; modal Pix (txid/chave/destino) com `break-all`/
+  `min-w-0`. `app.css` recompilado.
 - **Cadastro exige CPF/CNPJ válido + e-mail comprovado**: `POST /api/auth/register`
   agora pede `cpfCnpj` (dígitos verificadores, 1 documento por conta → 409
   `CPF_CNPJ_IN_USE`) e `emailCode` de 6 dígitos enviado ao e-mail

@@ -83,9 +83,9 @@
       $('#list').innerHTML = items.map((p) => `
         <div class="rounded-2xl bg-white p-4 shadow" data-user="${esc(p.userId)}">
           <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p class="font-display font-bold text-casa-navy">${esc(p.name)}</p>
-              <p class="text-sm text-ink-soft">${esc(p.email)}</p>
+            <div class="min-w-0">
+              <p class="break-words font-display font-bold text-casa-navy">${esc(p.name)}</p>
+              <p class="break-all text-sm text-ink-soft">${esc(p.email)}</p>
               <p class="mt-1 text-sm">Documento: <b class="font-mono">${esc(p.cpfCnpj || '—')}</b></p>
               <p class="text-xs text-ink-soft">Enviado: ${p.submittedAt ? new Date(p.submittedAt).toLocaleString('pt-BR') : '—'}</p>
             </div>
@@ -113,7 +113,7 @@
         const res = await fetch(API + '/api/kyc/admin/' + userId + '/document?kind=' + kind, { headers: headers() });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const url = URL.createObjectURL(await res.blob());
-        box.innerHTML = '<p class="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">' + label + '</p><img alt="' + label + '" class="max-h-[420px] w-auto rounded-xl border border-gray-200" src="' + url + '" />';
+        box.innerHTML = '<p class="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">' + label + '</p><img alt="' + label + '" class="h-auto max-h-[420px] w-auto max-w-full rounded-xl border border-gray-200" src="' + url + '" />';
       } catch (e) { box.innerHTML = '<p class="text-sm text-down">Não foi possível carregar o(a) ' + label + '.</p>'; }
     }
 

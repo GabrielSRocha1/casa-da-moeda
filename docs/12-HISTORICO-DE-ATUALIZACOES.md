@@ -8,6 +8,20 @@
 
 ---
 
+## 2026-12-13 — Responsividade mobile: fim do estouro horizontal nas páginas
+- **Objetivo:** no celular (360–390px) algumas páginas vazavam para fora da tela (scroll horizontal), escondendo conteúdo.
+- **Método:** auditoria exaustiva das 9 páginas (4 varreduras paralelas cobrindo HTML, `<style>` e templates JS de `innerHTML`), caçando: tabelas sem wrapper rolável, strings sem quebra (base58/mint/e-mail/URL em mono), larguras fixas, grids sem variante responsiva, `truncate` sem `min-width:0`, `position:fixed` além da viewport.
+- **Correções (causa raiz, mínimas):**
+  - `contrato.html`: `.msg` e `.log/.log2 div` com `overflow-wrap:anywhere` (mensagens com mint base58/URLs eram o principal vazamento de página); grid de holders com `min-width:0` + ellipsis no endereço; funding dos perpétuos em 1 coluna ≤400px.
+  - `kusp.html`: `#toasts` limitado a `min(360px, 100vw-32px)` (vazava ~16px em 360px); `td.mono` com quebra; `.kv` com `minmax(0,…)`.
+  - `admin-kyc.html`: `min-w-0`/`break-all` no nome/e-mail do card; imagem do documento com `max-w-full h-auto`.
+  - `transparencia.html`: `.mono` com `overflow-wrap:anywhere` (pubkey do assinador); badges longas quebram ≤480px.
+  - `index.html`: cabeçalho do modal Pix (`min-w-0` + `break-all` no txid), chave Pix `break-all`, `#payStatus` com `break-words`, `#payWallet` com `min-w-0`.
+  - `seguranca.html`: recovery codes `grid-cols-1 sm:grid-cols-2`.
+  - `login.html`, `termos.html`, `privacidade.html`: auditadas — sem problemas (já corretas).
+- **Build:** `assets/app.css` recompilado via `npm run build:css` (único jeito permitido — arquivo é gerado).
+- **Testes:** `npm test` do frontend indisponível na máquina (exige Python no PATH); mudanças são só CSS/classes, auditadas linha a linha. Viewport meta conferido nas 9 páginas. Pós-deploy: conferir no celular com `?v=ts` (CDN cacheia HTML — ERR do docs/11).
+
 ## 2026-12-13 — Cadastro exige CPF/CNPJ válido e e-mail comprovado por código
 - **Objetivo:** só criar conta com CPF/CNPJ real (dígitos verificadores) e e-mail de fato acessível pelo titular.
 - **Backend:** `POST /api/auth/register` ganhou `cpfCnpj` (obrigatório; reusa `modules/kyc/cpf-cnpj.ts`; normalizado para dígitos; 409 `CPF_CNPJ_IN_USE` se já houver conta com o documento) e `emailCode` (6 dígitos de `/api/verification/email/send`; obrigatório quando `REGISTER_EMAIL_CODE_REQUIRED=true`, o default — 400 `EMAIL_CODE_REQUIRED` sem ele). Duplicidades de e-mail/CPF são checadas ANTES de consumir o código; conta criada com `email_verified=true` e `cpf_cnpj` preenchido (coluna já existia — sem migration).

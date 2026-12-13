@@ -82,12 +82,12 @@ main{padding:18px 0 24px;display:flex;flex-direction:column;gap:16px}
 .row span:first-child{color:var(--muted)}
 .row span:last-child{font-family:var(--mono);text-align:right;overflow-wrap:anywhere}
 
-.msg{display:none;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.msg{display:none;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
 .msg.on{display:block}
 .msg.bad{background:var(--bad-wash);color:#9A2A23}
 .msg.ok{background:var(--ok-wash);color:var(--ok-deep);border:1px solid var(--ok)}
 .log{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
-.log div{font:400 12px/1.5 var(--mono);color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px}
+.log div{font:400 12px/1.5 var(--mono);color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px;overflow-wrap:anywhere}
 .log b{color:var(--text)} .log a{color:var(--accent-deep)}
 svg{max-width:100%;height:auto}
 
@@ -122,6 +122,7 @@ svg{max-width:100%;height:auto}
 .perp .reset{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;border:1px solid var(--line);color:var(--muted);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:15px}
 .perp .tv{position:absolute;left:14px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font:700 11px var(--display)}
 .perp .funding{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+@media(max-width:400px){.perp .funding{grid-template-columns:1fr}}
 .perp .fcard{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
 .perp .fcard b{display:block;color:var(--text);font:600 14px var(--mono);margin-top:3px}
 .perp .orow{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font-size:13px}
@@ -135,7 +136,7 @@ svg{max-width:100%;height:auto}
 .perp .psub{display:none}
 .perp .psub.on{display:block}
 .perp .log2{padding:12px 14px;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
-.perp .log2 div{font:400 12px/1.5 var(--mono);color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px}
+.perp .log2 div{font:400 12px/1.5 var(--mono);color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px;overflow-wrap:anywhere}
 .perp .log2 b{color:var(--text)} .perp .log2 a{color:var(--accent-deep)}
 /* seletor de ativo + painel de mercados */
 .perp .coinbtn{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font:700 15px var(--display);cursor:pointer;display:flex;gap:6px;align-items:center}
@@ -207,6 +208,9 @@ svg{max-width:100%;height:auto}
 .hmode button{border:0;background:#fff;padding:9px 12px;font:600 12.5px var(--display);cursor:pointer;color:var(--muted)}
 .hmode button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .hhead,.hrow{display:grid;grid-template-columns:1.1fr .7fr 1.7fr .9fr;gap:8px;align-items:center}
+/* No celular as faixas fr não encolhem abaixo do conteúdo sem min-width:0 (endereços mono). */
+.hhead>*,.hrow>*{min-width:0}
+.hrow .addr{overflow:hidden;text-overflow:ellipsis}
 .hhead{padding:10px 16px;background:var(--soft);color:var(--muted);font:600 11.5px var(--display);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .hhead span:nth-child(2),.hhead span:nth-child(4){text-align:right}
 .hrow{padding:12px 16px;border-bottom:1px solid var(--soft)}

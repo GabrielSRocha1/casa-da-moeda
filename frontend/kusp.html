@@ -79,6 +79,8 @@ header.topbar{display:flex;align-items:center;justify-content:space-between;gap:
 .stat small{font-size:11px;color:var(--faint)}
 .tablewrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:12px}
 table.tb{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+/* Strings longas (URLs de RPC, ids, hashes) quebram em vez de alargar a tabela no celular. */
+table.tb td.mono{overflow-wrap:anywhere;word-break:break-word}
 table.tb th{background:var(--navy-2);color:var(--muted);font:600 11px var(--display);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 12px;white-space:nowrap}
 table.tb td{padding:10px 12px;border-top:1px solid var(--line-soft);vertical-align:middle}
 table.tb td.r,table.tb th.r{text-align:right}
@@ -131,7 +133,7 @@ table.tb tr:hover td{background:rgba(255,255,255,.02)}
 @keyframes shim{to{background-position:-200% 0}}
 
 /* toasts */
-#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200;max-width:360px}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:200;max-width:min(360px,calc(100vw - 32px))}
 .toast{border-radius:12px;padding:11px 14px;font-size:13px;box-shadow:0 14px 40px -14px rgba(0,0,0,.7);animation:tin .25s ease both;border:1px solid}
 .toast.bad{background:#2A1412;border-color:rgba(240,86,78,.5);color:#F5A09B}
 .toast.ok{background:#0F241B;border-color:rgba(61,203,139,.5);color:#9BE3C3}
@@ -148,7 +150,7 @@ table.tb tr:hover td{background:rgba(255,255,255,.02)}
 #gate .lockic{font-size:40px}
 
 /* diversos */
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
+.kv{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 14px;font-size:12.5px}
 .kv span{color:var(--muted)}
 .kv b{font-family:var(--mono);font-weight:600;overflow-wrap:anywhere}
 .timeline{display:flex;flex-direction:column;gap:0;padding-left:6px}

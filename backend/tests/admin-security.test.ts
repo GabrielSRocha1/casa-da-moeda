@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { totpCode } from '../src/modules/auth/totp.js';
-import { buildTestApp, solanaAddress } from './helpers.js';
+import { buildTestApp, solanaAddress, validCpf } from './helpers.js';
 
 /**
  * Validação dos controles administrativos (docs/security/admin-auth-review.md §6):
@@ -22,6 +22,7 @@ function registerBody(overrides: Record<string, unknown> = {}) {
     phoneNumber: '11987654321',
     wallet: solanaAddress(),
     password: GOOD_PASSWORD,
+    cpfCnpj: validCpf(),
     ...overrides,
   };
 }

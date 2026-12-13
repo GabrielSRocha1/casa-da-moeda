@@ -2,7 +2,7 @@ import zlib from 'node:zlib';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isValidCpf, isValidCnpj, validateCpfCnpj } from '../src/modules/kyc/cpf-cnpj.js';
-import { buildTestApp, solanaAddress } from './helpers.js';
+import { buildTestApp, solanaAddress, validCpf } from './helpers.js';
 
 const VALID_CPF = '52998224725';
 const VALID_CNPJ = '11444777000161';
@@ -54,6 +54,7 @@ function registerBody(overrides: Record<string, unknown> = {}) {
   return {
     name: 'Usuária KYC', email: `kyc-${Math.random().toString(36).slice(2, 8)}@exemplo.com`,
     phoneDdi: '55', phoneNumber: '11912345678', wallet: solanaAddress(), password: 'senha-forte-123',
+    cpfCnpj: validCpf(),
     ...overrides,
   };
 }

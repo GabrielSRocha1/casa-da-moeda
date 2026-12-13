@@ -13,7 +13,10 @@
 - `GET /health` — ping do banco. `GET /api` — índice. `GET /api/custody` — modo do dispatcher.
 
 ### Auth (`/api/auth`)
-`POST /register` *(rl)* · `POST /login` *(rl; throttle; pode devolver `{mfaRequired,
+`POST /register` *(rl; exige `cpfCnpj` válido — dígitos verificadores, 1 documento por
+conta — e `emailCode` de 6 dígitos obtido em `/api/verification/email/send` quando
+`REGISTER_EMAIL_CODE_REQUIRED`, o padrão; conta nasce com `emailVerified=true`)* ·
+`POST /login` *(rl; throttle; pode devolver `{mfaRequired,
 pendingToken}`)* · `POST /mfa/verify` *(rl; Bearer pendente)* · `GET /mfa/status` (B) ·
 `POST /mfa/totp/enroll|confirm|disable` (B + senha) · `POST /reset-password` *(rl)* ·
 `GET /me` (B) · `POST /logout` (B) · `POST /logout-all` (B)

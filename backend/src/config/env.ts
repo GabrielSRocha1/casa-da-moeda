@@ -117,6 +117,11 @@ const EnvSchema = z
     VERIFY_CODE_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
     VERIFY_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     VERIFY_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+    /**
+     * Exige o código de 6 dígitos enviado ao e-mail (emailCode) para CRIAR a conta —
+     * garante que o e-mail é real antes do cadastro. Desligar apenas em teste.
+     */
+    REGISTER_EMAIL_CODE_REQUIRED: bool(true),
 
     // KYC (verificação de identidade). Sem KYC_API_URL/KEY, usa o verificador de sandbox.
     // KYC_REQUIRED_FOR_P2P=true exige KYC aprovado para criar ordem Pix (ligar em produção).

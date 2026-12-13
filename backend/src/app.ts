@@ -210,7 +210,7 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use('/api/verification', verificationRoutes(verification, guards));
   app.use('/api/kyc', kycRoutes(kyc, auth, guards, { adminGuard, audit: authAudit }));
   app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS));
-  app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa }));
+  app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa, registerEmailCodeRequired: env.REGISTER_EMAIL_CODE_REQUIRED }));
 
   // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
   // Camada ADITIVA: registry, oráculo de referência, reservas, tesouraria,

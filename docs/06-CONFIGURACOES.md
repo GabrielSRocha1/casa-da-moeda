@@ -61,6 +61,8 @@ Sem keypair de comprador → rotas `/api/factory` **não são montadas**.
 **Em produção os 5 (SMTP_USER/PASS + trio Twilio) são OBRIGATÓRIOS** (boot falha).
 Dev sem credenciais: códigos saem no console. `VERIFY_CODE_TTL_MINUTES`(10) ·
 `VERIFY_MAX_ATTEMPTS`(5) · `VERIFY_RESEND_COOLDOWN_SECONDS`(60) ·
+`REGISTER_EMAIL_CODE_REQUIRED`(**true** — cadastro exige o código de 6 dígitos enviado
+ao e-mail; desligar apenas em teste) ·
 `PHONE_VERIFICATION_REQUIRED` (frontend, via env.js)
 
 ## KYC / Admin / Acesso

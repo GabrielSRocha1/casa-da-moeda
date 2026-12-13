@@ -5,6 +5,7 @@ import { authSessions, mfaTotp, users, type User } from '../../db/schema.js';
 import { badRequest, conflict, unauthorized } from '../../shared/errors.js';
 import type { Logger } from '../../shared/logger.js';
 import type { WalletService } from '../wallet/wallet.service.js';
+import { validateCpfCnpj } from '../kyc/cpf-cnpj.js';
 import { assertPasswordAcceptable } from './password-policy.js';
 
 const SESSION_TTL_DAYS = 30;
@@ -25,6 +26,10 @@ export interface RegisterInput {
   phoneNumber: string;
   wallet: string;
   password: string;
+  /** CPF (11 dígitos) ou CNPJ (14) do titular — validado pelos dígitos verificadores. */
+  cpfCnpj: string;
+  /** true quando o cadastro já confirmou o código enviado ao e-mail. */
+  emailVerified?: boolean;
 }
 
 export interface UserDTO {
@@ -102,6 +107,13 @@ export class AuthService {
       throw badRequest('PHONE_INVALID', 'Telefone inválido. Confira o DDI e o número.', [{ field: 'phoneNumber', message: 'Telefone inválido.' }]);
     }
 
+    // CPF/CNPJ: dígitos verificadores (mesma regra do KYC) + um documento por conta.
+    const doc = validateCpfCnpj(input.cpfCnpj);
+    if (!doc) {
+      throw badRequest('CPF_CNPJ_INVALID', 'CPF/CNPJ inválido. Confira os dígitos.', [{ field: 'cpfCnpj', message: 'CPF/CNPJ inválido.' }]);
+    }
+    await this.assertCpfCnpjAvailable(doc.digits);
+
     // Política de senha: bloqueia senhas comuns/derivadas do e-mail (mín/máx no zod da rota).
     assertPasswordAcceptable(input.password, email);
 
@@ -117,6 +129,8 @@ export class AuthService {
           walletAddress: wallet.address,
           walletNetwork: wallet.network,
           passHash: hashPassword(input.password),
+          cpfCnpj: doc.digits,
+          emailVerified: input.emailVerified ?? false,
         })
         .returning();
       this.logger.info({ userId: row!.id }, 'Conta criada');
@@ -129,6 +143,23 @@ export class AuthService {
         ]);
       }
       throw err;
+    }
+  }
+
+  /** Já existe conta com este e-mail? (pré-checagem do cadastro, antes de consumir o código). */
+  async emailInUse(emailRaw: string): Promise<boolean> {
+    const email = String(emailRaw || '').trim().toLowerCase();
+    const [row] = await this.db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    return Boolean(row);
+  }
+
+  /** Um documento por conta: rejeita CPF/CNPJ já cadastrado (recebe só dígitos). */
+  async assertCpfCnpjAvailable(digits: string): Promise<void> {
+    const [row] = await this.db.select({ id: users.id }).from(users).where(eq(users.cpfCnpj, digits)).limit(1);
+    if (row) {
+      throw conflict('CPF_CNPJ_IN_USE', 'Já existe uma conta com este CPF/CNPJ.', [
+        { field: 'cpfCnpj', message: 'Já existe uma conta com este CPF/CNPJ.' },
+      ]);
     }
   }
 

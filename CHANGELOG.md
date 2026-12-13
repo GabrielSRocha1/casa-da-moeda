@@ -4,6 +4,14 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 [docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
 Projeto sem tags/versões git — referência é **data + commit**.
 
+## 2026-12-13
+- **Cadastro exige CPF/CNPJ válido + e-mail comprovado**: `POST /api/auth/register`
+  agora pede `cpfCnpj` (dígitos verificadores, 1 documento por conta → 409
+  `CPF_CNPJ_IN_USE`) e `emailCode` de 6 dígitos enviado ao e-mail
+  (`REGISTER_EMAIL_CODE_REQUIRED`, default **true**); conta já nasce com
+  `emailVerified=true`. Frontend (`login.html`/`auth.js`): campo CPF/CNPJ com máscara e
+  cadastro em 2 fases (enviar código → confirmar e criar). Suíte 151/151.
+
 ## 2026-12-10
 - **Cunhagem (contrato.html) — identidade do token**: logo preenche o círculo da
   moldura (58%→74%); upload agora hospeda a imagem na hora e preenche "Imagem (URL)"

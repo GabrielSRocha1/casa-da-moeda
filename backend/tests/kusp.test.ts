@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { buildTestApp, solanaAddress } from './helpers.js';
+import { buildTestApp, solanaAddress, validCpf } from './helpers.js';
 import { KuspSigner } from '../src/modules/kusp/kusp-signer.js';
 
 /**
@@ -29,6 +29,7 @@ async function registerAndLogin(email: string): Promise<string> {
     phoneNumber: '11999990000',
     wallet: solanaAddress(),
     password: 'senha-forte-123',
+    cpfCnpj: validCpf(),
   });
   expect(res.status).toBe(201);
   return res.body.data.token as string;

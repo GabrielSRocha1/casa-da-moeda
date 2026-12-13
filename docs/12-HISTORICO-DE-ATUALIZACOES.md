@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-13 — Cadastro exige CPF/CNPJ válido e e-mail comprovado por código
+- **Objetivo:** só criar conta com CPF/CNPJ real (dígitos verificadores) e e-mail de fato acessível pelo titular.
+- **Backend:** `POST /api/auth/register` ganhou `cpfCnpj` (obrigatório; reusa `modules/kyc/cpf-cnpj.ts`; normalizado para dígitos; 409 `CPF_CNPJ_IN_USE` se já houver conta com o documento) e `emailCode` (6 dígitos de `/api/verification/email/send`; obrigatório quando `REGISTER_EMAIL_CODE_REQUIRED=true`, o default — 400 `EMAIL_CODE_REQUIRED` sem ele). Duplicidades de e-mail/CPF são checadas ANTES de consumir o código; conta criada com `email_verified=true` e `cpf_cnpj` preenchido (coluna já existia — sem migration).
+- **Frontend:** `login.html` com campo CPF/CNPJ (máscara dinâmica CPF/CNPJ) e cadastro em 2 fases (valida formulário → envia código ao e-mail → confirma e cria; reenvio com cooldown; trocar o e-mail reinicia a fase); `auth.js` com `isValidCpfCnpj`, `sendRegisterEmailCode` e `register()` enviando `cpfCnpj`+`emailCode`.
+- **Env:** `REGISTER_EMAIL_CODE_REQUIRED` (bool, default true; testes desligam em `buildTestApp`, com suíte própria ligando).
+- **Testes:** `npm run typecheck` limpo; suíte completa **151/151** (`npm test`) — novos casos: CPF inválido/repetido → 400, máscara aceita + duplicado → 409, gate do e-mail (sem código → 400 e conta não criada; código errado → 400; certo → 201 `emailVerified=true`; e-mail em uso → 409 sem queimar código).
+- **Impacto/compat:** mudança casada de contrato (frontend atualizado junto). Contas existentes não mudam (`cpf_cnpj` segue null até KYC). Deploy em produção exige SMTP ativo (já é obrigatório lá). Para desligar o gate em emergência: `REGISTER_EMAIL_CODE_REQUIRED=false` + redeploy.
+
 ## 2026-12-10 — Documentação e governança técnica (este trabalho)
 - **Objetivo:** base permanente de documentação (18 arquivos) + regras no CLAUDE.md.
 - **Adicionado:** README/CLAUDE/DOCUMENTACAO/CHANGELOG + docs/01–14; auditoria completa de código executada antes (3 varreduras independentes).

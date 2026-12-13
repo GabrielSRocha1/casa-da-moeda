@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EmailSender } from '../src/modules/verification/email-sender.js';
 import type { PhoneVerifier } from '../src/modules/verification/phone-verifier.js';
-import { buildTestApp, solanaAddress } from './helpers.js';
+import { buildTestApp, solanaAddress, validCpf } from './helpers.js';
 
 class FakeEmailSender implements EmailSender {
   sent: Array<{ to: string; text: string }> = [];
@@ -41,6 +41,7 @@ function registerBody(overrides: Record<string, unknown> = {}) {
     phoneNumber: '11912345678',
     wallet: solanaAddress(),
     password: 'senha-forte-123',
+    cpfCnpj: validCpf(),
     ...overrides,
   };
 }
@@ -73,6 +74,27 @@ describe('Cadastro e login', () => {
   it('wallet fora da curva → 400 apontando o campo wallet', async () => {
     const res = await api().post('/api/auth/register').send(registerBody({ wallet: '1'.repeat(40) }));
     expect(res.status).toBe(400);
+  });
+
+  it('CPF com dígito verificador errado → 400 apontando o campo cpfCnpj', async () => {
+    const res = await api().post('/api/auth/register').send(registerBody({ cpfCnpj: '123.456.789-00' }));
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toMatch(/cpfCnpj/);
+  });
+
+  it('CPF de sequência repetida (111.111.111-11) → 400', async () => {
+    const res = await api().post('/api/auth/register').send(registerBody({ cpfCnpj: '111.111.111-11' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('CPF aceito com máscara e normalizado para dígitos; duplicado → 409 CPF_CNPJ_IN_USE', async () => {
+    const cpf = validCpf();
+    const masked = `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
+    const ok = await api().post('/api/auth/register').send(registerBody({ cpfCnpj: masked }));
+    expect(ok.status).toBe(201);
+    const dup = await api().post('/api/auth/register').send(registerBody({ cpfCnpj: cpf }));
+    expect(dup.status).toBe(409);
+    expect(dup.body.error.code).toBe('CPF_CNPJ_IN_USE');
   });
 
   it('login correto → 200 com nova sessão; senha errada → 401 genérico', async () => {
@@ -172,5 +194,54 @@ describe('Recuperação de senha', () => {
 
     const me = await api().get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     expect(me.status).toBe(401);
+  });
+});
+
+describe('Cadastro com código de e-mail obrigatório (REGISTER_EMAIL_CODE_REQUIRED=true, o padrão)', () => {
+  let gated: Ctx;
+  const gatedSender = new FakeEmailSender();
+  beforeAll(async () => {
+    gated = await buildTestApp(
+      { REGISTER_EMAIL_CODE_REQUIRED: 'true', VERIFY_RESEND_COOLDOWN_SECONDS: '0' },
+      { emailSender: gatedSender, phoneVerifier: new FakePhoneVerifier() },
+    );
+  });
+  afterAll(async () => {
+    await gated.close();
+  });
+  const gatedApi = () => request(gated.app);
+
+  it('sem emailCode → 400 EMAIL_CODE_REQUIRED (conta não é criada)', async () => {
+    const body = registerBody();
+    const res = await gatedApi().post('/api/auth/register').send(body);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('EMAIL_CODE_REQUIRED');
+    const login = await gatedApi().post('/api/auth/login').send({ email: body.email, password: body.password });
+    expect(login.status).toBe(401);
+  });
+
+  it('código errado → 400 e não cria a conta; código certo → 201 já com emailVerified=true', async () => {
+    const body = registerBody();
+    await gatedApi().post('/api/verification/email/send').send({ email: body.email });
+    const code = gatedSender.lastCode();
+    expect(code).toMatch(/^\d{6}$/);
+
+    const errado = await gatedApi().post('/api/auth/register').send({ ...body, emailCode: code === '000000' ? '000001' : '000000' });
+    expect(errado.status).toBe(400);
+
+    const certo = await gatedApi().post('/api/auth/register').send({ ...body, emailCode: code });
+    expect(certo.status).toBe(201);
+    expect(certo.body.data.user.emailVerified).toBe(true);
+  });
+
+  it('e-mail já cadastrado → 409 antes de consumir o código', async () => {
+    const body = registerBody();
+    await gatedApi().post('/api/verification/email/send').send({ email: body.email });
+    await gatedApi().post('/api/auth/register').send({ ...body, emailCode: gatedSender.lastCode() });
+
+    await gatedApi().post('/api/verification/email/send').send({ email: body.email });
+    const res = await gatedApi().post('/api/auth/register').send({ ...registerBody({ email: body.email }), emailCode: gatedSender.lastCode() });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EMAIL_IN_USE');
   });
 });

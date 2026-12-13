@@ -20,6 +20,9 @@ export async function buildTestApp(envOverrides: Record<string, unknown> = {}, e
     AUTO_SETTLE: 'false',
     // Testes nunca fazem transferências on-chain reais; isola do .env local.
     DISPATCHER_MODE: 'simulated',
+    // O gate de e-mail do cadastro tem suíte própria (auth.test.ts); os demais testes
+    // registram contas direto, sem o passo do código.
+    REGISTER_EMAIL_CODE_REQUIRED: 'false',
     ...envOverrides,
   });
   const database = await createDatabase(env.DATABASE_URL);
@@ -49,3 +52,16 @@ export function offCurveSolanaAddress(): string {
 
 /** Exemplo oficial da EIP-55 (checksum correto). */
 export const EVM_CHECKSUMMED = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+
+/** CPF aleatório VÁLIDO (dígitos verificadores calculados) — cada conta precisa de um documento único. */
+export function validCpf(): string {
+  const base = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const dv = (digits: number[]) => {
+    const sum = digits.reduce((acc, d, i) => acc + d * (digits.length + 1 - i), 0);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  const d10 = dv(base);
+  const d11 = dv([...base, d10]);
+  return [...base, d10, d11].join('');
+}

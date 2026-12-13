@@ -10,8 +10,8 @@
 
 | Funcionalidade | Estado | Detalhe verificado |
 |---|---|---|
-| Cadastro/login (scrypt + sessão Bearer 30d) | **Real** | `backend/src/modules/auth/`; token opaco, só sha256 no banco |
-| Confirmação de e-mail (código 6 díg.) | **Real**¹ | SMTP Zoho; sem credenciais → código no console (dev) |
+| Cadastro/login (scrypt + sessão Bearer 30d) | **Real** | `backend/src/modules/auth/`; token opaco, só sha256 no banco; cadastro exige CPF/CNPJ válido (dígitos verificadores, 1 doc/conta) + código de e-mail (`REGISTER_EMAIL_CODE_REQUIRED`) |
+| Confirmação de e-mail (código 6 díg.) | **Real**¹ | SMTP Zoho; sem credenciais → código no console (dev); exigida ANTES de criar a conta (padrão) |
 | Confirmação de telefone (SMS) | **Real**¹ | Twilio Verify; opcional (`PHONE_VERIFICATION_REQUIRED`) |
 | Recuperação de senha | **Real** | Código por e-mail; revoga todas as sessões |
 | MFA TOTP (app autenticador) | **Real** | RFC 6238 sem libs; segredo AES-256-GCM; recovery codes uso único; login 2 passos; UI em `seguranca.html` + `login.html` |

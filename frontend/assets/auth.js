@@ -72,11 +72,12 @@
   function isValidCpfCnpj(v) { const d = digitsOnly(v); return d.length === 11 ? isValidCpf(d) : d.length === 14 ? isValidCnpj(d) : false; }
 
   /** Campos do backend → campos do formulário (para destacar o campo certo). */
-  const FIELD_MAP = { name: 'name', email: 'email', phoneDdi: 'phone', phoneNumber: 'phone', wallet: 'wallet', password: 'password' };
+  const FIELD_MAP = { name: 'name', email: 'email', phoneDdi: 'phone', phoneNumber: 'phone', wallet: 'wallet', password: 'password', cpfCnpj: 'cpfCnpj', emailCode: 'emailCode' };
 
   const CMMDAuth = {
     isValidEmail: (v) => RE_EMAIL.test(String(v).trim()),
     isValidSolanaAddress: (v) => RE_SOLANA.test(String(v).trim()),
+    isValidCpfCnpj: (v) => isValidCpfCnpj(v),
 
     getSession() {
       return loadSession();
@@ -116,7 +117,9 @@
     },
 
     /**
-     * Cria a conta no backend. data: { name, email, phoneDdi, phoneNumber, wallet, password }
+     * Cria a conta no backend. data: { name, email, phoneDdi, phoneNumber, wallet, password, cpfCnpj, emailCode }
+     * O backend exige CPF/CNPJ com dígitos verificadores corretos e o código de 6
+     * dígitos enviado ao e-mail (prova de que o e-mail é real).
      * Retorna { ok } ou { ok:false, field, message }.
      */
     async register(data) {
@@ -125,13 +128,17 @@
       const phoneNumber = String(data.phoneNumber || '').replace(/\D/g, '');
       const wallet = String(data.wallet || '').trim();
       const password = String(data.password || '');
+      const cpfCnpj = digitsOnly(data.cpfCnpj);
+      const emailCode = digitsOnly(data.emailCode);
 
       // Pré-checagens locais (feedback imediato; o backend revalida tudo).
       if (name.length < 3) return { ok: false, field: 'name', message: 'Informe seu nome completo.' };
       if (!this.isValidEmail(email)) return { ok: false, field: 'email', message: 'E-mail inválido.' };
+      if (!isValidCpfCnpj(cpfCnpj)) return { ok: false, field: 'cpfCnpj', message: 'CPF/CNPJ inválido. Confira os dígitos.' };
       if (phoneNumber.length < 8) return { ok: false, field: 'phone', message: 'Telefone inválido.' };
       if (!this.isValidSolanaAddress(wallet)) return { ok: false, field: 'wallet', message: 'Endereço Solana inválido (32–44 caracteres, formato base58).' };
       if (password.length < 8) return { ok: false, field: 'password', message: 'A senha precisa ter pelo menos 8 caracteres.' };
+      if (emailCode.length !== 6) return { ok: false, field: 'emailCode', message: 'Digite os 6 dígitos do código enviado ao seu e-mail.' };
 
       const res = await callApi('/api/auth/register', {
         name, email,
@@ -139,6 +146,8 @@
         phoneNumber,
         wallet,
         password,
+        cpfCnpj,
+        emailCode,
       });
       if (!res.ok) {
         const detail = Array.isArray(res.details) ? res.details[0] : null;
@@ -209,6 +218,13 @@
       if (s && s.token) { await callApi('/api/auth/logout-all', {}, { token: s.token }); }
       localStorage.removeItem(SESSION_KEY);
       location.href = 'login';
+    },
+
+    /** Envia o código de confirmação do CADASTRO para o e-mail informado (antes de existir conta). */
+    async sendRegisterEmailCode(email) {
+      const mail = String(email || '').trim().toLowerCase();
+      if (!this.isValidEmail(mail)) return { ok: false, message: 'E-mail inválido.' };
+      return callApi('/api/verification/email/send', { email: mail });
     },
 
     /* ---------- recuperação de senha ---------- */

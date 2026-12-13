@@ -1,7 +1,8 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { asyncHandler, created, ok } from '../../shared/http.js';
-import { unauthorized } from '../../shared/errors.js';
+import { badRequest, conflict, unauthorized } from '../../shared/errors.js';
+import { validateCpfCnpj } from '../kyc/cpf-cnpj.js';
 import type { AuthService } from './auth.service.js';
 import type { VerificationService } from '../verification/verification.service.js';
 import type { AuthAuditService } from './auth-audit.service.js';
@@ -18,6 +19,21 @@ const RegisterBody = z.object({
     .pipe(z.string().min(8, 'Telefone inválido.').max(15)),
   wallet: z.string({ required_error: 'wallet é obrigatório' }).trim().max(200),
   password: z.string({ required_error: 'password é obrigatório' }).min(8, 'A senha precisa ter pelo menos 8 caracteres.').max(200),
+  // CPF (11 dígitos) ou CNPJ (14), com ou sem máscara — rejeitado se os dígitos verificadores não baterem.
+  cpfCnpj: z
+    .string({ required_error: 'cpfCnpj é obrigatório' })
+    .trim()
+    .max(20)
+    .transform((v, ctx) => {
+      const doc = validateCpfCnpj(v);
+      if (!doc) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'CPF/CNPJ inválido. Confira os dígitos.' });
+        return z.NEVER;
+      }
+      return doc.digits;
+    }),
+  // Código de 6 dígitos enviado ao e-mail (obrigatório quando REGISTER_EMAIL_CODE_REQUIRED, o padrão).
+  emailCode: z.string().trim().regex(/^\d{6}$/, 'O código deve ter 6 dígitos.').optional(),
 });
 
 const LoginBody = z.object({
@@ -43,6 +59,8 @@ const MfaDisableBody = MfaEnrollBody.merge(MfaCodeBody);
 
 /**
  * POST /api/auth/register           → cria a conta e já devolve a sessão
+ *                                     (exige CPF/CNPJ válido e, por padrão, o código
+ *                                     de e-mail obtido em /api/verification/email/send)
  * POST /api/auth/login              → sessão nova (ou { mfaRequired, pendingToken } p/ contas com MFA)
  * POST /api/auth/mfa/verify         → passo 2 do login: pendingToken (Bearer) + código → sessão plena
  * POST /api/auth/mfa/totp/enroll    → inicia cadastro TOTP (Bearer + senha) — segredo devolvido UMA vez
@@ -57,17 +75,32 @@ export function authRoutes(
   service: AuthService,
   verification: VerificationService,
   guards: { verify: RequestHandler },
-  security: { throttle: AuthThrottleService; audit: AuthAuditService; mfa: MfaService },
+  security: { throttle: AuthThrottleService; audit: AuthAuditService; mfa: MfaService; registerEmailCodeRequired: boolean },
 ): Router {
   const router = Router();
-  const { throttle, audit, mfa } = security;
+  const { throttle, audit, mfa, registerEmailCodeRequired } = security;
 
   router.post(
     '/register',
     guards.verify,
     asyncHandler(async (req, res) => {
       const body = RegisterBody.parse(req.body);
-      return created(res, await service.register(body));
+      if (registerEmailCodeRequired && !body.emailCode) {
+        throw badRequest('EMAIL_CODE_REQUIRED', 'Confirme seu e-mail: solicite o código de 6 dígitos e informe-o no cadastro.', [
+          { field: 'emailCode', message: 'Informe o código de 6 dígitos enviado ao seu e-mail.' },
+        ]);
+      }
+      // Duplicidades ANTES de consumir o código (não queima o código de quem errou o e-mail/CPF).
+      if (await service.emailInUse(body.email)) {
+        throw conflict('EMAIL_IN_USE', 'Já existe uma conta com este e-mail. Faça login.', [
+          { field: 'email', message: 'Já existe uma conta com este e-mail.' },
+        ]);
+      }
+      await service.assertCpfCnpjAvailable(body.cpfCnpj);
+      // Prova de posse do e-mail: o código só chega a quem recebe as mensagens dele.
+      if (body.emailCode) await verification.confirmEmailCode(body.email, body.emailCode);
+      const { emailCode, ...input } = body;
+      return created(res, await service.register({ ...input, emailVerified: Boolean(emailCode) }));
     }),
   );
 

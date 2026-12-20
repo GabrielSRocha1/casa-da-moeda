@@ -108,6 +108,15 @@
 - **Testes/validação:** probe negativo — conta de teste fora da lista nova → 403 (prova que a lista nova está ativa); positivo validado pelo responsável via navegador.
 - **Prevenção:** ao conceder acesso a alguém, conferir AS DUAS listas ([06-CONFIGURACOES](06-CONFIGURACOES.md#kyc--admin--acesso)); lembrar que env Sensitive não é legível de volta — manter a lista anotada no gerenciador de senhas do responsável.
 
+## ERR-016 — KYC no celular: câmera falha sem pedir permissão
+- **Data:** 2026-12-20 · **Componente:** modal de KYC (`frontend/index.html`, `P2P.startCamera`)
+- **Erro:** no desktop o navegador pergunta a permissão normalmente; no celular aparece direto `Não foi possível acessar a câmera (permissão negada?)`, sem pergunta.
+- **Causa raiz:** [HIPÓTESE] `getUserMedia` rejeita na hora, sem prompt, quando a permissão do site já está bloqueada, quando o app do navegador não tem permissão de câmera no sistema, ou em navegador embutido de outro app (WebView). O código tratava qualquer rejeição com a mesma mensagem e não tinha alternativa. Não foi possível reproduzir no aparelho do responsável (sem acesso ao dispositivo).
+- **Solução:** no celular, qualquer falha do `getUserMedia` (ou a ausência dele) abre a câmera NATIVA do aparelho via `<input type="file" capture>` (`#p2pDocCap` traseira, `#p2pSelfieCap` frontal), que não depende da permissão do navegador; a foto é reduzida para no máx. 1600px e convertida em JPEG antes de guardar. No desktop a mensagem passou a distinguir bloqueio, câmera ausente e câmera em uso.
+- **Arquivos:** `frontend/index.html`
+- **Testes/validação:** checagem de sintaxe dos scripts inline com `node` (4 scripts, 0 erros). NÃO testado em celular real — validar após o deploy.
+- **Prevenção:** todo uso de `getUserMedia` precisa de alternativa por `<input capture>` no celular; nunca presumir que a rejeição significa "usuário negou".
+
 ---
 
 ## Modelo para novas entradas

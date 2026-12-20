@@ -737,6 +737,9 @@
           </div>
           <img id="p2pSelfiePreview" alt="Pré-visualização da selfie" class="mt-3 hidden max-h-56 w-auto rounded-xl border border-gray-200" />
         </div>
+        <!-- Câmera NATIVA do aparelho (celular): não depende da permissão de câmera do navegador. -->
+        <input id="p2pDocCap" type="file" accept="image/*" capture="environment" class="hidden" data-no-auth />
+        <input id="p2pSelfieCap" type="file" accept="image/*" capture="user" class="hidden" data-no-auth />
         <p id="p2pKycMsg" class="hidden text-sm font-semibold"></p>
       </div>
 
@@ -1846,6 +1849,39 @@
         wireFile('#p2pDoc', (url) => this.setKycDoc(url));
         wireFile('#p2pSelfie', (url) => this.setKycSelfie(url));
 
+        // Câmera nativa do aparelho (fallback no celular): a foto vem em resolução cheia
+        // (e às vezes HEIC), então é reduzida e convertida para JPEG antes de guardar.
+        const wireCapture = (inputId, setter) => {
+          const el = $(inputId);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            const f = el.files && el.files[0];
+            el.value = ''; // permite refazer a foto (mesmo arquivo dispara change de novo)
+            if (!f) return;
+            const msg = $('#p2pKycMsg');
+            const bad = () => { msg.textContent = 'Não foi possível ler a foto. Tente novamente ou use o envio de arquivo.'; msg.className = 'mt-2 text-sm font-semibold text-down'; msg.classList.remove('hidden'); };
+            const src = URL.createObjectURL(f);
+            const im = new Image();
+            im.onload = () => {
+              try {
+                const MAX = 1600;
+                const k = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(im.naturalWidth * k));
+                c.height = Math.max(1, Math.round(im.naturalHeight * k));
+                c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                setter(c.toDataURL('image/jpeg', 0.85));
+                msg.classList.add('hidden');
+              } catch (_) { bad(); }
+              URL.revokeObjectURL(src);
+            };
+            im.onerror = () => { URL.revokeObjectURL(src); bad(); };
+            im.src = src;
+          });
+        };
+        wireCapture('#p2pDocCap', (url) => this.setKycDoc(url));
+        wireCapture('#p2pSelfieCap', (url) => this.setKycSelfie(url));
+
         // Câmera compartilhada (documento traseira / selfie frontal).
         const camDoc = $('#p2pCamBtn'); if (camDoc) camDoc.addEventListener('click', () => this.startCamera('doc'));
         const camSelfie = $('#p2pSelfieCamBtn'); if (camSelfie) camSelfie.addEventListener('click', () => this.startCamera('selfie'));
@@ -2077,14 +2113,38 @@
         this.camTarget = target;
         const msg = $('#p2pKycMsg');
         const fail = (txt) => { msg.textContent = txt; msg.className = 'mt-2 text-sm font-semibold text-down'; msg.classList.remove('hidden'); };
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail('Câmera indisponível neste navegador. Use "Enviar arquivo".'); return; }
+        // Celular: quando o navegador nega a câmera SEM perguntar (permissão do site bloqueada,
+        // app do navegador sem permissão no sistema, ou navegador embutido de outro app), abre a
+        // câmera NATIVA do aparelho via <input capture>, que não depende dessa permissão.
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        const openNative = () => {
+          const cap = $(target === 'selfie' ? '#p2pSelfieCap' : '#p2pDocCap');
+          if (!cap) return false;
+          this.camNative = true; // próximos toques abrem direto (dentro do gesto do usuário)
+          msg.textContent = 'Abrindo a câmera do aparelho… Se não abrir, toque novamente no botão.';
+          msg.className = 'mt-2 text-sm font-semibold text-casa-blue'; msg.classList.remove('hidden');
+          try { cap.click(); } catch (_) { /* sem gesto válido: o próximo toque abre */ }
+          return true;
+        };
+        if (isMobile && this.camNative && openNative()) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (isMobile && openNative()) return;
+          fail('Câmera indisponível neste navegador. Use "Enviar arquivo".'); return;
+        }
         try {
           this.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: target === 'selfie' ? 'user' : 'environment', width: { ideal: 1280 } }, audio: false });
           $('#kycCamVideo').srcObject = this.camStream;
           $('#kycCamTitle').textContent = target === 'selfie' ? 'Selfie segurando o documento' : 'Foto do documento';
           const cam = $('#kycCam'); cam.classList.remove('hidden'); cam.classList.add('flex');
           msg.classList.add('hidden');
-        } catch (_) { fail('Não foi possível acessar a câmera (permissão negada?). Use "Enviar arquivo".'); }
+        } catch (err) {
+          if (isMobile && openNative()) return;
+          const name = err && err.name;
+          if (name === 'NotAllowedError' || name === 'SecurityError') fail('A câmera está bloqueada para este site. Libere em "Configurações do site" (cadeado na barra de endereço) → Câmera → Permitir, ou use o envio de arquivo.');
+          else if (name === 'NotFoundError' || name === 'OverconstrainedError') fail('Nenhuma câmera encontrada neste dispositivo. Use o envio de arquivo.');
+          else if (name === 'NotReadableError' || name === 'AbortError') fail('A câmera está em uso por outro aplicativo. Feche-o e tente novamente, ou use o envio de arquivo.');
+          else fail('Não foi possível acessar a câmera. Use o envio de arquivo.');
+        }
       },
 
       /** Captura um quadro da câmera como JPEG e usa para o alvo atual (documento ou selfie). */

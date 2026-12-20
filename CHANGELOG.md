@@ -4,6 +4,13 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 [docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
 Projeto sem tags/versões git — referência é **data + commit**.
 
+## 2026-12-20
+- **KYC no celular — câmera (ERR-016)**: quando o navegador nega a câmera sem perguntar,
+  "Tirar foto"/"Tirar selfie" abrem a câmera nativa do aparelho (`<input capture>`), com a
+  foto reduzida e convertida para JPEG. No desktop, mensagens de erro específicas
+  (bloqueada / inexistente / em uso). Só `frontend/index.html`; ainda não validado em
+  aparelho real.
+
 ## 2026-12-13
 - **Idioma e DDI automáticos por IP**: nova rota `GET /api/geo` (país via
   `x-vercel-ip-country`) + `assets/geo.js` (cache por sessão, fallback

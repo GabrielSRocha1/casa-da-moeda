@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-20 — KYC: câmera nativa do aparelho como alternativa no celular (ERR-016)
+- **Objetivo:** no celular, "Tirar foto"/"Tirar selfie" mostrava só o erro em vermelho, sem o navegador pedir a permissão da câmera.
+- **Frontend (`index.html`):** `P2P.startCamera` continua tentando `getUserMedia` (o prompt aparece quando o navegador permite); se falhar ou não existir, em celular abre a câmera nativa por dois inputs ocultos novos (`#p2pDocCap` `capture="environment"`, `#p2pSelfieCap` `capture="user"`). Depois da primeira falha, os toques seguintes abrem a câmera nativa direto, dentro do gesto do usuário. A foto nativa é reduzida (máx. 1600px) e convertida para JPEG 0,85 antes de ir para a pré-visualização — cabe no limite de 8 MB do `/api/kyc`.
+- **Desktop:** mesmo fluxo de antes; a mensagem de erro agora diferencia câmera bloqueada, inexistente e em uso.
+- **Testes:** sintaxe dos scripts inline conferida com `node` (0 erros). Sem teste em aparelho real nem suíte automatizada para este trecho — validar no celular após o deploy (`?v=ts`, o CDN cacheia HTML).
+- **Impacto:** aditivo, só frontend; sem mudança de API ou banco. Detalhe em [ERR-016](11-ERROS-E-SOLUCOES.md).
+
 ## 2026-12-13 — Idioma automático e DDI pré-selecionado pelo país do IP
 - **Objetivo:** visitante estrangeiro vê o site no idioma certo e o DDI do telefone já vem do seu país — sempre podendo trocar manualmente.
 - **Backend:** `GET /api/geo` em `app.ts` devolve `{ country }` lido do header `x-vercel-ip-country` (injetado/sobrescrito pela borda da Vercel; valida `^[A-Z]{2}$`, senão `null`; `Cache-Control: no-store`). Registrado no índice do `GET /api`.

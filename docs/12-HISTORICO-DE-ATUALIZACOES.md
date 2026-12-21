@@ -8,6 +8,11 @@
 
 ---
 
+## 2026-12-21 — Login/cadastro: volta à página inicial
+- **Objetivo (pedido do responsável):** quem chega do site à tela de entrar/criar conta não tinha como voltar à página inicial por ela.
+- **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.
+- **Testes:** página aberta em Chrome headless (arquivo local): link visível, `href` correto, nenhum erro de script; os testes do site (`test_site.py`) não cobrem `login.html` e não foram rodados. Não conferido em produção.
+
 ## 2026-12-21 — Painel KUSP: volta à página inicial e valores no padrão dólar
 - **Objetivo (pedido do responsável):** caminho de volta para a página inicial e todos os valores monetários com vírgula no milhar e ponto no decimal.
 - **Frontend:** `kusp.html` — link "← Página inicial" na barra do topo (visível também no celular) e a marca KUSP da lateral virou link para `index`. `fmtMoney`, `fmtUnits` e `fmtBps` passam a formatar como 1,234.56; `fmtPrice` novo agrupa o milhar dos preços de referência/oráculo. Os campos de valor dos modais se reformatam ao sair do campo.

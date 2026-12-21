@@ -5,6 +5,8 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Tela de login/cadastro**: link "← Voltar para o início" acima da marca, e a marca também
+  leva à página inicial (antes não havia como sair da tela para o site).
 - **Painel KUSP**: link "← Página inicial" no topo (e a marca KUSP também leva ao site);
   valores, quantidades, preços e percentuais no padrão dólar (1,234.56), inclusive na digitação.
 - **Pix: taxa 5,8% e spread de 1,9% no câmbio** (`P2P_FEE_BPS` 580, `FX_SPREAD_BPS` 190 novo);

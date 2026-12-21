@@ -8,6 +8,9 @@
 
 ---
 
+## 2026-12-21 — Correção: home desconfigurada pela remoção do Saque (ERR-019)
+- O corte do painel de Saque no commit `5c36b3d` removeu 49 linhas a mais (fechamentos do bloco da Mesa OTC, seção `#ativos`, modal `#swpModal`). Restauradas do commit `20c6046`; arquivo conferido byte a byte contra o esperado, tags balanceadas e home capturada em Chrome headless. Ficou no ar quebrado entre os dois deploys de 2026-12-21. Detalhe em [ERR-019](11-ERROS-E-SOLUCOES.md).
+
 ## 2026-12-21 — Pix: taxa 5% e validade de 40 min; fluxo de Saque removido
 - **Objetivo (pedido do responsável):** ordem Pix válida por 40 minutos, taxa de 5%, limites R$ 20–R$ 50.000 mantidos; retirar o Saque do site.
 - **Backend:** defaults de `P2P_FEE_BPS` 150→500 e `ORDER_TTL_MINUTES` 15→40 em `config/env.ts`; `.env.example` alinhado. Limites não mudaram (20 / 50000).

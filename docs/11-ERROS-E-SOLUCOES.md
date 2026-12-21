@@ -135,6 +135,15 @@
 - **Testes/validação:** geração do `env.js` com `FACTORY_CLUSTER=mainnet` conferida; probes pós-deploy (`env.js`, `/api/custody`). Sem transação real de mainnet executada.
 - **Prevenção:** a rede do site vem de UMA fonte (env do backend); não fixar cluster/RPC no código.
 
+## ERR-019 — Home desconfigurada após remover o painel de Saque
+- **Data:** 2026-12-21 · **Componente:** `frontend/index.html`
+- **Erro:** em produção a seção "Parcerias" aparecia espremida dentro da coluna da Mesa OTC, a seção "Ativos nativos" sumiu e o seletor de ativos do swap deixou de existir.
+- **Causa raiz:** (confirmada) a remoção do painel de Saque foi feita cortando o texto "do comentário do painel até o próximo modal", supondo que o modal vinha logo depois. Entre os dois havia os fechamentos do bloco da Mesa OTC, a seção `#ativos` inteira e o modal `#swpModal` — 49 linhas removidas a mais, deixando `<div>`/`<section>` abertos.
+- **Solução:** as 49 linhas foram restauradas a partir do commit `20c6046`; o arquivo resultante é idêntico ao anterior menos a aba e o painel do Saque (comparação byte a byte).
+- **Arquivos:** `frontend/index.html`
+- **Testes/validação:** contagem de `<div>`/`</div>` (167/167) e `<section>` (5/5); captura da home em Chrome headless com as três seções no lugar; conferência pós-deploy.
+- **Prevenção:** ao remover um bloco de HTML, cortar pelos limites do PRÓPRIO bloco (abertura e fechamento), conferir o diff antes do commit e olhar a página renderizada — checar só a sintaxe dos scripts não pega HTML desbalanceado.
+
 ---
 
 ## Modelo para novas entradas

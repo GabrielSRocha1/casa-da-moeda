@@ -513,6 +513,55 @@
           </div>
         </div>
 
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- CARROSSEL DE ATIVOS NATIVOS                           -->
+    <!-- ===================================================== -->
+    <section id="ativos" class="scroll-mt-20 bg-casa-sky py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6">
+        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold uppercase tracking-widest text-casa-blue">Ativos nativos</p>
+            <h2 class="mt-1 font-display text-3xl font-extrabold text-casa-navy">Bode, Verum e Escoteiros</h2>
+            <p class="mt-2 max-w-2xl text-ink">Os três utility tokens que movimentam o ecossistema Casa da Moeda Master Digital.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="carouselPrev" aria-label="Ativo anterior"
+              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button type="button" id="carouselNext" aria-label="Próximo ativo"
+              class="grid h-11 w-11 place-items-center rounded-full border border-casa-blue/20 bg-white text-casa-navy shadow transition hover:bg-casa-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-casa-blue/30">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="carousel" class="relative overflow-hidden rounded-3xl" role="region" aria-roledescription="carrossel" aria-label="Ativos nativos" tabindex="0">
+          <div id="carouselTrack" class="carousel-track flex"></div>
+        </div>
+
+        <div id="carouselDots" class="mt-6 flex justify-center gap-2" role="tablist" aria-label="Selecionar ativo"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- MÓDULO P2P (DROPDOWN RETRÁTIL)                         -->
+    <!-- ===================================================== -->
+    <!-- Modais do Swap (seletor de ativos + revisão), compartilhados pela aba Swap -->
+<!-- Seletor de ativos (modal) -->
+    <div class="swp-modal" id="swpModal" data-no-auth role="dialog" aria-modal="true" aria-label="Selecionar ativo">
+      <div class="swp-sheet swp">
+        <input id="swpSearch" class="swp-search" placeholder="Buscar por nome, símbolo ou endereço…" autocomplete="off" />
+        <div id="swpList"></div>
+      </div>
+    </div>
+
+    <!-- Revisão antes de assinar (modal) -->
     <div class="swp-modal" id="swpReviewModal" data-no-auth role="dialog" aria-modal="true" aria-label="Revisar swap">
       <div class="swp-sheet swp">
         <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim"><span data-net="cap">Devnet</span> · você assina</span></div>

@@ -5,6 +5,8 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Correção (ERR-019)**: a remoção do Saque tinha levado junto a seção "Ativos nativos", o
+  seletor de ativos do swap e fechamentos de bloco, desconfigurando a home; restaurado.
 - **Pix: taxa 5% e validade de 40 min** (defaults do backend e valores fixos do site);
   limites R$ 20–R$ 50.000 mantidos. **Saque removido** do site (aba, painel e JS). Suíte 165/165.
 - **Painel do operador de ordens Pix** (`admin-pix.html` + `/api/p2p/admin/orders`): confirmar

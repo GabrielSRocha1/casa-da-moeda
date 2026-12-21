@@ -32,7 +32,9 @@
 Code de verdade (chave + valor + txid próprios) e o dinheiro cai direto na conta da chave. Só o
 valor de sandbox (`pix-sandbox@casadamoeda.dev`, default de dev/test) mantém `SIMULATED_PIX`.
 O provedor ativo aparece em `GET /api/custody` (`pixProvider`). Não há PSP: quem confirma o
-recebimento é o operador, via `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret`.
+recebimento é o operador, pelo painel `admin-pix` (contas em `ADMIN_EMAILS`) ou via
+`PATCH /api/p2p/orders/:id/status` com `x-webhook-secret`. Produção: `PIX_KEY` = CNPJ da
+empresa, só dígitos (definido em 2026-12-21).
 
 ## Preços / Solana (leitura)
 

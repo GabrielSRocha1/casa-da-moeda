@@ -6,6 +6,8 @@ import { forbidden } from '../../shared/errors.js';
 import { parseFiatToCents } from '../../shared/money.js';
 import { bearerToken } from '../auth/auth.routes.js';
 import type { AuthService } from '../auth/auth.service.js';
+import type { AuthAuditService } from '../auth/auth-audit.service.js';
+import type { AdminGuard } from '../../middlewares/admin-guard.js';
 import { WEBHOOK_STATUSES } from './order-status.js';
 import type { P2PService } from './p2p.service.js';
 
@@ -47,6 +49,17 @@ const UpdateStatusBody = z.object({
   note: z.string().trim().max(500).optional(),
 });
 
+const AdminListQuery = z.object({
+  status: z
+    .string()
+    .transform((s) => s.trim().toUpperCase())
+    .pipe(z.enum(['PENDING', 'PAID', 'COMPLETED', 'CANCELLED', 'EXPIRED']))
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+const AdminConfirmBody = z.object({ paymentReference: z.string().trim().min(1).max(120).optional() });
+const AdminDeliverBody = z.object({ txHash: z.string().trim().min(1).max(120).optional() });
+
 // ------------------------------------------------------------------ Rotas
 
 /**
@@ -54,12 +67,18 @@ const UpdateStatusBody = z.object({
  * GET   /api/p2p/orders/:id         → status atual + linha do tempo
  * POST  /api/p2p/orders/:id/cancel  → cancelamento pelo usuário (apenas PENDING)
  * PATCH /api/p2p/orders/:id/status  → webhook do pagamento (exige x-webhook-secret)
+ * Operador (guarda admin central: Bearer + ADMIN_EMAILS + MFA quando exigido; tudo auditado):
+ *   GET  /api/p2p/admin/orders?status=&limit=        → fila de ordens
+ *   POST /api/p2p/admin/orders/:id/confirm-payment   → PENDING → PAID (conferiu o Pix no extrato)
+ *   POST /api/p2p/admin/orders/:id/deliver           → PAID → COMPLETED; com { txHash } registra o
+ *                                                      envio MANUAL, sem txHash envia pela tesouraria
+ *   POST /api/p2p/admin/orders/:id/cancel            → PENDING → CANCELLED
  */
 export function p2pRoutes(
   service: P2PService,
   auth: AuthService,
   guards: { write: RequestHandler; webhook: RequestHandler },
-  opts: { kycRequired: boolean } = { kycRequired: false },
+  opts: { kycRequired: boolean; autoSettle?: boolean; admin?: { adminGuard: AdminGuard; audit: AuthAuditService } } = { kycRequired: false },
 ): Router {
   const router = Router();
 
@@ -118,6 +137,58 @@ export function p2pRoutes(
       return ok(res, order, { changed });
     }),
   );
+
+  // ---------------------------------------------------------------- Operador (admin)
+  const admin = opts.admin;
+  if (admin) {
+    router.get(
+      '/admin/orders',
+      asyncHandler(async (req, res) => {
+        await admin.adminGuard.requireAdmin(req, 'p2p.orders');
+        const q = AdminListQuery.parse(req.query);
+        return ok(res, await service.listOrders(q), { autoSettle: Boolean(opts.autoSettle) });
+      }),
+    );
+
+    router.post(
+      '/admin/orders/:id/confirm-payment',
+      asyncHandler(async (req, res) => {
+        const user = await admin.adminGuard.requireAdmin(req, 'p2p.confirm-payment');
+        const { id } = OrderIdParam.parse(req.params);
+        const body = AdminConfirmBody.parse(req.body ?? {});
+        const { order, changed } = await service.updateStatus(
+          id,
+          { status: 'PAID', paymentReference: body.paymentReference, note: 'Pagamento Pix confirmado pelo operador' },
+          'api',
+        );
+        await admin.audit.log({ type: 'p2p.payment_confirmed', userId: user.id, email: user.email, req, meta: { orderId: id, changed } });
+        return ok(res, order, { changed });
+      }),
+    );
+
+    router.post(
+      '/admin/orders/:id/deliver',
+      asyncHandler(async (req, res) => {
+        const user = await admin.adminGuard.requireAdmin(req, 'p2p.deliver');
+        const { id } = OrderIdParam.parse(req.params);
+        const body = AdminDeliverBody.parse(req.body ?? {});
+        const { order, changed } = await service.updateStatus(id, { status: 'COMPLETED', manualTxHash: body.txHash }, 'api');
+        await admin.audit.log({ type: 'p2p.delivered', userId: user.id, email: user.email, req, meta: { orderId: id, changed, manual: Boolean(body.txHash) } });
+        return ok(res, order, { changed });
+      }),
+    );
+
+    router.post(
+      '/admin/orders/:id/cancel',
+      asyncHandler(async (req, res) => {
+        const user = await admin.adminGuard.requireAdmin(req, 'p2p.cancel');
+        const { id } = OrderIdParam.parse(req.params);
+        const { order, changed } = await service.updateStatus(id, { status: 'CANCELLED', note: 'Cancelada pelo operador' }, 'api');
+        await admin.audit.log({ type: 'p2p.cancelled', userId: user.id, email: user.email, req, meta: { orderId: id, changed } });
+        return ok(res, order, { changed });
+      }),
+    );
+  }
 
   return router;
 }

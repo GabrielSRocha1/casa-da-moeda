@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-21 — Painel do operador de ordens Pix + entrega manual + chave Pix (CNPJ)
+- **Objetivo:** dar tela para confirmar pagamentos Pix (antes só por chamada à API com segredo) e permitir entrega manual dos tokens; definir a chave Pix de produção.
+- **Backend:** rotas admin em `/api/p2p/admin/orders` (guarda central: Bearer + `ADMIN_EMAILS` + MFA quando exigido), auditadas em `auth_events` (`p2p.payment_confirmed`, `p2p.delivered`, `p2p.cancelled`): listar (`?status=&limit=`), `confirm-payment` (PENDING→PAID), `deliver` (PAID→COMPLETED) e `cancel` (PENDING→CANCELLED). `P2PService.listOrders` e `UpdateStatusInput.manualTxHash`: com o hash informado a ordem conclui SEM acionar o dispatcher; valida formato por rede (400 `INVALID_TX_HASH`) e recusa hash já usado em outra ordem (409 `TX_HASH_ALREADY_USED`). O webhook `PATCH` não aceita `manualTxHash` (contrato inalterado).
+- **Frontend:** nova `admin-pix.html` (filtros por status, valor, txid, carteira com copiar, referência do extrato, confirmação em dois cliques, atualização a cada 30 s); link cruzado com `admin-kyc.html`; página adicionada ao `content` do Tailwind e `app.css` recompilado.
+- **Env de produção:** `PIX_KEY` = CNPJ da empresa (14 dígitos; dígitos verificadores conferidos).
+- **Testes:** `npm run typecheck` limpo; `npm test` **163/163** (novo `p2p-admin.test.ts`, 5 casos: 401/403, listagem e filtro, confirmar + entrega manual + hash inválido + hash repetido, entrega automática, cancelamento). Tela exercitada em Chrome headless contra API local em memória: login, confirmar, hash inválido, entrega manual, cancelar, entrega automática — zero erros de JS.
+- **Limites conhecidos:** o hash da entrega manual não é conferido on-chain; cobrança vencida (EXPIRED) não pode ser confirmada — se o cliente pagou após o prazo, o Pix precisa ser devolvido.
+
 ## 2026-12-20 — Mainnet de ponta a ponta + Pix por chave
 - **Objetivo:** conferir a configuração de mainnet e deixar produção coerente; Pix dinâmico por chave.
 - **Conferência (antes):** programa `DDR4r…` executável na mainnet; `/api/factory/status` = mainnet, signer `D9GJjY…`, USDC `EPjF…`, casa `ERAo8v…`; `/api/factory/pools` = `[]` (nenhum pool). Tesouraria: 0,33 SOL e nenhum token SPL. Problemas: entrega do Pix em devnet sem mints (ERR-018), site com devnet fixo (ERR-018), chave da RPC exposta (ERR-017).

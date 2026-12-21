@@ -29,7 +29,8 @@
 | Ordem com cotação travada, TTL 15 min, idempotência | **Real** | `p2p_orders` + eventos append-only |
 | Gate de KYC aprovado | **Real (flag)** | `KYC_REQUIRED_FOR_P2P` (confirmar valor em prod — PENDENTE DE VALIDAÇÃO) |
 | QR/copia-e-cola Pix | **Real (por chave)** | `PixKeyProvider` (`PIX_CHAVE`) quando `PIX_KEY` é real: BR Code com chave + valor + txid por ordem, pago direto na conta da chave. Sandbox (`SIMULATED_PIX`) só em dev/test. Sem PSP: não há aviso automático de recebimento |
-| Confirmação de pagamento | **Manual/externa** | `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret` |
+| Confirmação de pagamento | **Real (manual, com tela)** | Painel do operador `admin-pix.html` (admin): confere o Pix no extrato e confirma; `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret` continua valendo |
+| Entrega manual | **Real** | No painel, o operador envia os tokens por fora e registra a assinatura da transação (ordem conclui sem acionar a tesouraria); a opção "Enviar pela tesouraria" usa o dispatcher. O hash informado é validado só no formato e contra reuso — não é conferido on-chain |
 | Entrega do token na carteira | **Condicional** | `SolanaTokenDispatcher` (transferência SPL REAL) só com keypair da tesouraria; sem ela, `Simulated` (hash falso). Produção: tesouraria `D9GJjY…`, rede de entrega **mainnet** desde 2026-12-20 (estava devnet). ⚠️ Em 2026-12-20 a tesouraria tinha 0,33 SOL e **nenhum** BDC/VRC/ESCT — sem saldo a entrega falha e a ordem fica PAID |
 | Rótulos da UI | **Corrigido (2026-12-20)** | Modal mostra "Transação:"; só diz "Transação simulada:" quando a linha do tempo da ordem registra a entrega como simulada (nota padrão do backend) |
 
@@ -85,8 +86,8 @@
 
 ## Pendências consolidadas (o que falta para "tudo real")
 
-1. **Confirmação do Pix**: o Pix por chave não avisa o recebimento — falta tela de operador (hoje é `PATCH` manual com `x-webhook-secret`) ou um PSP com webhook.
-2. **Fundar a tesouraria** `D9GJjY…` em mainnet com BDC/VRC/ESCT para a entrega do Pix funcionar.
+1. **Aviso automático do Pix**: a confirmação é manual pelo painel `admin-pix`; um PSP com webhook eliminaria a conferência de extrato.
+2. **Entrega dos tokens é manual** (decisão do responsável, 2026-12-21): a tesouraria `D9GJjY…` não precisa de saldo; se um dia a entrega for automática, ela precisa de BDC/VRC/ESCT.
 3. **Programa on-chain do swap** + cotação real (substituir tabela fixa).
 4. **Provedor KYC automático** (quando contratado).
 5. ~~Rótulos "simulado" desatualizados no modal P2P~~ — resolvido em 2026-12-20.

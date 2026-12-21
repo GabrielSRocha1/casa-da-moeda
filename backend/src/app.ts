@@ -184,6 +184,10 @@ export function createApp(deps: AppDeps): AppContainer {
         'POST   /api/verification/email/confirm',
         'POST   /api/verification/phone/send',
         'POST   /api/verification/phone/confirm',
+        'GET    /api/p2p/admin/orders                       (Bearer admin)',
+        'POST   /api/p2p/admin/orders/:id/confirm-payment   (Bearer admin)',
+        'POST   /api/p2p/admin/orders/:id/deliver           (Bearer admin)',
+        'POST   /api/p2p/admin/orders/:id/cancel            (Bearer admin)',
         'POST   /api/kyc/submit        (Bearer)',
         'GET    /api/kyc/status        (Bearer)',
         'GET    /api/kyc/admin/pending            (Bearer admin)',
@@ -220,7 +224,14 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use('/api/tokens', tokensRoutes(tokens));
   app.use('/api/holders', holdersRoutes(new SolanaRpcClient(env.SOLANA_RPC_URL), { write: guards.write }));
   app.use('/api/wallet', walletRoutes(wallet));
-  app.use('/api/p2p', p2pRoutes(p2p, auth, guards, { kycRequired: env.KYC_REQUIRED_FOR_P2P }));
+  app.use(
+    '/api/p2p',
+    p2pRoutes(p2p, auth, guards, {
+      kycRequired: env.KYC_REQUIRED_FOR_P2P,
+      autoSettle: env.AUTO_SETTLE,
+      admin: { adminGuard, audit: authAudit },
+    }),
+  );
   app.use('/api/b2b', b2bRoutes(b2b, guards));
   app.use('/api/verification', verificationRoutes(verification, guards));
   app.use('/api/kyc', kycRoutes(kyc, auth, guards, { adminGuard, audit: authAudit }));

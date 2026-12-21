@@ -19,7 +19,10 @@ export type AuthEventType =
   | 'admin.granted'
   | 'admin.denied'
   | 'kyc.document_viewed'
-  | 'kyc.review';
+  | 'kyc.review'
+  | 'p2p.payment_confirmed'
+  | 'p2p.delivered'
+  | 'p2p.cancelled';
 
 export interface AuthEventInput {
   type: AuthEventType;

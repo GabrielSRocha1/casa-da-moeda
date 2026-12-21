@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import type { Env } from '../../config/env.js';
 import type { Database } from '../../db/client.js';
 import { p2pOrderEvents, p2pOrders, type OrderStatus, type P2POrder, type P2POrderEvent } from '../../db/schema.js';
@@ -25,6 +25,40 @@ export interface UpdateStatusInput {
   status: WebhookStatus;
   paymentReference?: string;
   note?: string;
+  /**
+   * Só para COMPLETED: assinatura/hash da transação que o OPERADOR já enviou à mão. Com ela a
+   * ordem é concluída SEM acionar o dispatcher (nenhum token sai da tesouraria pelo backend).
+   */
+  manualTxHash?: string;
+}
+
+/** Formato da assinatura/hash de transação por rede (entrega manual). */
+const TX_HASH_RE: Record<string, RegExp> = {
+  solana: /^[1-9A-HJ-NP-Za-km-z]{64,88}$/,
+  evm: /^0x[0-9a-fA-F]{64}$/,
+};
+
+/** Linha da fila do operador (painel de ordens Pix). */
+export interface AdminOrderRow {
+  id: string;
+  status: OrderStatus;
+  statusLabel: string;
+  /** PENDING com a cobrança já vencida (a ordem vira EXPIRED na próxima leitura). */
+  overdue: boolean;
+  assetSymbol: string;
+  fiatAmount: string;
+  feeAmount: string;
+  tokenAmount: string;
+  userWalletAddress: string;
+  walletNetwork: string;
+  paymentProvider: string;
+  paymentTxid: string;
+  paymentReference: string | null;
+  custodyTxHash: string | null;
+  createdAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  completedAt: string | null;
 }
 
 export interface OrderDTO {
@@ -165,6 +199,39 @@ export class P2PService {
     return this.toDTO(order, events, opts.withQrCode ?? true);
   }
 
+  // ------------------------------------------------------------------ Fila do operador
+  /** Ordens mais recentes primeiro, opcionalmente filtradas por status (painel administrativo). */
+  async listOrders(opts: { status?: OrderStatus; limit?: number } = {}): Promise<AdminOrderRow[]> {
+    const limit = Math.min(Math.max(opts.limit ?? 100, 1), 200);
+    const rows = await this.db
+      .select()
+      .from(p2pOrders)
+      .where(opts.status ? eq(p2pOrders.status, opts.status) : undefined)
+      .orderBy(desc(p2pOrders.createdAt))
+      .limit(limit);
+    const now = Date.now();
+    return rows.map((o) => ({
+      id: o.id,
+      status: o.status,
+      statusLabel: ORDER_STATUS_LABEL[o.status],
+      overdue: o.status === 'PENDING' && o.expiresAt.getTime() <= now,
+      assetSymbol: o.assetSymbol,
+      fiatAmount: o.fiatAmount,
+      feeAmount: o.feeAmount,
+      tokenAmount: o.tokenAmount,
+      userWalletAddress: o.userWalletAddress,
+      walletNetwork: o.walletNetwork,
+      paymentProvider: o.paymentProvider,
+      paymentTxid: o.paymentTxid,
+      paymentReference: o.paymentReference,
+      custodyTxHash: o.custodyTxHash,
+      createdAt: o.createdAt.toISOString(),
+      expiresAt: o.expiresAt.toISOString(),
+      paidAt: o.paidAt?.toISOString() ?? null,
+      completedAt: o.completedAt?.toISOString() ?? null,
+    }));
+  }
+
   // ------------------------------------------------------------------ Atualizar status (webhook)
   async updateStatus(id: string, input: UpdateStatusInput, source: EventSource = 'webhook'): Promise<{ order: OrderDTO; changed: boolean }> {
     const current = await this.expireIfDue(await this.loadOrThrow(id));
@@ -207,6 +274,22 @@ export class P2PService {
       } else if (input.status === 'CANCELLED') {
         patch.cancelledAt = new Date();
         note ??= 'Ordem cancelada';
+      } else if (input.status === 'COMPLETED' && input.manualTxHash) {
+        // Entrega MANUAL: o operador já enviou os tokens por fora e informa a transação.
+        const hash = input.manualTxHash.trim();
+        const re = TX_HASH_RE[locked.walletNetwork];
+        if (!re || !re.test(hash)) {
+          throw badRequest('INVALID_TX_HASH', `Assinatura/hash de transação inválido para a rede ${locked.walletNetwork}.`);
+        }
+        const [dup] = await tx
+          .select({ id: p2pOrders.id })
+          .from(p2pOrders)
+          .where(and(eq(p2pOrders.custodyTxHash, hash), ne(p2pOrders.id, id)))
+          .limit(1);
+        if (dup) throw conflict('TX_HASH_ALREADY_USED', 'Esta transação já foi registrada em outra ordem.', { orderId: dup.id });
+        patch.custodyTxHash = hash;
+        patch.completedAt = new Date();
+        note ??= `Tokens enviados para a Verum Wallet (${locked.walletNetwork}) — envio manual do operador`;
       } else if (input.status === 'COMPLETED') {
         const result = await this.dispatch(locked);
         patch.custodyTxHash = result.txHash;

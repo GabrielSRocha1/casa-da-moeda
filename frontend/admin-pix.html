@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordens Pix — Casa da Moeda Master Digital</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="icon" type="image/png" href="./logo-128px-MD.png" />
+  <script src="./assets/env.js"></script>
+  <script src="./assets/auth.js"></script>
+  <link rel="stylesheet" href="./assets/app.css" />
+  <style>
+    body { -webkit-font-smoothing: antialiased; background: linear-gradient(135deg,#082B63 0%,#0B4AA8 100%); min-height: 100vh; }
+  </style>
+</head>
+<body class="font-sans text-ink">
+  <main class="mx-auto w-full max-w-3xl px-4 py-10">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./logo-128px-MD.png" width="40" height="40" alt="" class="h-10 w-10 rounded-full" />
+        <div>
+          <h1 class="font-display text-lg font-bold text-white">Ordens Pix</h1>
+          <p class="text-xs text-white/70">Painel interno — confirmar pagamento e registrar a entrega</p>
+        </div>
+      </div>
+      <div id="who" class="hidden items-center gap-2 text-right">
+        <span id="whoName" class="text-xs font-semibold text-white/80"></span>
+        <a href="admin-kyc" class="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">KYC</a>
+        <a href="seguranca" class="rounded-lg border border-casa-gold/40 bg-casa-gold/10 px-3 py-1.5 text-xs font-bold text-casa-gold hover:bg-casa-gold/20" title="Verificação em duas etapas (MFA)">Segurança</a>
+        <button id="logout" type="button" class="rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">Sair</button>
+      </div>
+    </div>
+
+    <!-- Estado: não logado / sem acesso -->
+    <div id="gate" class="hidden rounded-2xl bg-white p-6 text-center shadow-xl">
+      <p id="gateMsg" class="text-sm font-semibold text-ink-strong"></p>
+      <a id="gateLogin" href="#" class="mt-4 inline-block rounded-xl bg-casa-blue px-6 py-3 font-bold text-white hover:bg-casa-navy">Entrar como administrador</a>
+    </div>
+
+    <section id="panel" class="hidden">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div id="filters" class="flex flex-wrap gap-2">
+          <button type="button" data-filter="PENDING" class="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold text-white">Aguardando pagamento</button>
+          <button type="button" data-filter="PAID" class="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold text-white">Pagas — a entregar</button>
+          <button type="button" data-filter="COMPLETED" class="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold text-white">Concluídas</button>
+          <button type="button" data-filter="" class="rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold text-white">Todas</button>
+        </div>
+        <button id="reload" type="button" class="rounded-lg border border-white/30 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white hover:bg-white/20">Atualizar</button>
+      </div>
+      <p id="autoNote" class="mb-3 hidden rounded-xl bg-casa-sun px-3 py-2 text-xs font-semibold text-casa-navy">
+        Entrega automática ligada: ao confirmar o pagamento, o sistema tenta enviar os tokens pela tesouraria na hora.
+      </p>
+      <p id="listErr" class="mb-3 hidden rounded-xl bg-down-soft px-3 py-2 text-sm font-semibold text-down"></p>
+      <div id="list" class="space-y-4"></div>
+      <p id="empty" class="hidden rounded-2xl bg-white/10 p-5 text-center text-sm text-white/80">Nenhuma ordem nesta lista.</p>
+    </section>
+
+    <p id="loading" class="rounded-2xl bg-white/10 p-5 text-center text-sm text-white/80">Carregando…</p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    const $ = (s) => document.querySelector(s);
+    const E = window.CMMD_ENV || {};
+    const API = ((typeof E.API_URL === 'string') ? E.API_URL
+      : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:3333' : '')).replace(/\/+$/, '');
+    const LOGIN = 'login?next=admin-pix';
+    const MAINNET = E.SOLANA_CLUSTER === 'mainnet';
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    let filter = 'PENDING';
+    let busy = false;
+
+    function token() { const s = CMMDAuth.getSession(); return s && s.token; }
+    function headers() { return { 'Authorization': 'Bearer ' + token() }; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+    function when(iso) { return iso ? new Date(iso).toLocaleString('pt-BR') : '—'; }
+    function qty(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 8 }) : String(v); }
+    function explorer(o) {
+      if (!o.custodyTxHash) return '';
+      if (o.walletNetwork !== 'solana') return '';
+      return 'https://explorer.solana.com/tx/' + encodeURIComponent(o.custodyTxHash) + (MAINNET ? '' : '?cluster=devnet');
+    }
+
+    function showGate(msg) {
+      $('#loading').classList.add('hidden');
+      $('#panel').classList.add('hidden');
+      $('#who').classList.add('hidden');
+      $('#gateMsg').textContent = msg;
+      $('#gate').classList.remove('hidden');
+    }
+
+    async function call(method, path, body) {
+      const res = await fetch(API + path, {
+        method,
+        headers: Object.assign(body ? { 'Content-Type': 'application/json' } : {}, headers()),
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      let json = {}; try { json = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const e = new Error((json.error && json.error.message) || ('Falha (HTTP ' + res.status + ').'));
+        e.code = res.status; throw e;
+      }
+      return json;
+    }
+
+    const BADGE = {
+      PENDING: 'bg-casa-sun text-casa-navy', PAID: 'bg-casa-sky text-casa-blue', COMPLETED: 'bg-up-soft text-up',
+      CANCELLED: 'bg-gray-100 text-ink-soft', EXPIRED: 'bg-gray-100 text-ink-soft',
+    };
+
+    function actions(o) {
+      if (o.status === 'PENDING' && !o.overdue) return `
+        <div class="mt-3 space-y-2">
+          <input data-ref class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" placeholder="Referência do extrato (opcional, ex.: ID da transação Pix)" maxlength="120" autocomplete="off" />
+          <div class="flex gap-2">
+            <button type="button" data-act="confirm" class="flex-1 rounded-xl bg-up px-4 py-2.5 font-bold text-white hover:bg-up-dark">Confirmar pagamento</button>
+            <button type="button" data-act="cancel" class="rounded-xl border border-gray-300 px-4 py-2.5 font-semibold text-ink-soft hover:bg-gray-50">Cancelar ordem</button>
+          </div>
+        </div>`;
+      if (o.status === 'PENDING') return '<p class="mt-3 text-sm font-semibold text-down">Cobrança vencida — não pode mais ser confirmada. Se o cliente pagou depois do prazo, devolva o Pix.</p>';
+      if (o.status === 'PAID') return `
+        <div class="mt-3 space-y-2">
+          <p class="text-sm text-ink-strong">Envie <b class="font-mono">${esc(qty(o.tokenAmount))} ${esc(o.assetSymbol)}</b> para a carteira acima e cole aqui a assinatura da transação.</p>
+          <input data-hash class="w-full rounded-xl border border-gray-300 px-3 py-2 font-mono text-xs" placeholder="Assinatura (hash) da transação enviada" maxlength="120" autocomplete="off" spellcheck="false" />
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-act="manual" class="flex-1 rounded-xl bg-casa-blue px-4 py-2.5 font-bold text-white hover:bg-casa-navy">Registrar entrega manual</button>
+            <button type="button" data-act="auto" class="rounded-xl border border-casa-blue/30 px-4 py-2.5 text-sm font-semibold text-casa-blue hover:bg-casa-sky" title="O sistema envia os tokens a partir da tesouraria">Enviar pela tesouraria</button>
+          </div>
+        </div>`;
+      if (o.status === 'COMPLETED' && o.custodyTxHash) {
+        const url = explorer(o);
+        return '<p class="mt-3 break-all text-xs text-ink-soft">Transação: <span class="font-mono">' + esc(o.custodyTxHash) + '</span>'
+          + (url ? ' · <a class="font-semibold text-casa-blue underline" target="_blank" rel="noopener" href="' + esc(url) + '">ver no Explorer</a>' : '') + '</p>';
+      }
+      return '';
+    }
+
+    function render(items) {
+      $('#empty').classList.toggle('hidden', items.length > 0);
+      $('#list').innerHTML = items.map((o) => `
+        <div class="rounded-2xl bg-white p-4 shadow" data-order="${esc(o.id)}" data-amount="${esc(o.fiatAmount)}">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-display text-xl font-bold text-casa-navy">${esc(brl.format(Number(o.fiatAmount)))}</p>
+              <p class="text-sm text-ink-strong">${esc(qty(o.tokenAmount))} ${esc(o.assetSymbol)}</p>
+            </div>
+            <span class="rounded-full px-3 py-1 text-xs font-bold ${BADGE[o.status] || ''}">${esc(o.overdue ? 'Vencida' : o.statusLabel)}</span>
+          </div>
+          <dl class="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+            <div class="min-w-0"><dt class="text-xs text-ink-soft">Identificador do Pix (txid)</dt><dd class="break-all font-mono text-xs text-ink-strong">${esc(o.paymentTxid)}</dd></div>
+            <div><dt class="text-xs text-ink-soft">Criada em</dt><dd>${esc(when(o.createdAt))}</dd></div>
+            <div class="min-w-0 sm:col-span-2"><dt class="text-xs text-ink-soft">Carteira de destino (${esc(o.walletNetwork)})</dt>
+              <dd class="flex items-center gap-2"><span class="min-w-0 break-all font-mono text-xs text-ink-strong">${esc(o.userWalletAddress)}</span>
+                <button type="button" data-copy="${esc(o.userWalletAddress)}" class="shrink-0 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold text-ink-soft hover:bg-gray-50">Copiar</button></dd></div>
+            ${o.status === 'PENDING' ? `<div><dt class="text-xs text-ink-soft">Vence em</dt><dd>${esc(when(o.expiresAt))}</dd></div>` : ''}
+            ${o.paidAt ? `<div><dt class="text-xs text-ink-soft">Pago em</dt><dd>${esc(when(o.paidAt))}</dd></div>` : ''}
+            ${o.paymentReference ? `<div class="min-w-0"><dt class="text-xs text-ink-soft">Referência do extrato</dt><dd class="break-all">${esc(o.paymentReference)}</dd></div>` : ''}
+            ${o.completedAt ? `<div><dt class="text-xs text-ink-soft">Entregue em</dt><dd>${esc(when(o.completedAt))}</dd></div>` : ''}
+          </dl>
+          ${actions(o)}
+          <p data-msg class="mt-2 hidden text-sm font-semibold"></p>
+        </div>`).join('');
+    }
+
+    function paintFilters() {
+      document.querySelectorAll('#filters [data-filter]').forEach((b) => {
+        const on = b.getAttribute('data-filter') === filter;
+        b.classList.toggle('bg-white', on); b.classList.toggle('text-casa-navy', on);
+        b.classList.toggle('text-white', !on); b.classList.toggle('bg-white/10', !on);
+      });
+    }
+
+    async function reload() {
+      if (busy) return;
+      if (!token()) { showGate('Faça login com sua conta de administrador para ver as ordens.'); $('#gateLogin').setAttribute('href', LOGIN); return; }
+      try {
+        const out = await call('GET', '/api/p2p/admin/orders' + (filter ? '?status=' + filter : ''));
+        render(out.data || []);
+        $('#autoNote').classList.toggle('hidden', !(out.meta && out.meta.autoSettle));
+        $('#listErr').classList.add('hidden');
+        $('#loading').classList.add('hidden');
+        $('#gate').classList.add('hidden');
+        $('#panel').classList.remove('hidden');
+        const u = CMMDAuth.currentUser();
+        $('#whoName').textContent = u ? (u.name || u.email) : '';
+        $('#who').classList.remove('hidden'); $('#who').classList.add('flex');
+        paintFilters();
+      } catch (e) {
+        if (e.code === 401) { showGate('Sua sessão expirou. Entre novamente.'); $('#gateLogin').setAttribute('href', LOGIN); $('#gateLogin').textContent = 'Entrar'; }
+        else if (e.code === 403) { showGate(e.message || 'Esta conta não tem acesso de administrador.'); $('#gateLogin').setAttribute('href', LOGIN); $('#gateLogin').textContent = 'Trocar de conta'; }
+        else if ($('#panel').classList.contains('hidden')) { showGate(e.message || 'Erro ao carregar.'); $('#gateLogin').classList.add('hidden'); }
+        else { $('#listErr').textContent = 'Não foi possível atualizar a lista: ' + (e.message || 'erro'); $('#listErr').classList.remove('hidden'); }
+      }
+    }
+
+    // Ações que mexem em dinheiro pedem um segundo clique no mesmo botão (sem caixas de diálogo).
+    const ARM = {
+      confirm: (card) => 'Confirmar ' + brl.format(Number(card.getAttribute('data-amount'))) + ' recebidos?',
+      cancel: () => 'Cancelar mesmo?',
+      manual: () => 'Registrar esta transação?',
+      auto: () => 'Enviar pela tesouraria agora?',
+    };
+
+    async function act(card, btn) {
+      const kind = btn.getAttribute('data-act');
+      const id = card.getAttribute('data-order');
+      const msg = card.querySelector('[data-msg]');
+      const say = (text, ok) => { msg.textContent = text; msg.className = 'mt-2 text-sm font-semibold ' + (ok ? 'text-up' : 'text-down'); };
+      let hash;
+      if (kind === 'manual') {
+        hash = (card.querySelector('[data-hash]').value || '').trim();
+        if (!hash) { say('Cole a assinatura da transação que você enviou.', false); return; }
+      }
+      if (btn.getAttribute('data-armed') !== '1') {
+        card.querySelectorAll('[data-armed]').forEach((b) => { b.removeAttribute('data-armed'); b.textContent = b.getAttribute('data-label'); });
+        btn.setAttribute('data-label', btn.textContent); btn.setAttribute('data-armed', '1'); btn.textContent = ARM[kind](card);
+        return;
+      }
+      busy = true;
+      card.querySelectorAll('button, input').forEach((el) => (el.disabled = true));
+      try {
+        if (kind === 'confirm') {
+          const ref = (card.querySelector('[data-ref]').value || '').trim();
+          await call('POST', '/api/p2p/admin/orders/' + id + '/confirm-payment', ref ? { paymentReference: ref } : {});
+          say('Pagamento confirmado ✓', true);
+        } else if (kind === 'cancel') {
+          await call('POST', '/api/p2p/admin/orders/' + id + '/cancel', {});
+          say('Ordem cancelada.', true);
+        } else if (kind === 'manual') {
+          await call('POST', '/api/p2p/admin/orders/' + id + '/deliver', { txHash: hash });
+          say('Entrega registrada ✓', true);
+        } else {
+          await call('POST', '/api/p2p/admin/orders/' + id + '/deliver', {});
+          say('Tokens enviados pela tesouraria ✓', true);
+        }
+        busy = false;
+        setTimeout(reload, 900);
+      } catch (e) {
+        busy = false;
+        say(e.message || 'Não foi possível concluir.', false);
+        card.querySelectorAll('button, input').forEach((el) => (el.disabled = false));
+        btn.removeAttribute('data-armed'); btn.textContent = btn.getAttribute('data-label');
+      }
+    }
+
+    $('#reload').addEventListener('click', reload);
+    $('#logout').addEventListener('click', () => CMMDAuth.logout());
+    $('#filters').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-filter]'); if (!b) return;
+      filter = b.getAttribute('data-filter'); paintFilters(); reload();
+    });
+    $('#list').addEventListener('click', async (e) => {
+      const card = e.target.closest('[data-order]'); if (!card) return;
+      const copy = e.target.closest('[data-copy]');
+      if (copy) {
+        try { await navigator.clipboard.writeText(copy.getAttribute('data-copy')); copy.textContent = 'Copiado'; setTimeout(() => (copy.textContent = 'Copiar'), 1200); } catch (_) {}
+        return;
+      }
+      const btn = e.target.closest('[data-act]');
+      if (btn) act(card, btn);
+    });
+
+    // Atualiza sozinho, mas não enquanto o operador está digitando ou com um botão armado.
+    setInterval(() => {
+      const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+      if (!document.hidden && !typing && !document.querySelector('[data-armed]') && !$('#panel').classList.contains('hidden')) reload();
+    }, 30000);
+
+    reload();
+  })();
+  </script>
+</body>
+</html>

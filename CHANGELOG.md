@@ -4,6 +4,12 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 [docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
 Projeto sem tags/versões git — referência é **data + commit**.
 
+## 2026-12-21
+- **Painel do operador de ordens Pix** (`admin-pix.html` + `/api/p2p/admin/orders`): confirmar
+  pagamento, registrar entrega manual com a assinatura da transação (ou enviar pela
+  tesouraria) e cancelar; tudo restrito a admin e auditado. `PIX_KEY` de produção = CNPJ da
+  empresa. Suíte 163/163.
+
 ## 2026-12-20
 - **Mainnet de ponta a ponta + Pix por chave**: site passa a usar a rede do backend
   (RPC/explorer/USDC/programa de mainnet; fim do bloqueio no `contrato.html`); entrega do

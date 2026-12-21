@@ -5,6 +5,10 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Pix: taxa 5,8% e spread de 1,9% no câmbio** (`P2P_FEE_BPS` 580, `FX_SPREAD_BPS` 190 novo);
+  câmbio de reserva do site passa a ser a última cotação real recebida. Suíte 166/166.
+- **Resumo da compra Pix sem a linha de taxa**: o quadro mostra só a cotação e o "Você recebe
+  (estimado)", já líquido dos 5%. Cálculo e backend inalterados.
 - **Correção (ERR-019)**: a remoção do Saque tinha levado junto a seção "Ativos nativos", o
   seletor de ativos do swap e fechamentos de bloco, desconfigurando a home; restaurado.
 - **Pix: taxa 5% e validade de 40 min** (defaults do backend e valores fixos do site);

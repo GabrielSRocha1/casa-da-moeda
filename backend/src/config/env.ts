@@ -39,7 +39,9 @@ const EnvSchema = z
     // Por isso o valor é forçado para true lá, mesmo se o painel disser false.
     TRUST_PROXY: bool(false).transform((v) => v || Boolean(process.env.VERCEL)),
 
-    P2P_FEE_BPS: z.coerce.number().int().min(0).max(5000).default(500),
+    P2P_FEE_BPS: z.coerce.number().int().min(0).max(5000).default(580),
+    /** Spread sobre o câmbio USD→BRL (bps) embutido no preço em reais dos tokens nativos. */
+    FX_SPREAD_BPS: z.coerce.number().int().min(0).max(2000).default(190),
     P2P_MIN_FIAT: z.coerce.number().positive().default(20),
     P2P_MAX_FIAT: z.coerce.number().positive().default(50_000),
     ORDER_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(40),

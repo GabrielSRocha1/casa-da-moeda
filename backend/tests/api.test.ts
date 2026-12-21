@@ -463,15 +463,15 @@ describe('Pix por chave (PIX_KEY real)', () => {
 });
 
 // ===================================================================== Taxa e validade do Pix
-describe('Pix: taxa de 5% e validade de 40 minutos (valores de produção)', () => {
-  it('ordem de R$ 500 cobra R$ 25,00 de taxa e vence em 40 minutos', async () => {
-    const prod = await buildTestApp({ P2P_FEE_BPS: '500', ORDER_TTL_MINUTES: '40' });
+describe('Pix: taxa de 5,8% e validade de 40 minutos (valores de produção)', () => {
+  it('ordem de R$ 500 cobra R$ 29,00 de taxa e vence em 40 minutos', async () => {
+    const prod = await buildTestApp({ P2P_FEE_BPS: '580', ORDER_TTL_MINUTES: '40' });
     try {
       const res = await request(prod.app)
         .post('/api/p2p/orders')
         .send({ assetSymbol: 'bdc', fiatAmount: 500, userWalletAddress: solanaAddress() });
       expect(res.status).toBe(201);
-      expect(res.body.data).toMatchObject({ fiatAmount: '500.00', feeAmount: '25.00', netFiatAmount: '475.00', tokenAmount: '558.82352941' });
+      expect(res.body.data).toMatchObject({ fiatAmount: '500.00', feeAmount: '29.00', netFiatAmount: '471.00', tokenAmount: '554.11764705' });
       const left = new Date(res.body.data.payment.expiresAt).getTime() - Date.now();
       expect(left).toBeGreaterThan(39 * 60_000);
       expect(left).toBeLessThanOrEqual(40 * 60_000);

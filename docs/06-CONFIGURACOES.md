@@ -24,9 +24,9 @@
 
 ## P2P / Pix
 
-`P2P_FEE_BPS`(500 = 5%) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(40)
-(defaults desde 2026-12-21; antes 150 e 15. O site tem os mesmos valores fixos em `index.html` —
-`P2P_FEE`, `MIN_BRL`, `MAX_BRL`, `PAY_EXPIRY_SECONDS` — e precisa mudar junto)
+`P2P_FEE_BPS`(580 = 5,8%) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(40)
+(defaults desde 2026-12-21; antes 150 e 15, depois 500. O site tem os mesmos valores fixos em
+`index.html` — `P2P_FEE`, `MIN_BRL`, `MAX_BRL`, `PAY_EXPIRY_SECONDS` — e precisa mudar junto)
 · `AUTO_SETTLE`(false — PAID já dispara entrega) · `WALLET_NETWORKS`(`solana,evm`) ·
 `PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code).
 
@@ -41,7 +41,8 @@ empresa, só dígitos (definido em 2026-12-21).
 ## Preços / Solana (leitura)
 
 `PRICE_FEED_MODE`(live|simulated) · `PRICE_FEED_INTERVAL_MS`(15000; serverless mínimo
-15 s) · `SOLANA_RPC_URL`(mainnet-beta pública — **produção precisa de RPC dedicada**,
+15 s) · `FX_SPREAD_BPS`(190 = 1,9% somado ao câmbio USD→BRL antes de converter o preço dos
+tokens nativos para reais; o site repete o valor em `FX_SPREAD` no `index.html`) · `SOLANA_RPC_URL`(mainnet-beta pública — **produção precisa de RPC dedicada**,
 senão holders toma 429)
 
 ## Custódia P2P (dispatcher)

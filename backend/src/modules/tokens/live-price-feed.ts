@@ -11,7 +11,8 @@ import type { Logger } from '../../shared/logger.js';
  *   1. Jupiter Price API (lite-api.jup.ag) — preço agregado dos pools on-chain;
  *   2. DexScreener — fallback por token quando o Jupiter não cobre o mint;
  *   3. Câmbio USD→BRL: AwesomeAPI (economia.awesomeapi.com.br) com fallback
- *      open.er-api.com, cacheado por 10 minutos.
+ *      open.er-api.com, cacheado por 10 minutos; o spread (FX_SPREAD_BPS) é
+ *      somado ao câmbio antes da conversão.
  *
  * Mantém a mesma interface do SimulatedPriceFeed (tick/start/stop).
  */
@@ -22,6 +23,11 @@ interface UsdQuote {
 }
 
 const FX_CACHE_MS = 10 * 60 * 1000;
+
+/** Câmbio com o spread da Casa (bps) aplicado: 5,00 com 190 bps → 5,095. */
+export function applyFxSpread(rate: number, spreadBps: number): number {
+  return rate * (1 + spreadBps / 10_000);
+}
 const HTTP_TIMEOUT_MS = 10_000;
 
 /**
@@ -85,13 +91,15 @@ export class LivePriceFeed {
   constructor(
     private readonly db: Database,
     private readonly logger: Logger,
+    /** Spread (bps) somado ao câmbio USD→BRL antes de converter o preço para reais. */
+    private readonly fxSpreadBps = 0,
   ) {}
 
   async tick(): Promise<void> {
     await this.syncIcons();
     const entries = [...NATIVE_TOKEN_ONCHAIN.entries()];
     const quotes = await this.fetchUsdQuotes(entries.map(([, info]) => info.mint));
-    const usdBrl = await this.getUsdBrl();
+    const usdBrl = applyFxSpread(await this.getUsdBrl(), this.fxSpreadBps);
 
     for (const [symbol, info] of entries) {
       const quote = quotes.get(info.mint);

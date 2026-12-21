@@ -8,6 +8,19 @@
 
 ---
 
+## 2026-12-21 — Pix: taxa 5,8%, spread de 1,9% no câmbio e câmbio de reserva = última cotação
+- **Objetivo (pedido do responsável):** taxa de 5,8%, spread de 1,9% e trocar o câmbio fixo de reserva (R$ 5,40) pela última cotação.
+- **Verificado:** a ordem Pix fecha com `tokens.price` do BANCO (gravado pelo `LivePriceFeed` do backend), lido em `P2PService.createOrder` e travado em `p2p_orders.unit_price` na criação. O preço calculado no navegador é só estimativa.
+- **Backend:** default de `P2P_FEE_BPS` 500→580; env nova `FX_SPREAD_BPS` (default 190) aplicada em `applyFxSpread()` sobre o câmbio antes de `preço US$ × câmbio`; `server.ts` e `api/index.mjs` repassam o valor ao feed. `priceUsd` não muda — só o preço em reais.
+- **Frontend:** `index.html` — `P2P_FEE` 0,058; `FX_SPREAD` 0,019 nos dois pontos que convertem para reais; `FX_FALLBACK` lê a última cotação real salva em `localStorage` (`cmmd_fx_last`), com 5,67 (cotação de 2026-12-21) só para a primeira visita sem rede.
+- **Produção:** `P2P_FEE_BPS` está definido no painel da Vercel e VENCE o default — regravar como 580 junto do deploy. `FX_SPREAD_BPS` não precisa ser criado (default 190).
+- **Testes:** `npm run typecheck` limpo; `npm test` **166/166** (caso de produção ajustado para 5,8%: R$ 500 → taxa R$ 29,00; caso novo de `applyFxSpread`). Site não conferido no navegador.
+
+## 2026-12-21 — Resumo da compra Pix sem a linha de taxa
+- **Objetivo (pedido do responsável):** não exibir a linha "Taxa da Mesa OTC (5%)" no resumo da compra; mostrar só o valor final, já calculado enquanto o usuário preenche.
+- **Frontend:** `index.html` — removidos o par `dt/dd` `#sumFee` e a linha que o preenchia em `P2P.updateSummary()`. "Você recebe (estimado)" continua sendo `(valor − 5%) / preço`, recalculado a cada digitação. `P2P_FEE`, backend e contrato de API inalterados. A chave `'Taxa da Mesa OTC (5%)'` ficou sem uso no `i18n.js`.
+- **Testes:** mudança só de exibição; nenhuma suíte executada. Não conferido no navegador.
+
 ## 2026-12-21 — Correção: home desconfigurada pela remoção do Saque (ERR-019)
 - O corte do painel de Saque no commit `5c36b3d` removeu 49 linhas a mais (fechamentos do bloco da Mesa OTC, seção `#ativos`, modal `#swpModal`). Restauradas do commit `20c6046`; arquivo conferido byte a byte contra o esperado, tags balanceadas e home capturada em Chrome headless. Ficou no ar quebrado entre os dois deploys de 2026-12-21. Detalhe em [ERR-019](11-ERROS-E-SOLUCOES.md).
 

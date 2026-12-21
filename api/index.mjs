@@ -40,7 +40,7 @@ async function bootstrap() {
   await seedNativeTokens(database.db).catch((err) => logger.warn({ err }, 'seed de tokens nativos pulado'));
 
   if (env.PRICE_FEED_MODE === 'live') {
-    priceFeed = new LivePriceFeed(database.db, logger);
+    priceFeed = new LivePriceFeed(database.db, logger, env.FX_SPREAD_BPS);
     feedLogger = logger;
     refreshIntervalMs = Math.max(env.PRICE_FEED_INTERVAL_MS, 15_000);
     // NÃO bloqueia o boot: o primeiro tick (APIs externas) roda em BACKGROUND.

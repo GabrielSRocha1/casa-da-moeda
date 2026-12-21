@@ -26,7 +26,7 @@ async function bootstrap() {
 
   // Preços reais (RPC/APIs públicas) por padrão; 'simulated' fica restrito a desenvolvimento.
   const priceFeed =
-    env.PRICE_FEED_MODE === 'live' ? new LivePriceFeed(database.db, logger) : new SimulatedPriceFeed(database.db, logger);
+    env.PRICE_FEED_MODE === 'live' ? new LivePriceFeed(database.db, logger, env.FX_SPREAD_BPS) : new SimulatedPriceFeed(database.db, logger);
   if (env.PRICE_FEED_MODE === 'live' || env.NODE_ENV !== 'production') priceFeed.start(env.PRICE_FEED_INTERVAL_MS);
 
   const shutdown = (signal: string) => {

@@ -5,8 +5,17 @@ import { buildPixBrCode, crc16ccitt } from '../src/modules/p2p/payments/brcode.j
 import { WalletService, toChecksumAddress } from '../src/modules/wallet/wallet.service.js';
 import { PixKeyProvider, SimulatedPixProvider } from '../src/modules/p2p/payments/payment-provider.js';
 import { divRound, fromUnits, parseFiatToCents, percentChange, toUnits } from '../src/shared/money.js';
+import { applyFxSpread } from '../src/modules/tokens/live-price-feed.js';
 import { redactRpcUrl } from '../src/shared/redact.js';
 import { EVM_CHECKSUMMED, offCurveSolanaAddress, solanaAddress } from './helpers.js';
+
+describe('câmbio USD→BRL com spread', () => {
+  it('190 bps somam 1,9% ao câmbio; 0 bps não altera', () => {
+    expect(applyFxSpread(5, 190)).toBeCloseTo(5.095, 10);
+    expect(applyFxSpread(5.6741, 190)).toBeCloseTo(5.7819079, 7);
+    expect(applyFxSpread(5.6741, 0)).toBe(5.6741);
+  });
+});
 
 describe('money (aritmética exata)', () => {
   it('converte ida e volta sem perda', () => {

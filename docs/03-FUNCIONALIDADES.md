@@ -26,7 +26,7 @@
 
 | Etapa | Estado | Detalhe |
 |---|---|---|
-| Ordem com cotação travada, TTL 40 min, taxa 5%, idempotência | **Real** | `p2p_orders` + eventos append-only |
+| Ordem com cotação travada, TTL 40 min, taxa 5,8%, câmbio com spread de 1,9%, idempotência | **Real** | `p2p_orders` + eventos append-only |
 | Gate de KYC aprovado | **Real (flag)** | `KYC_REQUIRED_FOR_P2P` (confirmar valor em prod — PENDENTE DE VALIDAÇÃO) |
 | QR/copia-e-cola Pix | **Real (por chave)** | `PixKeyProvider` (`PIX_CHAVE`) quando `PIX_KEY` é real: BR Code com chave + valor + txid por ordem, pago direto na conta da chave. Sandbox (`SIMULATED_PIX`) só em dev/test. Sem PSP: não há aviso automático de recebimento |
 | Confirmação de pagamento | **Real (manual, com tela)** | Painel do operador `admin-pix.html` (admin): confere o Pix no extrato e confirma; `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret` continua valendo |

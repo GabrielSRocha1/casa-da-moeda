@@ -400,7 +400,6 @@
                 <div class="rounded-2xl border border-casa-gold/60 bg-casa-sun p-4">
                   <dl class="grid grid-cols-2 gap-y-2 text-sm">
                     <dt class="text-ink">Cotação de referência</dt><dd id="sumPrice" data-i18n-skip class="text-right font-semibold text-ink-strong">—</dd>
-                    <dt class="text-ink">Taxa da Mesa OTC (5%)</dt><dd id="sumFee" data-i18n-skip class="text-right font-semibold text-ink-strong">—</dd>
                     <dt class="text-ink">Você recebe (estimado)</dt><dd id="sumQty" data-i18n-skip class="text-right font-display text-base font-bold text-casa-navy">—</dd>
                   </dl>
                 </div>
@@ -1117,8 +1116,18 @@
         tagline: 'Recompensa atividades educativas, ações sociais e projetos de grupos de jovens e voluntários.' },
     ];
 
-    /** Câmbio USD→BRL de reserva (usado só até a cotação real chegar). */
-    const FX_FALLBACK = 5.4;
+    /**
+     * Câmbio USD→BRL de reserva (usado só até a cotação real chegar): a ÚLTIMA cotação
+     * real que este navegador recebeu, guardada no localStorage. O número fixo só vale
+     * na primeira visita sem rede (cotação de 2026-12-21).
+     */
+    const FX_LAST_KEY = 'cmmd_fx_last';
+    const FX_FALLBACK = (() => {
+      try { const v = Number(localStorage.getItem(FX_LAST_KEY)); if (v > 0) return v; } catch (_) {}
+      return 5.67;
+    })();
+    /** Spread sobre o câmbio (igual ao FX_SPREAD_BPS do backend): 1,9%. */
+    const FX_SPREAD = 0.019;
 
     /** RPC pública da Solana usada para a movimentação on-chain. */
     const SOLANA_RPC = 'https://api.mainnet-beta.solana.com';
@@ -1139,7 +1148,7 @@
       OUTRA: { name: 'Outra',    symbol: '—',    price: null },
     };
 
-    const P2P_FEE = 0.05;
+    const P2P_FEE = 0.058;
     const MIN_BRL = 20;
     const MAX_BRL = 50000;
     const PAY_EXPIRY_SECONDS = 40 * 60;
@@ -1288,7 +1297,7 @@
 
       /** Passo aleatório leve (fallback offline), recalculando a variação vs abertura. */
       tick() {
-        const fx = LiveMarket.usdBrl || FX_FALLBACK;
+        const fx = (LiveMarket.usdBrl || FX_FALLBACK) * (1 + FX_SPREAD);
         NATIVE_ASSETS.forEach(a => {
           const prev = a.priceUsd;
           const drift = (Math.random() - 0.5) * 0.008;
@@ -1336,17 +1345,23 @@
         return res.json();
       },
 
+      /** Guarda o câmbio real e o persiste como reserva para a próxima visita. */
+      setFx(rate) {
+        this.usdBrl = rate; this._fxAt = Date.now();
+        try { localStorage.setItem(FX_LAST_KEY, String(rate)); } catch (_) {}
+      },
+
       async refreshFx() {
         if (this.usdBrl && Date.now() - this._fxAt < 10 * 60 * 1000) return;
         try {
           const d = await this.fetchJson('https://economia.awesomeapi.com.br/json/last/USD-BRL');
           const bid = Number(d.USDBRL && d.USDBRL.bid);
-          if (bid > 0) { this.usdBrl = bid; this._fxAt = Date.now(); return; }
+          if (bid > 0) { this.setFx(bid); return; }
         } catch (_) { /* tenta o fallback */ }
         try {
           const d = await this.fetchJson('https://open.er-api.com/v6/latest/USD');
           const r = d.rates && d.rates.BRL;
-          if (r > 0) { this.usdBrl = r; this._fxAt = Date.now(); }
+          if (r > 0) this.setFx(r);
         } catch (_) { /* sem câmbio agora; mantém o último conhecido */ }
       },
 
@@ -1385,7 +1400,7 @@
           if (!q) return;
           const prev = a.priceUsd;
           a.priceUsd = q.usd;
-          a.price = q.usd * this.usdBrl; // equivalente em BRL (usado no P2P/Pix)
+          a.price = q.usd * this.usdBrl * (1 + FX_SPREAD); // equivalente em BRL com spread (usado no P2P/Pix)
           a.change = typeof q.change === 'number' ? q.change : 0;
           a.openUsd = a.change > -99.99 ? a.priceUsd / (1 + a.change / 100) : a.priceUsd;
           a.lastMove = a.priceUsd >= prev ? 'up' : 'down';
@@ -1944,7 +1959,6 @@
         $('#sumPrice').textContent = native && q.price
           ? `${formatUsd(native.priceUsd)} (≈ ${formatPrice(q.price)})`
           : q.price ? formatPrice(q.price) : t('Definida pela Mesa OTC');
-        $('#sumFee').textContent = q.amount ? brl.format(q.fee) : '—';
         $('#sumQty').textContent = q.amount && q.qty != null ? formatQty(q.qty, q.symbol) : (q.amount ? t('A confirmar') : '—');
       },
 

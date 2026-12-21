@@ -1,37 +1,5 @@
-/* Painéis da Mesa OTC (movidos do painel.html): Swap + Comprar/Vender (pool) + Saque.
+/* Painéis da Mesa OTC (movidos do painel.html): Swap + Comprar/Vender (pool).
    Carregado no fim do <body> do index.html. Depende de wallet-actions.js, env.js e i18n.js. */
-
-// ===== Saque =====
-(function () {
-        'use strict';
-        var $ = function (id) { return document.getElementById(id); };
-        var WA = window.WalletActions;
-        function msg(txt, ok) { var e = $('sqMsg'); if (!e) return; e.textContent = txt; e.style.color = ok === false ? '#ff8a8a' : (ok ? '#7cf0a0' : ''); return e; }
-        function selType() { var r = document.querySelector('input[name="sqType"]:checked'); return r ? r.value : 'sol'; }
-        function shortAddr(a) { return a.slice(0, 4) + '…' + a.slice(-4); }
-        Array.prototype.forEach.call(document.querySelectorAll('input[name="sqType"]'), function (r) {
-          r.addEventListener('change', function () { $('sqMint').style.display = selType() === 'spl' ? '' : 'none'; });
-        });
-        $('sqConnect').addEventListener('click', async function () {
-          try { var a = await WA.connect(); $('sqConnect').textContent = '🟢 ' + shortAddr(a); msg('Carteira conectada: ' + a, true); }
-          catch (e) { msg((e && e.message) || String(e), false); }
-        });
-        $('sqSend').addEventListener('click', async function () {
-          try {
-            if (!WA.address()) { await WA.connect(); $('sqConnect').textContent = '🟢 ' + shortAddr(WA.address()); }
-            var amount = $('sqAmount').value, to = $('sqTo').value.trim();
-            $('sqSend').disabled = true; msg('Enviando… confirme na sua carteira.', true);
-            var r = selType() === 'sol'
-              ? await WA.transferSol({ amount: amount, to: to })
-              : await WA.transferToken({ mint: $('sqMint').value.trim(), amount: amount, to: to });
-            var e = msg('Saque enviado! ', true);
-            var link = document.createElement('a'); link.href = r.explorer; link.target = '_blank'; link.rel = 'noopener';
-            link.textContent = 'ver no Explorer'; link.style.color = '#F5C400'; link.style.textDecoration = 'underline';
-            e.appendChild(link);
-          } catch (e) { msg('Saque: ' + ((e && e.message) || e), false); }
-          finally { $('sqSend').disabled = false; }
-        });
-      })();
 
 // ===== Comprar / Vender (pool) =====
 (function () {

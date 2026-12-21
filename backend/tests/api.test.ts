@@ -461,3 +461,30 @@ describe('Pix por chave (PIX_KEY real)', () => {
     }
   });
 });
+
+// ===================================================================== Taxa e validade do Pix
+describe('Pix: taxa de 5% e validade de 40 minutos (valores de produção)', () => {
+  it('ordem de R$ 500 cobra R$ 25,00 de taxa e vence em 40 minutos', async () => {
+    const prod = await buildTestApp({ P2P_FEE_BPS: '500', ORDER_TTL_MINUTES: '40' });
+    try {
+      const res = await request(prod.app)
+        .post('/api/p2p/orders')
+        .send({ assetSymbol: 'bdc', fiatAmount: 500, userWalletAddress: solanaAddress() });
+      expect(res.status).toBe(201);
+      expect(res.body.data).toMatchObject({ fiatAmount: '500.00', feeAmount: '25.00', netFiatAmount: '475.00', tokenAmount: '558.82352941' });
+      const left = new Date(res.body.data.payment.expiresAt).getTime() - Date.now();
+      expect(left).toBeGreaterThan(39 * 60_000);
+      expect(left).toBeLessThanOrEqual(40 * 60_000);
+    } finally {
+      await prod.close();
+    }
+  });
+
+  it('limites por ordem: abaixo de R$ 20 e acima de R$ 50.000 são recusados', async () => {
+    for (const fiatAmount of [19.99, 50000.01]) {
+      const res = await createOrder({ assetSymbol: 'bdc', fiatAmount, userWalletAddress: solanaAddress() });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('FIAT_AMOUNT_OUT_OF_RANGE');
+    }
+  });
+});

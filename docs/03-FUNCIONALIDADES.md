@@ -26,7 +26,7 @@
 
 | Etapa | Estado | Detalhe |
 |---|---|---|
-| Ordem com cotação travada, TTL 15 min, idempotência | **Real** | `p2p_orders` + eventos append-only |
+| Ordem com cotação travada, TTL 40 min, taxa 5%, idempotência | **Real** | `p2p_orders` + eventos append-only |
 | Gate de KYC aprovado | **Real (flag)** | `KYC_REQUIRED_FOR_P2P` (confirmar valor em prod — PENDENTE DE VALIDAÇÃO) |
 | QR/copia-e-cola Pix | **Real (por chave)** | `PixKeyProvider` (`PIX_CHAVE`) quando `PIX_KEY` é real: BR Code com chave + valor + txid por ordem, pago direto na conta da chave. Sandbox (`SIMULATED_PIX`) só em dev/test. Sem PSP: não há aviso automático de recebimento |
 | Confirmação de pagamento | **Real (manual, com tela)** | Painel do operador `admin-pix.html` (admin): confere o Pix no extrato e confirma; `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret` continua valendo |
@@ -77,7 +77,7 @@
 | Funcionalidade | Estado | Detalhe |
 |---|---|---|
 | Preços ao vivo + atividade on-chain dos nativos | **Real** | Jupiter→DexScreener; FX AwesomeAPI/er-api; RPC p/ movimentação; fallback simulado rotulado quando APIs caem |
-| Saque (SOL/SPL da carteira do usuário) | **Real (devnet)** | `WalletActions.transferSol/transferToken` |
+| Saque (SOL/SPL da carteira do usuário) | **Removido (2026-12-21)** | Aba e painel "Saque" retirados da home a pedido do responsável; `WalletActions.transferSol/transferToken` continuam no código porque o swap de devnet (`payCasa`) os usa |
 | B2B: solicitação de token / parceria | **Real** | Grava `business_token_requests`/`business_applications`; emissão é manual |
 | Página do contrato restrita | **Real** | Gate `GET /api/access/contrato` + links ocultos |
 | i18n PT/ES/EN | **Real** | `i18n.js` |

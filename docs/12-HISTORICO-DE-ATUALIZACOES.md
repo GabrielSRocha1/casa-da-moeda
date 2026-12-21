@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-21 — Pix: taxa 5% e validade de 40 min; fluxo de Saque removido
+- **Objetivo (pedido do responsável):** ordem Pix válida por 40 minutos, taxa de 5%, limites R$ 20–R$ 50.000 mantidos; retirar o Saque do site.
+- **Backend:** defaults de `P2P_FEE_BPS` 150→500 e `ORDER_TTL_MINUTES` 15→40 em `config/env.ts`; `.env.example` alinhado. Limites não mudaram (20 / 50000).
+- **Frontend:** `index.html` — `P2P_FEE` 0,05, `PAY_EXPIRY_SECONDS` 40 min, rótulo "Taxa da Mesa OTC (5%)", contador inicial 40:00; `i18n.js` com a chave nova. Aba "Saque", painel `#saque` e o bloco de JS do saque em `otc-panels.js` removidos.
+- **Produção:** os quatro valores estão definidos no painel da Vercel e VENCEM os defaults — precisam ser regravados (`P2P_FEE_BPS=500`, `ORDER_TTL_MINUTES=40`, `P2P_MIN_FIAT=20`, `P2P_MAX_FIAT=50000`) junto do deploy.
+- **Testes:** `npm run typecheck` limpo; `npm test` **165/165**. Os testes agora fixam taxa/validade (150/15) no `helpers.ts` para não depender do `.env` local; dois casos novos cobrem 5% + 40 min e os limites por ordem. Sintaxe dos scripts do site conferida com `node`.
+- **Não feito:** compra por Pix de moedas de pool (pedido no mesmo dia) — depende de decisões de preço/listagem e de migration; ver pendências.
+
 ## 2026-12-21 — Painel do operador de ordens Pix + entrega manual + chave Pix (CNPJ)
 - **Objetivo:** dar tela para confirmar pagamentos Pix (antes só por chamada à API com segredo) e permitir entrega manual dos tokens; definir a chave Pix de produção.
 - **Backend:** rotas admin em `/api/p2p/admin/orders` (guarda central: Bearer + `ADMIN_EMAILS` + MFA quando exigido), auditadas em `auth_events` (`p2p.payment_confirmed`, `p2p.delivered`, `p2p.cancelled`): listar (`?status=&limit=`), `confirm-payment` (PENDING→PAID), `deliver` (PAID→COMPLETED) e `cancel` (PENDING→CANCELLED). `P2PService.listOrders` e `UpdateStatusInput.manualTxHash`: com o hash informado a ordem conclui SEM acionar o dispatcher; valida formato por rede (400 `INVALID_TX_HASH`) e recusa hash já usado em outra ordem (409 `TX_HASH_ALREADY_USED`). O webhook `PATCH` não aceita `manualTxHash` (contrato inalterado).

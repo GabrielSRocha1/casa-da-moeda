@@ -18,6 +18,9 @@ export async function buildTestApp(envOverrides: Record<string, unknown> = {}, e
     RATE_LIMIT_ENABLED: 'false',
     WEBHOOK_SECRET,
     AUTO_SETTLE: 'false',
+    // Taxa e validade fixas nos testes: as contas esperadas não dependem do .env local nem dos defaults.
+    P2P_FEE_BPS: '150',
+    ORDER_TTL_MINUTES: '15',
     // Testes nunca fazem transferências on-chain reais; isola do .env local.
     DISPATCHER_MODE: 'simulated',
     // Idem para o Pix: a chave real do .env local não entra nos testes (sandbox = provedor simulado).

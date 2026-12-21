@@ -98,7 +98,7 @@
       es: 'Autocustodia exclusiva: los activos van directo a tu billetera. Nunca compartas tu frase semilla (seed phrase).',
       en: 'Exclusive self-custody: assets go straight to your wallet. Never share your seed phrase.' },
     'Cotação de referência': { es: 'Cotización de referencia', en: 'Reference quote' },
-    'Taxa da Mesa OTC (1,5%)': { es: 'Comisión de la Mesa OTC (1,5%)', en: 'OTC Desk fee (1.5%)' },
+    'Taxa da Mesa OTC (5%)': { es: 'Comisión de la Mesa OTC (5%)', en: 'OTC Desk fee (5%)' },
     'Você recebe (estimado)': { es: 'Recibes (estimado)', en: 'You receive (estimated)' },
     'Confirmo que o endereço é da minha própria Verum Wallet e li o aviso: utility tokens não garantem lucro.': {
       es: 'Confirmo que la dirección es de mi propia Verum Wallet y leí el aviso: los utility tokens no garantizan ganancias.',

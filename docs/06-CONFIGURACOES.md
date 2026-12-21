@@ -24,7 +24,9 @@
 
 ## P2P / Pix
 
-`P2P_FEE_BPS`(150) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(15)
+`P2P_FEE_BPS`(500 = 5%) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(40)
+(defaults desde 2026-12-21; antes 150 e 15. O site tem os mesmos valores fixos em `index.html` —
+`P2P_FEE`, `MIN_BRL`, `MAX_BRL`, `PAY_EXPIRY_SECONDS` — e precisa mudar junto)
 · `AUTO_SETTLE`(false — PAID já dispara entrega) · `WALLET_NETWORKS`(`solana,evm`) ·
 `PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code).
 

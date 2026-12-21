@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-21 — Painel KUSP: volta à página inicial e valores no padrão dólar
+- **Objetivo (pedido do responsável):** caminho de volta para a página inicial e todos os valores monetários com vírgula no milhar e ponto no decimal.
+- **Frontend:** `kusp.html` — link "← Página inicial" na barra do topo (visível também no celular) e a marca KUSP da lateral virou link para `index`. `fmtMoney`, `fmtUnits` e `fmtBps` passam a formatar como 1,234.56; `fmtPrice` novo agrupa o milhar dos preços de referência/oráculo. Os campos de valor dos modais se reformatam ao sair do campo.
+- **Mudança de comportamento na digitação:** `parseMoney`/`parseUnits` agora leem SÓ o padrão dólar. `1.000,50` e `1,5` são recusados com aviso (antes eram aceitos no padrão brasileiro) — recusar evita gravar um valor 100× ou 1000× errado. Nada muda na API: continua indo em centavos/unidades-base.
+- **Testes:** funções de formatação/leitura exercitadas com `node` (15 casos) e sintaxe do script da página conferida; não conferido no navegador.
+
 ## 2026-12-21 — Pix: taxa 5,8%, spread de 1,9% no câmbio e câmbio de reserva = última cotação
 - **Objetivo (pedido do responsável):** taxa de 5,8%, spread de 1,9% e trocar o câmbio fixo de reserva (R$ 5,40) pela última cotação.
 - **Verificado:** a ordem Pix fecha com `tokens.price` do BANCO (gravado pelo `LivePriceFeed` do backend), lido em `P2PService.createOrder` e travado em `p2p_orders.unit_price` na criação. O preço calculado no navegador é só estimativa.

@@ -64,6 +64,8 @@ header.topbar{display:flex;align-items:center;justify-content:space-between;gap:
 .userchip .who{font:600 12px var(--display);color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .userchip button{border:1px solid var(--line);background:var(--navy-2);color:var(--text);border-radius:10px;padding:7px 12px;font:700 12px var(--display);cursor:pointer}
 .userchip button:hover{background:var(--navy-3)}
+.userchip .homelink{border:1px solid var(--line);background:var(--navy-2);color:var(--text);border-radius:10px;padding:7px 12px;font:700 12px var(--display);text-decoration:none;white-space:nowrap}
+.userchip .homelink:hover{background:var(--navy-3)}
 
 .view{padding:22px;display:none;flex-direction:column;gap:16px;max-width:1280px;width:100%;margin:0 auto}
 .view.on{display:flex}
@@ -185,10 +187,10 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
 <body>
 <div class="shell" id="shell" hidden>
   <aside class="side">
-    <div class="brand">
+    <a class="brand" href="index" title="Voltar à página inicial" style="text-decoration:none;color:inherit">
       <div class="mark">K</div>
       <div><b>KUSP</b><span>Kiryat Universal Stablecoin Protocol</span></div>
-    </div>
+    </a>
     <nav class="menu" id="menu" aria-label="Módulos"></nav>
     <div class="sidefoot">Painel administrativo · Kiryat Bit</div>
   </aside>
@@ -202,6 +204,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
           <select id="gAsset"><option value="">Todos</option></select>
         </div>
         <div class="userchip">
+          <a class="homelink" href="index">← Página inicial</a>
           <span class="who" id="whoami"></span>
           <button type="button" onclick="CMMDAuth.logout()">Sair</button>
         </div>
@@ -344,7 +347,12 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
       }
       return '<div class="fld"><label>' + esc(f.label) + '</label>' + inner + (f.hint ? '<small>' + esc(f.hint) + '</small>' : '') + '</div>';
     }).join('') + '</div>';
-    return openModal(title, html, okLabel || 'Salvar').then(function (ok) {
+    var opened = openModal(title, html, okLabel || 'Salvar');
+    fields.forEach(function (f) {
+      var el = f.money && $('mf_' + f.id);
+      if (el) el.addEventListener('blur', function () { var c = parseMoney(el.value); if (c !== null) el.value = fmtMoney(c); });
+    });
+    return opened.then(function (ok) {
       if (!ok) return null;
       var out = {};
       fields.forEach(function (f) { var el = $('mf_' + f.id); out[f.id] = el ? el.value : ''; });
@@ -352,58 +360,56 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
     });
   }
 
-  /* ---------- formatação pt-BR ---------- */
+  /* ---------- formatação de valores: padrão dólar (1,234.56) ---------- */
+  function group(ints) { return ints.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function fmtMoney(baseStr, currency) {
     if (baseStr === null || baseStr === undefined || baseStr === '') return '—';
     var neg = String(baseStr).trim().charAt(0) === '-';
     var d = String(baseStr).replace(/[^\d]/g, '') || '0';
     while (d.length < 3) d = '0' + d;
-    var ints = d.slice(0, -2), cents = d.slice(-2);
-    var n = ints.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return (neg ? '-' : '') + (currency ? currency + ' ' : '') + n + ',' + cents;
+    return (neg ? '-' : '') + (currency ? currency + ' ' : '') + group(d.slice(0, -2)) + '.' + d.slice(-2);
   }
-  /* "1.000,50" | "1000.50" | "1000" → "100050" (string de centavos) */
-  function parseMoney(input) {
-    var s = String(input || '').trim();
-    if (!s) return null;
-    s = s.replace(/[^\d.,-]/g, '');
+  /* Lê um número no padrão dólar: vírgula = milhar, ponto = decimal. "1,5" e "1.000,50" são recusados. */
+  function usNumber(input) {
+    var s = String(input == null ? '' : input).replace(/[^\d.,-]/g, '');
     var neg = s.charAt(0) === '-'; s = s.replace(/-/g, '');
-    var intPart = s, frac = '';
-    var lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
-    var sep = Math.max(lastComma, lastDot);
-    if (sep >= 0 && s.length - sep - 1 <= 2) { intPart = s.slice(0, sep); frac = s.slice(sep + 1); }
-    intPart = intPart.replace(/[.,]/g, '');
-    frac = (frac + '00').slice(0, 2);
-    var cents = (intPart || '0') + frac;
-    cents = cents.replace(/^0+(?=\d)/, '');
-    if (!/^\d+$/.test(cents)) return null;
-    return (neg ? '-' : '') + cents;
+    if (!/^((\d{1,3}(,\d{3})+|\d+)(\.\d*)?|\.\d+)$/.test(s)) return null;
+    var parts = s.replace(/,/g, '').split('.');
+    return { neg: neg, ints: parts[0] || '0', frac: parts[1] || '' };
+  }
+  /* "1,000.50" | "1000.50" | "1000" → "100050" (string de centavos) */
+  function parseMoney(input) {
+    var n = usNumber(input);
+    if (!n || n.frac.length > 2) return null;
+    var cents = (n.ints + (n.frac + '00').slice(0, 2)).replace(/^0+(?=\d)/, '');
+    return (n.neg ? '-' : '') + cents;
   }
   /* unidades-base de token → decimal legível */
   function fmtUnits(baseStr, decimals) {
     if (baseStr === null || baseStr === undefined || baseStr === '') return '—';
     var d = Number(decimals || 0);
     var s = String(baseStr).replace(/[^\d]/g, '') || '0';
-    if (d === 0) return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (d === 0) return group(s);
     while (s.length <= d) s = '0' + s;
-    var ints = s.slice(0, -d).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     var frac = s.slice(-d).replace(/0+$/, '');
-    return ints + (frac ? ',' + frac : '');
+    return group(s.slice(0, -d)) + (frac ? '.' + frac : '');
   }
   /* decimal → string unidades-base (10^decimals) */
   function parseUnits(input, decimals) {
-    var s = String(input || '').trim().replace(/\./g, '').replace(',', '.');
-    if (!s || isNaN(Number(s))) return null;
-    var parts = s.split('.');
-    var ints = parts[0] || '0', frac = (parts[1] || '');
+    var n = usNumber(input);
     var d = Number(decimals || 0);
-    frac = (frac + Array(d + 1).join('0')).slice(0, d);
-    var out = (ints + frac).replace(/^0+(?=\d)/, '');
-    return /^\d+$/.test(out) ? out : null;
+    if (!n || n.neg || n.frac.length > d) return null;
+    return (n.ints + (n.frac + Array(d + 1).join('0')).slice(0, d)).replace(/^0+(?=\d)/, '');
+  }
+  /* preço decimal vindo da API ("1234.50000000") → "1,234.50000000" */
+  function fmtPrice(v) {
+    var m = /^(-?)(\d+)(\.\d+)?$/.exec(String(v == null ? '' : v).trim());
+    if (!m) return esc(v);
+    return m[1] + group(m[2]) + (m[3] || '');
   }
   function fmtBps(bps) {
     if (bps === null || bps === undefined) return '—';
-    return (Number(bps) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    return (Number(bps) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   }
   function fmtDate(iso) {
     if (!iso) return '—';
@@ -537,7 +543,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
       return '<tr>' +
         '<td><b>' + esc(a.assetCode) + '</b><br><small style="color:var(--muted)">' + esc(a.name) + '</small></td>' +
         '<td>' + statusBadge(a.status) + '</td>' +
-        '<td class="r mono">' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + (a.priceStale ? ' <span class="bdg warn">STALE</span>' : '') + '</td>' +
+        '<td class="r mono">' + fmtPrice(a.referencePrice) + ' ' + esc(a.referenceCurrency) + (a.priceStale ? ' <span class="bdg warn">STALE</span>' : '') + '</td>' +
         '<td>' + cov + '</td>' +
         '<td><small style="color:var(--muted)">' + (a.coverage ? fmtDate(a.coverage.computedAt) : '—') + '</small></td>' +
         '</tr>';
@@ -578,7 +584,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
       return '<tr>' +
         '<td><b>' + esc(a.assetCode) + '</b> · ' + esc(a.symbol || '') + '<br><small style="color:var(--muted)">' + esc(a.name) + '</small></td>' +
         '<td>' + statusBadge(a.status) + '</td>' +
-        '<td class="r mono">' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</td>' +
+        '<td class="r mono">' + fmtPrice(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</td>' +
         '<td>' + (a.redeemable ? '<span class="bdg ok">Resgatável</span>' : '<span class="bdg mut">Não resgatável</span>') + '</td>' +
         '<td class="actions">' +
           '<button class="btn sec sm" onclick="KUSPreg.detail(\'' + esc(a.id) + '\')">Detalhes</button>' +
@@ -648,7 +654,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
           '<span>Símbolo</span><b>' + esc(a.symbol) + '</b>' +
           '<span>Decimais</span><b>' + esc(a.decimals) + '</b>' +
           '<span>Status</span><b>' + esc(a.status) + '</b>' +
-          '<span>Preço ref.</span><b>' + esc(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</b>' +
+          '<span>Preço ref.</span><b>' + fmtPrice(a.referencePrice) + ' ' + esc(a.referenceCurrency) + '</b>' +
           '<span>Emissor</span><b>' + esc((d.issuer && d.issuer.name) || '—') + '</b>' +
           '<span>Supply total</span><b>' + (sup ? fmtUnits(sup.totalSupply, a.decimals) : '—') + '</b>' +
           '<span>Circulante</span><b>' + (sup ? fmtUnits(sup.circulatingSupply, a.decimals) : '—') + '</b>' +
@@ -750,7 +756,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
         { id: 'accountId', label: 'Conta', type: 'select', options: accs.map(function (a) { return { value: a.id, label: a.institution + ' · ' + a.accountNumber + ' (' + a.currency + ')' }; }) },
         { id: 'direction', label: 'Direção', type: 'select', options: [{ value: 'IN', label: 'ENTRADA (IN)' }, { value: 'OUT', label: 'SAÍDA (OUT)' }] },
         { id: 'kind', label: 'Tipo', type: 'select', options: ['DEPOSIT', 'WITHDRAWAL', 'TRANSFER', 'YIELD', 'FEE', 'REDEMPTION_PAYOUT', 'ADJUSTMENT'] },
-        { id: 'amount', label: 'Valor (ex.: 1.000,50)', ph: '0,00', hint: 'Informe no formato brasileiro; será enviado em centavos.' },
+        { id: 'amount', label: 'Valor (ex.: 1,000.50)', ph: '0.00', money: true, hint: 'Formato dólar: vírgula no milhar, ponto nos centavos. Enviado em centavos.' },
         { id: 'currency', label: 'Moeda', type: 'select', options: ['BRL', 'USD', 'EUR'], value: 'BRL' },
         { id: 'assetId', label: 'Ativo vinculado (opcional)', type: 'select', options: [{ value: '', label: '— nenhum —' }].concat(S.assets.map(function (a) { return { value: a.id, label: a.assetCode }; })), value: S.assetId || '' },
         { id: 'reference', label: 'Referência (opcional)' },
@@ -758,7 +764,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
       ], 'Registrar').then(function (v) {
         if (!v) return;
         var cents = parseMoney(v.amount);
-        if (!cents) { toast('Valor inválido. Use o formato 1.000,50.', 'bad'); return; }
+        if (!cents) { toast('Valor inválido. Use o formato 1,000.50.', 'bad'); return; }
         var body = { accountId: v.accountId, direction: v.direction, kind: v.kind, amountBase: cents, currency: v.currency };
         if (v.assetId) body.assetId = v.assetId;
         if (v.reference) body.reference = v.reference.trim();
@@ -934,13 +940,13 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
         { id: 'assetId', label: 'Ativo', type: 'select', options: S.assets.map(function (a) { return { value: a.id, label: a.assetCode }; }), value: S.assetId || S.assets[0].id },
         { id: 'institution', label: 'Instituição' },
         { id: 'instrument', label: 'Instrumento (ex.: CDB, Tesouro Selic)' },
-        { id: 'principal', label: 'Principal (ex.: 100.000,00)', hint: 'Enviado em centavos.' },
+        { id: 'principal', label: 'Principal (ex.: 100,000.00)', money: true, hint: 'Enviado em centavos.' },
         { id: 'currency', label: 'Moeda', type: 'select', options: ['BRL', 'USD'], value: 'BRL' },
         { id: 'startDate', label: 'Início', type: 'date' },
         { id: 'maturityDate', label: 'Vencimento (opcional)', type: 'date' },
         { id: 'liquidityClass', label: 'Classe de liquidez', type: 'select', options: [{ value: 'IMMEDIATE', label: 'Imediata (D+0)' }, { value: 'SCHEDULED', label: 'Agendada (D+N)' }, { value: 'AT_MATURITY', label: 'Só no vencimento' }] },
         { id: 'liquidityDays', label: 'Dias de liquidez (se agendada)', type: 'number' },
-        { id: 'rateBps', label: 'Taxa (bps — ex.: 1200 = 12,00%)', type: 'number' },
+        { id: 'rateBps', label: 'Taxa (bps — ex.: 1200 = 12.00%)', type: 'number' },
         { id: 'rateType', label: 'Tipo de taxa', type: 'select', options: [{ value: 'CONTRACTED', label: 'Contratada' }, { value: 'ESTIMATED', label: 'Estimada' }] },
         { id: 'riskGrade', label: 'Grau de risco (opcional)', ph: 'AAA, AA, A…' },
         { id: 'notes', label: 'Observações (opcional)', type: 'textarea' },
@@ -988,7 +994,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
   };
   KUSPinv.redeem = function (id) {
     formModal('Resgatar investimento', [
-      { id: 'amount', label: 'Valor do resgate (ex.: 10.000,00)' },
+      { id: 'amount', label: 'Valor do resgate (ex.: 10,000.00)', money: true },
       { id: 'proofRef', label: 'Comprovante (opcional)' },
     ], 'Resgatar').then(function (v) {
       if (!v) return;
@@ -1002,7 +1008,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
   };
   KUSPinv.yieldRecv = function (id) {
     formModal('Rendimento recebido', [
-      { id: 'amount', label: 'Valor recebido (ex.: 1.234,56)' },
+      { id: 'amount', label: 'Valor recebido (ex.: 1,234.56)', money: true },
       { id: 'proofRef', label: 'Comprovante (obrigatório)' },
     ], 'Registrar').then(function (v) {
       if (!v) return;
@@ -1015,7 +1021,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
   };
   KUSPinv.accrue = function (id) {
     formModal('Rendimento estimado (provisão)', [
-      { id: 'amount', label: 'Valor estimado acumulado (ex.: 500,00)' },
+      { id: 'amount', label: 'Valor estimado acumulado (ex.: 500.00)', money: true },
       { id: 'note', label: 'Nota (opcional)', type: 'textarea' },
     ], 'Marcar').then(function (v) {
       if (!v) return;
@@ -1068,7 +1074,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
         { id: 'asset', label: 'Ativo', type: 'select', options: S.assets.map(function (a) { return { value: a.assetCode, label: a.assetCode + ' — ' + a.name }; }) },
         { id: 'requesterName', label: 'Nome do solicitante' },
         { id: 'requesterDocument', label: 'CPF/CNPJ do solicitante' },
-        { id: 'tokenAmount', label: 'Quantidade de tokens (ex.: 1.000,5)' },
+        { id: 'tokenAmount', label: 'Quantidade de tokens (ex.: 1,000.5)' },
         { id: 'bank', label: 'Banco de destino' },
         { id: 'account', label: 'Conta de destino (ag/conta ou chave Pix)' },
         { id: 'sourceWallet', label: 'Carteira de origem (opcional)', ph: 'endereço on-chain' },
@@ -1187,7 +1193,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
     } else {
       var pub = latest.publication;
       latestHtml = '<div class="cardrow">' +
-        '<div class="stat"><span>Preço vigente</span><b>' + esc(pub.price) + ' ' + esc(pub.currency || a.referenceCurrency) + '</b>' +
+        '<div class="stat"><span>Preço vigente</span><b>' + fmtPrice(pub.price) + ' ' + esc(pub.currency || a.referenceCurrency) + '</b>' +
           '<small>publicado em ' + fmtDate(pub.publishedAt || pub.createdAt) + '</small></div>' +
         '<div class="stat"><span>Assinatura</span><b>' + (latest.signed ? '<span class="bdg ok">assinado ✓</span>' : '<span class="bdg mut">não assinado</span>') + '</b></div>' +
         '<div class="stat"><span>Validade</span><b>' + (latest.stale ? '<span class="bdg warn">STALE</span>' : '<span class="bdg ok">Válido</span>') + '</b>' +
@@ -1197,7 +1203,7 @@ details.sub .subbody{padding:14px;display:flex;flex-direction:column;gap:12px}
     }
 
     var histRows = hist.map(function (h) {
-      return '<tr><td>' + fmtDate(h.publishedAt || h.createdAt) + '</td><td class="r mono">' + esc(h.price) + ' ' + esc(h.currency || '') + '</td>' +
+      return '<tr><td>' + fmtDate(h.publishedAt || h.createdAt) + '</td><td class="r mono">' + fmtPrice(h.price) + ' ' + esc(h.currency || '') + '</td>' +
         '<td>' + esc(h.source || '—') + '</td>' +
         '<td>' + (h.revokedAt || h.status === 'REVOKED' ? '<span class="bdg bad">REVOGADO</span>' : (h.signed ? '<span class="bdg ok">assinado ✓</span>' : '<span class="bdg mut">—</span>')) + '</td>' +
         '<td>' + (h.revokedAt || h.status === 'REVOKED' ? '' : '<button class="btn sec sm" onclick="KUSPor.revoke(\'' + esc(h.id) + '\')">Revogar</button>') + '</td></tr>';

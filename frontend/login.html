@@ -36,14 +36,21 @@
 
   <main class="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10">
 
-    <!-- Marca -->
-    <div class="mb-6 flex items-center justify-center gap-3">
+    <!-- Voltar para a página inicial (quem chega do site não tinha como sair desta tela) -->
+    <div class="mb-4">
+      <a href="index" id="backHome" class="inline-flex items-center gap-1 text-sm font-semibold text-white/80 hover:text-casa-gold">
+        <span aria-hidden="true">←</span> Voltar para o início
+      </a>
+    </div>
+
+    <!-- Marca (também leva à página inicial) -->
+    <a href="index" class="mb-6 flex items-center justify-center gap-3" aria-label="Casa da Moeda Master Digital — início">
       <img src="./logo-128px-MD.png" width="48" height="48" alt="Mastter Digital" class="h-12 w-12 rounded-full" />
       <span class="leading-tight">
         <span class="block font-display text-lg font-bold text-white">Casa da Moeda</span>
         <span class="block text-[11px] font-semibold uppercase tracking-[0.2em] text-casa-gold">Master Digital</span>
       </span>
-    </div>
+    </a>
 
     <div class="overflow-hidden rounded-3xl bg-white shadow-2xl">
 

@@ -13,6 +13,13 @@
 - **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.
 - **Testes:** página aberta em Chrome headless (arquivo local): link visível, `href` correto, nenhum erro de script; os testes do site (`test_site.py`) não cobrem `login.html` e não foram rodados. Não conferido em produção.
 
+## 2026-12-21 — Pix a 6,9% e swap mostrando o valor a receber
+- **Pedido do responsável:** taxa da Mesa OTC (Pix) em 6,9%; no swap da home, sem percentual de taxa — só quanto o usuário recebe.
+- **Backend:** default de `P2P_FEE_BPS` 580→690 (`env.ts`, `.env.example`). **Produção:** a variável está gravada na Vercel e VENCE o default — regravar como 690.
+- **Frontend:** `P2P_FEE` 0.069 em `index.html`; linha "Taxa da plataforma" → "Você recebe" (valor líquido estimado) em `index.html`/`assets/otc-panels.js`; linhas de percentual removidas da revisão do swap. As taxas continuam sendo cobradas iguais (2% do cofre on-chain).
+- **Transparência:** como os percentuais saíram das telas, `frontend/termos.html` (v1.1) ganhou a seção 17 com todas as taxas; o rodapé do swap aponta para o valor líquido.
+- **Testes:** typecheck limpo; `npm test` 183/183 (caso de produção: R$ 500 → taxa R$ 34,50, líquido R$ 465,50). Página não foi aberta no navegador.
+
 ## 2026-12-21 — Correção: padrões de segurança não ligavam na Vercel (ERR-020)
 - Consulta à produção depois do deploy da blindagem mostrou o CORS ainda aberto. Os padrões dependiam só de `NODE_ENV`; passam a valer também com `VERCEL_ENV=production` (campo `HARDENED`). Testes isolados do `.env` local. `npm test` **183/183**. Detalhe em [ERR-020](11-ERROS-E-SOLUCOES.md). Validação em produção pendente do deploy.
 

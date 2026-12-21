@@ -230,10 +230,11 @@
       var est = (n>0 && price>0) ? (buying ? (n/price)*0.98 : (n*price)*0.98) : 0;
       $('swpRoute').innerHTML='<span class="hop">on-chain</span> <span style="opacity:.5">→</span> <span class="hop">pool</span>';
       $('swpPrice').textContent = price>0 ? ('~ '+price.toFixed(6)+' quote/token') : 'on-chain';
-      $('swpFee').textContent='2% (cofre)'; $('swpLastro').textContent='on-chain'; $('swpTtl').textContent='on-chain';
+      $('swpFee').textContent='—'; $('swpLastro').textContent='on-chain'; $('swpTtl').textContent='on-chain';
       if(!amt || !(n>0)){ $('swpAmtTo').value=''; $('swpMin').textContent='—'; cta.disabled=true; cta.textContent='Informe um valor'; setInfo(false); return; }
       setInfo(true);
       $('swpAmtTo').value = est ? est.toFixed(6) : '—';
+      $('swpFee').textContent = est ? (est.toFixed(6)+' '+state.onchain.toSym) : '—';
       $('swpMin').textContent = (est? est.toFixed(6):'—')+' (estimado)';
       cta.disabled=false; cta.textContent = buying ? 'Comprar (on-chain)' : 'Vender (on-chain)';
     }
@@ -256,7 +257,7 @@
       $('swpAmtTo').value=q.out;
       $('swpRoute').innerHTML=q.route.map(function(r){ return '<span class="hop">'+r+'</span>'; }).join(' <span style="opacity:.5">→</span> ');
       $('swpPrice').textContent=q.price;
-      $('swpFee').textContent=q.feeLabel;
+      $('swpFee').textContent=q.out+' '+state.to; // valor líquido, já com as taxas descontadas
       $('swpLastro').textContent=q.lastro;
       // mínimo a receber após slippage
       var minAtom=(q.outAtom*BigInt(Math.round((100-state.slip)*100)))/10000n;
@@ -323,7 +324,6 @@
           ['Ação', state.onchain.action==='buy'?'Comprar (on-chain)':'Vender (on-chain)'],
           ['Você paga', ($('swpAmtFrom').value||'0')+' '+(state.onchain.action==='buy'?'(quote do pool)':dispSym(ALL[state.from]||{id:state.from}))],
           ['Você recebe (estimado)', ($('swpAmtTo').value||'—')],
-          ['Taxa do cofre', '2% (1% Casa + 1% carteiras)'],
           ['Rede', NET + ' · você assina na carteira'],
         ].map(function(r){ return '<div><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>'; }).join('');
         $('swpReviewModal').classList.add('on');
@@ -336,7 +336,6 @@
         ['Mínimo a receber', (state.minOut||'—')+' '+state.to],
         ['Rota', state.q.route.join(' → ')],
         ['Preço', state.q.price],
-        ['Taxa da plataforma', state.q.feeLabel],
         ['Lastro no cofre', state.q.lastro],
         ['Programa do pool', POOL_PROGRAM.slice(0,4)+'…'+POOL_PROGRAM.slice(-4)],
         ['Tolerância de slippage', state.slip.toString().replace('.',',')+'%'],

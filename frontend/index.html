@@ -464,7 +464,7 @@
       <div class="swp-info" id="swpInfo" style="display:none">
         <div><span class="k">Rota</span><span class="v swp-route" id="swpRoute">—</span></div>
         <div><span class="k">Preço</span><span class="v" id="swpPrice">—</span></div>
-        <div><span class="k">Taxa da plataforma</span><span class="v" id="swpFee">—</span></div>
+        <div><span class="k">Você recebe</span><span class="v" id="swpFee">—</span></div>
         <div><span class="k">Lastro no cofre</span><span class="v swp-gold" id="swpLastro">—</span></div>
         <div><span class="k">Mínimo a receber</span><span class="v" id="swpMin">—</span></div>
         <div>
@@ -507,7 +507,7 @@
         </div>
         <div id="bcMsg" class="swp-legal" style="min-height:18px"></div>
       </div>
-      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC, <span data-net>devnet</span>)</b> e recebe o token; venda faz o inverso. Taxa do cofre 2% (1% Casa + 1% carteiras). Precisa de <b>USDC na <span data-net>devnet</span></b> para comprar.</p>
+      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC, <span data-net>devnet</span>)</b> e recebe o token; venda faz o inverso. O valor em "Você recebe" já vem com as taxas descontadas — veja as <a href="termos#s17" style="text-decoration:underline">taxas nos Termos de Uso</a>. Precisa de <b>USDC na <span data-net>devnet</span></b> para comprar.</p>
     </section>
           </div>
         </div>
@@ -1148,7 +1148,7 @@
       OUTRA: { name: 'Outra',    symbol: '—',    price: null },
     };
 
-    const P2P_FEE = 0.058;
+    const P2P_FEE = 0.069;
     const MIN_BRL = 20;
     const MAX_BRL = 50000;
     const PAY_EXPIRY_SECONDS = 40 * 60;

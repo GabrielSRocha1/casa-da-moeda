@@ -5,6 +5,9 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Pix: taxa da Mesa OTC 5,8% → 6,9%** (`P2P_FEE_BPS` default 690; estimativa do site igual). Em produção vale o valor gravado na Vercel.
+- **Termos de uso v1.1**: seção 17 "Taxas e custos das operações" (Pix 6,9%, spread 1,9%, cofre 2%, taxa de rede).
+- **Swap da home**: a linha "Taxa da plataforma" (percentual) virou "Você recebe" (valor líquido); percentuais saíram também da revisão.
 - **Correção (ERR-020)**: padrões de segurança de produção (CORS fechado, MFA, conferência da entrega)
   não ligavam na Vercel porque dependiam só de `NODE_ENV`; agora valem também por `VERCEL_ENV`. Suíte 183/183.
 - **Página de segurança**: ícone de olho para ver a senha digitada (ativar e desativar o MFA).

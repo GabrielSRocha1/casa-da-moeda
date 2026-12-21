@@ -28,9 +28,17 @@ async function loadEnv() {
 
 const env = await loadEnv();
 // Variáveis do processo (ex.: painel da Vercel) têm prioridade sobre o .env em disco.
-for (const key of ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'API_URL', 'PHONE_VERIFICATION_REQUIRED', 'POOL_API_URL']) {
+for (const key of ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'API_URL', 'PHONE_VERIFICATION_REQUIRED', 'POOL_API_URL', 'SOLANA_PUBLIC_RPC_URL']) {
   if (process.env[key] !== undefined) env[key] = process.env[key];
 }
+// Rede on-chain do SITE = a mesma do backend (FACTORY_*). São dados públicos (cluster, id do
+// programa e mint do quote); a RPC do backend NÃO entra aqui porque carrega chave privada.
+const fromBackend = { SOLANA_CLUSTER: 'FACTORY_CLUSTER', VERUM_PROGRAM_ID: 'FACTORY_PROGRAM_ID', QUOTE_MINT: 'FACTORY_QUOTE_MINT' };
+for (const [pub, src] of Object.entries(fromBackend)) {
+  const v = process.env[src] !== undefined ? process.env[src] : env[src];
+  if (v) env[pub] = v;
+}
+env.SOLANA_CLUSTER = /^mainnet/i.test(env.SOLANA_CLUSTER || '') ? 'mainnet' : 'devnet';
 
 // Lista de permissão: só chaves PÚBLICAS entram no bundle do site.
 // Na Vercel a API é servida na mesma origem (/api), então o default é '' (same-origin).
@@ -43,6 +51,12 @@ const PUBLIC_KEYS = {
   // URL do serviço pool-api (histórico/compra/venda/injeção do pool). Em produção,
   // defina no painel da Vercel; sem valor, usa same-origin (''). Em dev local: :3334.
   POOL_API_URL: process.env.VERCEL ? '' : 'http://localhost:3334',
+  // Rede on-chain usada pelo site ('mainnet' | 'devnet'), id do programa e mint do quote (USDC).
+  SOLANA_CLUSTER: 'devnet',
+  VERUM_PROGRAM_ID: '',
+  QUOTE_MINT: '',
+  // RPC usada PELO NAVEGADOR (opcional; sem valor o site usa a RPC padrão da rede).
+  SOLANA_PUBLIC_RPC_URL: '',
 };
 const publicEnv = {};
 for (const key of Object.keys(PUBLIC_KEYS)) publicEnv[key] = env[key] || PUBLIC_KEYS[key];

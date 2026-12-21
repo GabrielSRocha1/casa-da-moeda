@@ -26,7 +26,13 @@
 
 `P2P_FEE_BPS`(150) · `P2P_MIN_FIAT`(20) · `P2P_MAX_FIAT`(50000) · `ORDER_TTL_MINUTES`(15)
 · `AUTO_SETTLE`(false — PAID já dispara entrega) · `WALLET_NETWORKS`(`solana,evm`) ·
-`PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code sandbox)
+`PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code).
+
+**Pix por chave:** com `PIX_KEY` real, o provedor ativo é `PIX_CHAVE` — cada ordem gera um BR
+Code de verdade (chave + valor + txid próprios) e o dinheiro cai direto na conta da chave. Só o
+valor de sandbox (`pix-sandbox@casadamoeda.dev`, default de dev/test) mantém `SIMULATED_PIX`.
+O provedor ativo aparece em `GET /api/custody` (`pixProvider`). Não há PSP: quem confirma o
+recebimento é o operador, via `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret`.
 
 ## Preços / Solana (leitura)
 
@@ -39,7 +45,7 @@ senão holders toma 429)
 | Variável | Default | Propósito |
 |---|---|---|
 | `DISPATCHER_MODE` | auto | auto = real se houver keypair; `solana` força; `simulated` força mock |
-| `SOLANA_DISPATCH_RPC_URL` / `SOLANA_DISPATCH_CLUSTER` | devnet | rede da ENTREGA (separada do preço!) |
+| `SOLANA_DISPATCH_RPC_URL` / `SOLANA_DISPATCH_CLUSTER` | devnet | rede da ENTREGA (separada do preço!). **Produção = mainnet desde 2026-12-20** (antes estava devnet). Em mainnet os mints BDC/VRC/ESCT nativos entram sozinhos; a tesouraria precisa TER saldo desses tokens |
 | `SOLANA_TREASURY_KEYPAIR_PATH` | — | arquivo local (gitignored, `backend/.secrets/`) |
 | `SOLANA_TREASURY_SECRET_KEY` | — | **base58** (Vercel). ⚠️ Array JSON aqui derruba as rotas (`Non-base58 character`) — array é só p/ CLI |
 | `SOLANA_TOKEN_MINTS` | — | mapa `SYMBOL:mint` por cluster |
@@ -50,6 +56,13 @@ senão holders toma 429)
 address do IDL; produção usa `DDR4r…` mainnet) · `FACTORY_BUYER_KEYPAIR_PATH` /
 `FACTORY_BUYER_SECRET_KEY`(default = tesouraria) · `FACTORY_QUOTE_MINT`(USDC real em
 mainnet: `EPjF…`) · `FACTORY_CASA_RECIPIENT`(carteira que recebe o 1% da Casa)
+
+**Rede do SITE segue o backend:** no build, `frontend/scripts/env.mjs` copia
+`FACTORY_CLUSTER`/`FACTORY_PROGRAM_ID`/`FACTORY_QUOTE_MINT` para o `env.js` como
+`SOLANA_CLUSTER`/`VERUM_PROGRAM_ID`/`QUOTE_MINT` (dados públicos). O navegador usa a RPC
+padrão da rede ou `SOLANA_PUBLIC_RPC_URL` (opcional — NUNCA colocar aqui a RPC do backend,
+porque vai para o navegador). `rpcUrl` em `/api/factory/status` e `/api/custody` sai só com o
+host (sem a chave do provedor).
 
 Sem keypair de comprador → rotas `/api/factory` **não são montadas**.
 

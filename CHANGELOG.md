@@ -5,6 +5,16 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-20
+- **Mainnet de ponta a ponta + Pix por chave**: site passa a usar a rede do backend
+  (RPC/explorer/USDC/programa de mainnet; fim do bloqueio no `contrato.html`); entrega do
+  Pix apontada para mainnet no painel; novo provedor `PIX_CHAVE` (BR Code real por ordem);
+  modal mostra a chave lida do próprio QR; `rpcUrl` dos status públicos sem a chave do
+  provedor (ERR-017/018). Swap sem entrega bloqueado em mainnet. Suíte 158/158.
+- **Limpeza de simulação sem risco**: removido o código morto do antigo "modo Simulação"
+  do `contrato.html`; modal Pix deixa de dizer "Transação simulada" quando a entrega é
+  real; excluídos 9 scripts de demo/fumaça (`demo-*-devnet`, `smoke-*`,
+  `devnet-dispatch-test`, `bank-reserve-bootstrap`) e arquivos locais de demo. Testes e
+  simulações em uso (Pix, dispatcher, Swap, mock dos perpétuos) mantidos.
 - **KYC no celular — câmera (ERR-016)**: quando o navegador nega a câmera sem perguntar,
   "Tirar foto"/"Tirar selfie" abrem a câmera nativa do aparelho (`<input capture>`), com a
   foto reduzida e convertida para JPEG. No desktop, mensagens de erro específicas

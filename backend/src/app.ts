@@ -1,6 +1,6 @@
 import express, { type Express } from 'express';
 import { LEGAL_DISCLAIMER, NATIVE_TOKENS } from './config/constants.js';
-import type { Env } from './config/env.js';
+import { SANDBOX_PIX_KEY, type Env } from './config/env.js';
 import type { DatabaseHandle } from './db/client.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { requestLogger } from './middlewares/request-logger.js';
@@ -32,7 +32,7 @@ import { CofreFeesService } from './modules/cofre-fees/cofre-fees.service.js';
 import { cofreFeesRoutes } from './modules/cofre-fees/cofre-fees.routes.js';
 import { p2pRoutes } from './modules/p2p/p2p.routes.js';
 import { P2PService } from './modules/p2p/p2p.service.js';
-import { SimulatedPixProvider, type PaymentProvider } from './modules/p2p/payments/payment-provider.js';
+import { PixKeyProvider, SimulatedPixProvider, type PaymentProvider } from './modules/p2p/payments/payment-provider.js';
 import { SolanaRpcClient } from './modules/tokens/solana-rpc.js';
 import { tokensRoutes } from './modules/tokens/tokens.routes.js';
 import { TokensService } from './modules/tokens/tokens.service.js';
@@ -67,9 +67,14 @@ export function createApp(deps: AppDeps): AppContainer {
   // ---------------------------------------------------------------- Serviços
   const wallet = new WalletService(env.WALLET_NETWORKS);
   const tokens = new TokensService(db, new SolanaRpcClient(env.SOLANA_RPC_URL));
+  // Pix por chave: com PIX_KEY real, cada ordem gera um BR Code de verdade (valor + txid) para a
+  // chave configurada. Só a chave de sandbox (default de dev/test) mantém o provedor simulado.
+  const pixCfg = { pixKey: env.PIX_KEY, merchantName: env.PIX_MERCHANT_NAME, merchantCity: env.PIX_MERCHANT_CITY };
   const payments =
-    deps.paymentProvider ??
-    new SimulatedPixProvider({ pixKey: env.PIX_KEY, merchantName: env.PIX_MERCHANT_NAME, merchantCity: env.PIX_MERCHANT_CITY });
+    deps.paymentProvider ?? (env.PIX_KEY === SANDBOX_PIX_KEY ? new SimulatedPixProvider(pixCfg) : new PixKeyProvider(pixCfg));
+  if (env.NODE_ENV === 'production' && payments instanceof SimulatedPixProvider) {
+    logger.warn('PIX_KEY está com o valor de sandbox em produção: o Pix gerado NÃO recebe pagamentos reais');
+  }
   const dispatcher = deps.dispatcher ?? buildDispatcher(env, logger);
   const p2p = new P2PService(db, env, tokens, wallet, payments, dispatcher, logger);
   const b2b = new B2BService(db, wallet, logger);
@@ -195,7 +200,8 @@ export function createApp(deps: AppDeps): AppContainer {
       dispatcher instanceof SolanaTokenDispatcher
         ? { mode: 'onchain', ...dispatcher.status() }
         : { mode: 'simulated', dispatcher: dispatcher.name };
-    res.json(status);
+    // Qual provedor de Pix está ativo (PIX_CHAVE = chave real; SIMULATED_PIX = sandbox).
+    res.json({ ...status, pixProvider: payments.name });
   });
 
   // KUSP (camada aditiva) é montado mais abaixo, mas o registry é construído aqui para

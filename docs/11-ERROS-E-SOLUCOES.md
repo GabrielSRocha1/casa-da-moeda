@@ -117,6 +117,24 @@
 - **Testes/validação:** checagem de sintaxe dos scripts inline com `node` (4 scripts, 0 erros). NÃO testado em celular real — validar após o deploy.
 - **Prevenção:** todo uso de `getUserMedia` precisa de alternativa por `<input capture>` no celular; nunca presumir que a rejeição significa "usuário negou".
 
+## ERR-017 — Chave da RPC exposta em endpoint público
+- **Data:** 2026-12-20 · **Componente:** `GET /api/factory/status` e `GET /api/custody`
+- **Erro:** as duas rotas (sem autenticação) devolviam `rpcUrl` completo, com o `api-key` do provedor (Helius) na query string.
+- **Causa raiz:** (confirmada) `status()` do `FactoryClient` e do `SolanaTokenDispatcher` repassavam `cfg.rpcUrl` sem tratar.
+- **Solução:** `shared/redact.ts` → `redactRpcUrl()` devolve só protocolo + host; usado nos dois `status()`.
+- **Arquivos:** `backend/src/shared/redact.ts`, `factory-client.ts`, `solana-dispatcher.ts`
+- **Testes/validação:** `unit.test.ts` (redactRpcUrl); probe pós-deploy das duas rotas.
+- **Prevenção:** nenhuma URL com credencial sai em resposta de API; a chave exposta deve ser ROTACIONADA no provedor (ficou pública por ~10 dias).
+
+## ERR-018 — Site em devnet com backend em mainnet
+- **Data:** 2026-12-20 · **Componente:** `wallet-actions.js`, `otc-panels.js`, `contrato.html`; env de produção
+- **Erro:** em produção o backend montava transações de mainnet (`FACTORY_CLUSTER=mainnet`), mas o site tinha RPC/explorer/USDC de devnet fixos no código e o `contrato.html` bloqueava a mainnet — nenhuma operação on-chain do site podia concluir. A entrega do Pix (`SOLANA_DISPATCH_CLUSTER`) também estava em devnet, sem mints configurados.
+- **Causa raiz:** (confirmada) a rede do site era constante no código, sem ligação com a do backend; o env do dispatcher nunca foi migrado.
+- **Solução:** `env.mjs` publica `SOLANA_CLUSTER`/`VERUM_PROGRAM_ID`/`QUOTE_MINT` a partir dos `FACTORY_*`; o site lê daí. `SOLANA_DISPATCH_CLUSTER=mainnet` e `SOLANA_DISPATCH_RPC_URL` de mainnet no painel (Production). `payCasa` (swap sem entrega) recusa em mainnet.
+- **Arquivos:** `frontend/scripts/env.mjs`, `frontend/assets/wallet-actions.js`, `otc-panels.js`, `contrato.html`, `index.html`
+- **Testes/validação:** geração do `env.js` com `FACTORY_CLUSTER=mainnet` conferida; probes pós-deploy (`env.js`, `/api/custody`). Sem transação real de mainnet executada.
+- **Prevenção:** a rede do site vem de UMA fonte (env do backend); não fixar cluster/RPC no código.
+
 ---
 
 ## Modelo para novas entradas

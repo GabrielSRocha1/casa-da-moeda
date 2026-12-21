@@ -21,6 +21,7 @@ import {
 import bs58 from 'bs58';
 import { loadTreasuryKeypair } from '../p2p/custody/solana-dispatcher.js';
 import type { Logger } from '../../shared/logger.js';
+import { redactRpcUrl } from '../../shared/redact.js';
 
 // @coral-xyz/anchor é CommonJS: sob ESM os named exports (BN, Program…) não são detectados.
 const require = createRequire(import.meta.url);
@@ -266,7 +267,8 @@ export class FactoryClient {
     return {
       programId: this.programId.toBase58(),
       cluster: this.cfg.cluster,
-      rpcUrl: this.cfg.rpcUrl,
+      // Só o host: a URL completa carrega a chave do provedor de RPC e este status é público.
+      rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
       signer: this.signerAddress,
       defaultQuoteMint: this.defaultQuoteMint?.toBase58() ?? null,
       casaRecipient: this.casaRecipient.toBase58(),

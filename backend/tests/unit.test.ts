@@ -3,7 +3,9 @@ import { findComplianceViolations, normalizeCategory } from '../src/modules/b2b/
 import { ORDER_TRANSITIONS, canTransition } from '../src/modules/p2p/order-status.js';
 import { buildPixBrCode, crc16ccitt } from '../src/modules/p2p/payments/brcode.js';
 import { WalletService, toChecksumAddress } from '../src/modules/wallet/wallet.service.js';
+import { PixKeyProvider, SimulatedPixProvider } from '../src/modules/p2p/payments/payment-provider.js';
 import { divRound, fromUnits, parseFiatToCents, percentChange, toUnits } from '../src/shared/money.js';
+import { redactRpcUrl } from '../src/shared/redact.js';
 import { EVM_CHECKSUMMED, offCurveSolanaAddress, solanaAddress } from './helpers.js';
 
 describe('money (aritmética exata)', () => {
@@ -126,5 +128,36 @@ describe('Máquina de estados da ordem', () => {
     expect(canTransition('PENDING', 'COMPLETED')).toBe(false);
     expect(canTransition('COMPLETED', 'CANCELLED')).toBe(false);
     expect(ORDER_TRANSITIONS.EXPIRED).toEqual([]);
+  });
+});
+
+describe('redactRpcUrl (não vaza a chave do provedor de RPC)', () => {
+  it('remove query string, caminho e credenciais', () => {
+    expect(redactRpcUrl('https://mainnet.helius-rpc.com/?api-key=SEGREDO')).toBe('https://mainnet.helius-rpc.com');
+    expect(redactRpcUrl('https://x.quiknode.pro/SEGREDO/')).toBe('https://x.quiknode.pro');
+    expect(redactRpcUrl('https://user:SEGREDO@rpc.exemplo.com:8899/a')).toBe('https://rpc.exemplo.com:8899');
+    expect(redactRpcUrl('https://api.devnet.solana.com')).toBe('https://api.devnet.solana.com');
+  });
+  it('não devolve o texto original quando a URL é inválida', () => {
+    expect(redactRpcUrl('SEGREDO sem formato')).toBe('[rpc]');
+  });
+});
+
+describe('provedores de Pix', () => {
+  const cfg = { pixKey: 'recebedor@exemplo.com', merchantName: 'Casa da Moeda', merchantCity: 'Sao Paulo' };
+  const input = { orderId: 'o1', txid: 'CMMD123ABC', amount: '150.00', expiresAt: new Date(Date.now() + 60_000), description: 'Ordem' };
+  it('Pix por chave gera BR Code real com a chave, o valor e o txid da ordem', async () => {
+    const c = await new PixKeyProvider(cfg).createPixCharge(input);
+    expect(c.provider).toBe('PIX_CHAVE');
+    expect(c.simulated).toBe(false);
+    expect(c.pixCopyPaste).toContain('0121recebedor@exemplo.com');
+    expect(c.pixCopyPaste).toContain('5406150.00');
+    expect(c.pixCopyPaste).toContain('0510CMMD123ABC');
+    expect(c.pixCopyPaste.slice(-4)).toBe(crc16ccitt(c.pixCopyPaste.slice(0, -4)));
+  });
+  it('o provedor de sandbox continua marcado como simulado', async () => {
+    const c = await new SimulatedPixProvider(cfg).createPixCharge(input);
+    expect(c.provider).toBe('SIMULATED_PIX');
+    expect(c.simulated).toBe(true);
   });
 });

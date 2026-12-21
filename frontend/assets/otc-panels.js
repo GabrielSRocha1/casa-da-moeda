@@ -83,7 +83,7 @@
             var r = kind === 'buy'
               ? await WA.buyToken({ tokenMint: mint, amount: $('bcAmount').value })
               : await WA.sellToken({ tokenMint: mint, amount: $('bcAmount').value });
-            linkify(bcMsg((kind === 'buy' ? 'Compra' : 'Venda') + ' concluída on-chain (devnet). ', true), r.explorer);
+            linkify(bcMsg((kind === 'buy' ? 'Compra' : 'Venda') + ' concluída on-chain (' + ((window.WalletActions && WalletActions.CLUSTER) || 'devnet') + '). ', true), r.explorer);
           } catch (e) { bcMsg((kind === 'buy' ? 'Compra' : 'Venda') + ': ' + ((e && e.message) || e), false); }
           finally { $('bcBuy').disabled = false; $('bcSell').disabled = false; }
         }
@@ -96,7 +96,8 @@
     'use strict';
     // ---- Programa do pool fixo no código (proteção da seção 8 do prompt de swap) ----
     // MERGE verum_protocol: o cofre agora é o programa unificado (um único ID).
-    var POOL_PROGRAM = (window.CMMD_ENV && (window.CMMD_ENV.VERUM_PROGRAM_ID || window.CMMD_ENV.POOL_PROGRAM)) || '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG';
+    var POOL_PROGRAM = (window.CMMD_ENV && (window.CMMD_ENV.VERUM_PROGRAM_ID || window.CMMD_ENV.POOL_PROGRAM)) || ((window.CMMD_ENV && window.CMMD_ENV.SOLANA_CLUSTER === 'mainnet') ? 'DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn' : '2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG');
+    var NET = (window.CMMD_ENV && window.CMMD_ENV.SOLANA_CLUSTER === 'mainnet') ? 'mainnet' : 'devnet';
 
     // ---- Parâmetros de política (seções 3/4 do prompt de preço; seção 4 do swap) ----
     var FEE_TOKEN_BPS = 30;   // 0,30% por perna de token
@@ -355,7 +356,7 @@
           ['Você paga', ($('swpAmtFrom').value||'0')+' '+(state.onchain.action==='buy'?'(quote do pool)':dispSym(ALL[state.from]||{id:state.from}))],
           ['Você recebe (estimado)', ($('swpAmtTo').value||'—')],
           ['Taxa do cofre', '2% (1% Casa + 1% carteiras)'],
-          ['Rede', 'devnet · você assina na carteira'],
+          ['Rede', NET + ' · você assina na carteira'],
         ].map(function(r){ return '<div><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>'; }).join('');
         $('swpReviewModal').classList.add('on');
         return;
@@ -389,15 +390,16 @@
             : await WalletActions.sellToken({ tokenMint: state.onchain.mint, amount: state.onchain.amount });
           $('swpReviewModal').classList.remove('on');
           st.className='swp-state on ok';
-          st.innerHTML=(state.onchain.action==='buy'?'Compra':'Venda')+' concluída on-chain (devnet). <a href="'+rr.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
+          st.innerHTML=(state.onchain.action==='buy'?'Compra':'Venda')+' concluída on-chain ('+NET+'). <a href="'+rr.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
           return;
         }
+        if(NET==='mainnet') throw new Error('esta troca ainda não está disponível na mainnet. Use as moedas de pool (compra/venda atômica).');
         st.className='swp-state on warn'; st.textContent='Conecte e assine na sua carteira…';
         if(!WalletActions.address()) await WalletActions.connect();
         var r=await WalletActions.payCasa({ asset: settle, amount: amt });
         $('swpReviewModal').classList.remove('on');
         st.className='swp-state on ok';
-        st.innerHTML='Swap assinado (devnet): perna de pagamento enviada em '+settle+'. A entrega de '+state.to+' é liquidação (demo). <a href="'+r.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
+        st.innerHTML='Swap assinado ('+NET+'): perna de pagamento enviada em '+settle+'. A entrega de '+state.to+' é liquidação (demo). <a href="'+r.explorer+'" target="_blank" rel="noopener" style="color:#F5C400;text-decoration:underline">ver no Explorer</a>';
       }catch(e){ st.className='swp-state on err'; st.textContent='Swap: '+((e&&e.message)||e); }
     }
 

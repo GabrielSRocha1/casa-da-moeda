@@ -10,7 +10,7 @@
 ## API própria (Express — mesma origem em produção)
 
 ### Infra
-- `GET /health` — ping do banco. `GET /api` — índice. `GET /api/custody` — modo do dispatcher.
+- `GET /health` — ping do banco. `GET /api` — índice. `GET /api/custody` — modo do dispatcher, rede da entrega e `pixProvider` (`PIX_CHAVE`/`SIMULATED_PIX`); `rpcUrl` só com o host.
 - `GET /api/geo` — `{ country }` do IP (header `x-vercel-ip-country` da borda da Vercel;
   `null` fora dela). Consumido por `frontend/assets/geo.js` para idioma automático e DDI
   sugerido — conveniência de UI, nunca segurança.

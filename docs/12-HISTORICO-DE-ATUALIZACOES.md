@@ -8,6 +8,25 @@
 
 ---
 
+## 2026-12-20 — Mainnet de ponta a ponta + Pix por chave
+- **Objetivo:** conferir a configuração de mainnet e deixar produção coerente; Pix dinâmico por chave.
+- **Conferência (antes):** programa `DDR4r…` executável na mainnet; `/api/factory/status` = mainnet, signer `D9GJjY…`, USDC `EPjF…`, casa `ERAo8v…`; `/api/factory/pools` = `[]` (nenhum pool). Tesouraria: 0,33 SOL e nenhum token SPL. Problemas: entrega do Pix em devnet sem mints (ERR-018), site com devnet fixo (ERR-018), chave da RPC exposta (ERR-017).
+- **Site:** rede vem do backend via `env.js` (`SOLANA_CLUSTER`, `VERUM_PROGRAM_ID`, `QUOTE_MINT`, `SOLANA_PUBLIC_RPC_URL` opcional). `wallet-actions.js` escolhe RPC/explorer/USDC pela rede e preenche os rótulos `[data-net]`; `contrato.html` abre na rede do backend, sem bloqueio de mainnet (a outra rede fica desabilitada); `payCasa` recusa em mainnet.
+- **Pix:** novo `PixKeyProvider` (`PIX_CHAVE`, `simulated:false`) quando `PIX_KEY` ≠ sandbox; aviso no log se produção subir com a chave de sandbox; `/api/custody` ganhou `pixProvider`. O modal lê a chave do próprio BR Code da ordem (antes era um e-mail fixo no HTML).
+- **Segurança:** `rpcUrl` dos status públicos sai só com o host (ERR-017).
+- **Env de produção (painel Vercel):** `SOLANA_DISPATCH_CLUSTER=mainnet` (Preview segue devnet) e `SOLANA_DISPATCH_RPC_URL` = RPC de mainnet.
+- **Testes:** `npm run typecheck` limpo; `npm test` **158/158** (novos: redactRpcUrl, provedores de Pix, ordem com chave real, `pixProvider`). Sintaxe dos scripts do site conferida com `node`. Nenhuma transação real de mainnet foi executada.
+- **Pendências:** fundar a tesouraria com BDC/VRC/ESCT; tela/rotina de confirmação do Pix; rotacionar a chave Helius exposta; confirmar que `PIX_KEY` de produção é a chave certa (valor é Sensitive, não legível).
+
+## 2026-12-20 — Limpeza de simulação sem risco (código morto, rótulo e scripts de demo)
+- **Objetivo:** remover o que era simulação/demonstração e não afeta o funcionamento, a pedido do responsável. Pix simulado, dispatcher simulado, painel de Swap, ativos mock dos perpétuos e fallback de preços NÃO foram tocados (dependem de decisão de produto ou de PSP real).
+- **`contrato.html`:** removidas as sobras do antigo "modo Simulação" — variável `MODE` (sempre `'real'`) e suas 4 checagens, variável `SIM`, placeholder e texto `(simulação)`. Comportamento idêntico.
+- **`index.html` + `i18n.js`:** o modal de pagamento dizia "Transação simulada:" sempre. Agora mostra "Transação:" e só usa "Transação simulada:" quando o evento COMPLETED da linha do tempo traz a nota padrão "— simulado". Limite conhecido: se quem concluir a ordem enviar uma nota própria, a marca de simulado não aparece (o DTO não expõe o campo; não mexi no contrato da API).
+- **Arquivos excluídos do git:** `backed-token-factory/scripts/demo-all-devnet.mjs`, `demo-fees-devnet.mjs`, `demo-reflection-devnet.mjs`, `smoke-custom-devnet.mjs`; `backend/smoke-verum.mjs`, `smoke-verum-3.mjs`, `smoke-verum-4.mjs`; `backend/scripts/devnet-dispatch-test.ts`, `bank-reserve-bootstrap.ts` (este importava o módulo `bank-reserve`, que não existe em `src/modules`). Nenhum era referenciado por package.json, código ou docs.
+- **Arquivos locais excluídos (fora do git):** `backend/.bank-demo/` (chaves de oráculo da demo localnet), `backed-token-factory/.test-dist/` (saída de build dos testes, regenerável), `mastter-factory/_test_out.log`, `_warm.log`.
+- **Mantidos:** todas as suítes de teste e os scripts que as rodam (`_wsl_test*.sh`, `localnet-test.sh`, `localnet-e2e.*`).
+- **Testes:** sintaxe dos scripts inline de `index.html` (4) e `contrato.html` (2) e do `i18n.js` conferida com `node` — 0 erros; `npm run typecheck` do backend limpo. Sem teste em navegador.
+
 ## 2026-12-20 — KYC: câmera nativa do aparelho como alternativa no celular (ERR-016)
 - **Objetivo:** no celular, "Tirar foto"/"Tirar selfie" mostrava só o erro em vermelho, sem o navegador pedir a permissão da câmera.
 - **Frontend (`index.html`):** `P2P.startCamera` continua tentando `getUserMedia` (o prompt aparece quando o navegador permite); se falhar ou não existir, em celular abre a câmera nativa por dois inputs ocultos novos (`#p2pDocCap` `capture="environment"`, `#p2pSelfieCap` `capture="user"`). Depois da primeira falha, os toques seguintes abrem a câmera nativa direto, dentro do gesto do usuário. A foto nativa é reduzida (máx. 1600px) e convertida para JPEG 0,85 antes de ir para a pré-visualização — cabe no limite de 8 MB do `/api/kyc`.

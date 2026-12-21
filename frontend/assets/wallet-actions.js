@@ -1,5 +1,5 @@
 /* =========================================================
-   Wallet Actions — ações NÃO-CUSTODIAIS (devnet) assinadas
+   Wallet Actions — ações NÃO-CUSTODIAIS assinadas (rede = a do backend)
    pela carteira do usuário (Verum / Phantom / Solflare).
    A plataforma/backend NUNCA movem fundos: o usuário assina
    cada transação na própria carteira.
@@ -14,8 +14,15 @@
   var E = window.CMMD_ENV || {};
   var WEB3_URL = E.WEB3_URL || 'https://esm.sh/@solana/web3.js@1.98.0';
   var SPL_URL = E.SPL_URL || 'https://esm.sh/@solana/spl-token@0.4.9?deps=@solana/web3.js@1.98.0';
-  // RPC de devnet: Helius (sem os rate limits da pública). Pode sobrescrever via CMMD_ENV.RPC_DEVNET.
-  var RPC = E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=8a08d39d-8d3d-4bb8-8741-54e0c54face0';
+  // Rede on-chain: vem do env.js (gerado a partir do FACTORY_CLUSTER do backend). O backend monta
+  // as transações para UMA rede; o site precisa enviar para a mesma, senão a tx é rejeitada.
+  var CLUSTER = E.SOLANA_CLUSTER === 'mainnet' ? 'mainnet' : 'devnet';
+  var MAINNET = CLUSTER === 'mainnet';
+  // RPC do navegador: Helius (sem os rate limits da pública). Sobrescreva com SOLANA_PUBLIC_RPC_URL.
+  var HELIUS_KEY = '8a08d39d-8d3d-4bb8-8741-54e0c54face0';
+  var RPC = E.SOLANA_PUBLIC_RPC_URL
+    || (MAINNET ? 'https://mainnet.helius-rpc.com/?api-key=' + HELIUS_KEY
+                : (E.RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=' + HELIUS_KEY));
 
   var w3 = null, spl = null, WALLET = null;
 
@@ -32,7 +39,7 @@
   }
   function rpc() { return new w3.Connection(RPC, 'confirmed'); }
   function address() { return WALLET; }
-  function expl(sig) { return 'https://explorer.solana.com/tx/' + sig + '?cluster=devnet'; }
+  function expl(sig) { return 'https://explorer.solana.com/tx/' + sig + (MAINNET ? '' : '?cluster=devnet'); }
   var B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
   async function connect() {
@@ -161,7 +168,7 @@
     if (!B58.test(String(opts.to || ''))) throw new Error('Endereço de destino inválido (base58).');
     var owner = new w3.PublicKey(WALLET), dest = new w3.PublicKey(opts.to), mintPk = new w3.PublicKey(opts.mint);
     var info = await c.getAccountInfo(mintPk);
-    if (!info) throw new Error('Token (mint) não encontrado na devnet.');
+    if (!info) throw new Error('Token (mint) não encontrado na ' + CLUSTER + '.');
     var tokenProgram = info.owner; // SPL clássico ou Token-2022 (detectado pelo dono do mint)
     var mintData = await spl.getMint(c, mintPk, 'confirmed', tokenProgram);
     var decimals = mintData.decimals;
@@ -185,12 +192,15 @@
      não-custodial. Aqui o usuário ASSINA o pagamento real (SOL/USDC) à tesouraria
      da Casa; a entrega/liquidação do ativo é etapa de demonstração à parte. */
   var CASA = E.CASA_TREASURY || 'AJzzH4oHWPbsMSCaCWD7Yy4ha64sYRwstWjdj1QfPrXv';
-  var USDC = E.USDC_DEVNET || '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU';
+  var USDC = E.QUOTE_MINT || (MAINNET ? 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' : (E.USDC_DEVNET || '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'));
 
   function mintOf(asset) { return asset === 'USDC' ? USDC : asset; }
 
   // Paga `amount` do `asset` ('SOL' | 'USDC' | <mint base58>) para a tesouraria da Casa.
   async function payCasa(opts) {
+    // Na mainnet NÃO há entrega automática do ativo de destino: cobrar aqui seria receber dinheiro
+    // real sem contrapartida. Só as moedas de pool (compra/venda atômica) operam na mainnet.
+    if (MAINNET) throw new Error('Esta troca ainda não está disponível na mainnet. Use as moedas de pool (compra/venda atômica).');
     var dest = opts.to || CASA;
     if (opts.asset === 'SOL') return transferSol({ amount: opts.amount, to: dest });
     return transferToken({ mint: mintOf(opts.asset), amount: opts.amount, to: dest });
@@ -252,6 +262,16 @@
     return { sig: sig, tokenMint: out.tokenMint, pool: out.pool, explorer: expl(sig) };
   }
 
+  // Preenche os rótulos de rede do HTML: [data-net] recebe o nome da rede; [data-net-dev-only]
+  // some na mainnet (avisos de "rede de teste").
+  function paintNet() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-net]'), function (el) {
+      el.textContent = el.getAttribute('data-net') === 'cap' ? (MAINNET ? 'Mainnet' : 'Devnet') : CLUSTER;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-net-dev-only]'), function (el) { el.hidden = MAINNET; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintNet); else paintNet();
+
   window.WalletActions = {
     connect: connect,
     address: address,
@@ -265,6 +285,9 @@
     sellToken: sellToken,
     createPool: createPool,
     explorer: expl,
+    CLUSTER: CLUSTER,
+    MAINNET: MAINNET,
+    RPC_URL: RPC,
     CASA: CASA,
     USDC: USDC,
   };

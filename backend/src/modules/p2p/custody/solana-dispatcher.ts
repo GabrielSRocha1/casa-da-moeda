@@ -13,6 +13,7 @@ import {
 import bs58 from 'bs58';
 import type { DispatchInput, DispatchResult, TokenDispatcher } from './token-dispatcher.js';
 import type { Logger } from '../../../shared/logger.js';
+import { redactRpcUrl } from '../../../shared/redact.js';
 
 export interface SolanaDispatcherConfig {
   rpcUrl: string;
@@ -91,7 +92,8 @@ export class SolanaTokenDispatcher implements TokenDispatcher {
     return {
       dispatcher: this.name,
       cluster: this.cfg.cluster,
-      rpcUrl: this.cfg.rpcUrl,
+      // Só o host: a URL completa carrega a chave do provedor de RPC e /api/custody é público.
+      rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
       treasury: this.treasuryAddress,
       mints: Object.fromEntries([...this.mints].map(([sym, m]) => [sym, m.toBase58()])),
     };

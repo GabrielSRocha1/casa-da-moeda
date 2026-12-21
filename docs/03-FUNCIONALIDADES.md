@@ -28,10 +28,10 @@
 |---|---|---|
 | Ordem com cotação travada, TTL 15 min, idempotência | **Real** | `p2p_orders` + eventos append-only |
 | Gate de KYC aprovado | **Real (flag)** | `KYC_REQUIRED_FOR_P2P` (confirmar valor em prod — PENDENTE DE VALIDAÇÃO) |
-| QR/copia-e-cola Pix | **Simulado** | `SimulatedPixProvider` é o ÚNICO provider — BR Code sandbox; **nenhum PSP real integrado** |
+| QR/copia-e-cola Pix | **Real (por chave)** | `PixKeyProvider` (`PIX_CHAVE`) quando `PIX_KEY` é real: BR Code com chave + valor + txid por ordem, pago direto na conta da chave. Sandbox (`SIMULATED_PIX`) só em dev/test. Sem PSP: não há aviso automático de recebimento |
 | Confirmação de pagamento | **Manual/externa** | `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret` |
-| Entrega do token na carteira | **Condicional** | `SolanaTokenDispatcher` (transferência SPL REAL) só com keypair da tesouraria; sem ela, `Simulated` (hash falso). Em produção a tesouraria `D9GJjY…` está configurada (mainnet) |
-| Rótulos da UI | **Inconsistente** | Modal ainda diz "Transação simulada" mesmo quando o hash é real — corrigir rótulo (pendência de UI) |
+| Entrega do token na carteira | **Condicional** | `SolanaTokenDispatcher` (transferência SPL REAL) só com keypair da tesouraria; sem ela, `Simulated` (hash falso). Produção: tesouraria `D9GJjY…`, rede de entrega **mainnet** desde 2026-12-20 (estava devnet). ⚠️ Em 2026-12-20 a tesouraria tinha 0,33 SOL e **nenhum** BDC/VRC/ESCT — sem saldo a entrega falha e a ordem fica PAID |
+| Rótulos da UI | **Corrigido (2026-12-20)** | Modal mostra "Transação:"; só diz "Transação simulada:" quando a linha do tempo da ordem registra a entrega como simulada (nota padrão do backend) |
 
 ## Cofre de cunhagem (vault/verum_protocol)
 
@@ -41,7 +41,7 @@
 | Comprar/vender no cofre (2 fases; taxa 2% = 1% Casa + 1% split) | **Real (devnet)** | `buy-tx`/`sell-tx` não-custodial; `validate-2pct.mjs` 10/10 |
 | Histórico do pool / holders / distribuição | **Real** | `GET /api/factory/pool/:mint/history` (EventParser) e `GET /api/holders/:mint` |
 | Compra custodial (hot wallet compra p/ usuário) | **Real (gated)** | `POST /api/factory/buy` com webhook secret |
-| Operação em **mainnet** pela UI | **Pendente** | Programa DDR4r… LIVE e backend prod aponta p/ ele, mas `contrato.html` mantém default devnet + `mainnetBlocked()` — atualizar UI é a pendência |
+| Operação em **mainnet** pela UI | **Real (2026-12-20)** | Site segue a rede do backend (`SOLANA_CLUSTER` no `env.js`): RPC, explorer, USDC e id do programa de mainnet em `wallet-actions.js`, `otc-panels.js` e `contrato.html`; o bloqueio de mainnet saiu. Nenhum pool criado em mainnet ainda |
 | Taxas do cofre (config off/única/evolutiva por mint) | **Real** | `/api/cofre-fees` (write-once por mint) |
 
 ## Swap (painel da home)
@@ -50,7 +50,7 @@
 |---|---|---|
 | Cotação/regra anti-drenagem | **Simulado** | Tabela de ativos hardcoded em `otc-panels.js` (rotulado "SIMULAÇÃO"); motor BigInt validado por testes de propriedade |
 | Execução p/ moedas de pool | **Real (devnet)** | Usa `buyToken/sellToken` atômicos do cofre |
-| Execução p/ demais ativos | **Parcial** | Só a perna de pagamento (`payCasa`) é real; entrega é "demo" declarada |
+| Execução p/ demais ativos | **Bloqueado em mainnet** | Em devnet só a perna de pagamento (`payCasa`) é real e a entrega é "demo". Em mainnet `payCasa` recusa: cobraria dinheiro real sem entregar nada |
 | Programa on-chain de swap (allowlist, tetos, depeg, pausa) | **Pendente** | Especificado nos prompts; não implementado |
 
 ## KYC
@@ -80,15 +80,15 @@
 | B2B: solicitação de token / parceria | **Real** | Grava `business_token_requests`/`business_applications`; emissão é manual |
 | Página do contrato restrita | **Real** | Gate `GET /api/access/contrato` + links ocultos |
 | i18n PT/ES/EN | **Real** | `i18n.js` |
-| Lastro bancário (release por saldo em conta, atestação M-de-N) | **Parcial (não wired)** | Código on-chain no `verum_protocol::pool` + demo localnet; **módulo backend `bank-reserve` NÃO está em `src/modules`** (só scripts). Não é funcionalidade de produção |
+| Lastro bancário (release por saldo em conta, atestação M-de-N) | **Parcial (não wired)** | Código on-chain no `verum_protocol::pool`; **módulo backend `bank-reserve` NÃO está em `src/modules`** (o script de bootstrap da demo localnet, que dependia dele, foi removido em 2026-12-20). Não é funcionalidade de produção |
 | Cunhagem Token-2022 customizável (aba antiga) | **Removido** | Commit `bbb57c0` removeu as 3 camadas; tabelas `token_configs` órfãs no banco |
 
 ## Pendências consolidadas (o que falta para "tudo real")
 
-1. **PSP Pix real** (Asaas/Efí/MP…) — interface pronta (`PaymentProvider`), falta integração + webhook assinado.
-2. **UI mainnet** no `contrato.html` (default + desbloquear escrita) — backend já está em mainnet.
+1. **Confirmação do Pix**: o Pix por chave não avisa o recebimento — falta tela de operador (hoje é `PATCH` manual com `x-webhook-secret`) ou um PSP com webhook.
+2. **Fundar a tesouraria** `D9GJjY…` em mainnet com BDC/VRC/ESCT para a entrega do Pix funcionar.
 3. **Programa on-chain do swap** + cotação real (substituir tabela fixa).
 4. **Provedor KYC automático** (quando contratado).
-5. **Rótulos "simulado"** desatualizados no modal P2P.
+5. ~~Rótulos "simulado" desatualizados no modal P2P~~ — resolvido em 2026-12-20.
 6. Ativar MFA obrigatório p/ admin (checklist em [07-DEPLOY](07-DEPLOY.md#ativar-mfa-admin)).
 7. `FACTORY_RPC_URL` dedicado de mainnet (hoje PENDENTE DE VALIDAÇÃO qual RPC está no painel).

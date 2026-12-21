@@ -20,6 +20,8 @@ export async function buildTestApp(envOverrides: Record<string, unknown> = {}, e
     AUTO_SETTLE: 'false',
     // Testes nunca fazem transferências on-chain reais; isola do .env local.
     DISPATCHER_MODE: 'simulated',
+    // Idem para o Pix: a chave real do .env local não entra nos testes (sandbox = provedor simulado).
+    PIX_KEY: 'pix-sandbox@casadamoeda.dev',
     // O gate de e-mail do cadastro tem suíte própria (auth.test.ts); os demais testes
     // registram contas direto, sem o passo do código.
     REGISTER_EMAIL_CODE_REQUIRED: 'false',

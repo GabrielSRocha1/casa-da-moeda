@@ -433,3 +433,31 @@ describe('C. Emissão B2B', () => {
     expect((await api().get('/api/b2b/tokens/requests/qualquer')).status).toBe(400);
   });
 });
+
+// ===================================================================== Pix por chave
+describe('Pix por chave (PIX_KEY real)', () => {
+  it('sandbox: /api/custody informa o provedor simulado', async () => {
+    const res = await api().get('/api/custody');
+    expect(res.status).toBe(200);
+    expect(res.body.pixProvider).toBe('SIMULATED_PIX');
+  });
+
+  it('chave real: ordem sai com BR Code da chave, não simulado', async () => {
+    const real = await buildTestApp({ PIX_KEY: 'recebedor@exemplo.com' });
+    try {
+      const custody = await request(real.app).get('/api/custody');
+      expect(custody.body.pixProvider).toBe('PIX_CHAVE');
+
+      const res = await request(real.app)
+        .post('/api/p2p/orders')
+        .send({ assetSymbol: 'bdc', fiatAmount: 500, userWalletAddress: solanaAddress() });
+      expect(res.status).toBe(201);
+      expect(res.body.data.payment.provider).toBe('PIX_CHAVE');
+      expect(res.body.data.payment.simulated).toBe(false);
+      expect(res.body.data.payment.pixCopyPaste).toContain('0121recebedor@exemplo.com');
+      expect(res.body.data.payment.pixCopyPaste).toContain('5406500.00');
+    } finally {
+      await real.close();
+    }
+  });
+});

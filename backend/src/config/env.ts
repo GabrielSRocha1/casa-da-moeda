@@ -19,6 +19,8 @@ const csv = (def: string) =>
     .transform((v) => (v ?? def).split(',').map((s) => s.trim()).filter(Boolean));
 
 const DEV_WEBHOOK_SECRET = 'dev-webhook-secret-change-me';
+/** Chave Pix de sandbox (default de dev/test): com ela o Pix gerado é SIMULADO. */
+export const SANDBOX_PIX_KEY = 'pix-sandbox@casadamoeda.dev';
 
 const EnvSchema = z
   .object({
@@ -45,7 +47,8 @@ const EnvSchema = z
 
     WALLET_NETWORKS: csv('solana,evm').pipe(z.array(z.enum(['solana', 'evm'])).min(1)),
 
-    PIX_KEY: z.string().min(1).max(77).default('pix-sandbox@casadamoeda.dev'),
+    /** Chave Pix que RECEBE os pagamentos. Com o valor de sandbox (default) o Pix é simulado. */
+    PIX_KEY: z.string().min(1).max(77).default(SANDBOX_PIX_KEY),
     PIX_MERCHANT_NAME: z.string().min(1).default('CASA DA MOEDA MASTER'),
     PIX_MERCHANT_CITY: z.string().min(1).default('SAO PAULO'),
 

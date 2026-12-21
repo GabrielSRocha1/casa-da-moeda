@@ -495,9 +495,9 @@
         <!-- Painel: Comprar / Vender (pool) -->
         <div data-otc-panel="pool" class="hidden">
           <div data-no-auth class="rounded-3xl bg-casa-navy p-3 shadow-card sm:p-5">
-    <!-- ============ Comprar com CRIPTO (não-custodial, devnet) ============ -->
+    <!-- ============ Comprar com CRIPTO (não-custodial) ============ -->
     <section id="comprar-cripto" class="swp" data-i18n-skip aria-label="Comprar/Vender com cripto">
-      <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim">Devnet · atômico · você assina</span></div>
+      <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim"><span data-net="cap">Devnet</span> · atômico · você assina</span></div>
       <div style="display:grid;gap:10px;margin-top:10px">
         <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
         <select id="bcPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select>
@@ -509,7 +509,7 @@
         </div>
         <div id="bcMsg" class="swp-legal" style="min-height:18px"></div>
       </div>
-      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC devnet)</b> e recebe o token; venda faz o inverso. Taxa do cofre 2% (1% Casa + 1% carteiras). Precisa de <b>USDC de devnet</b> para comprar.</p>
+      <p class="swp-legal">Troca <b>atômica e não-custodial</b> contra o <b>pool</b> (cofre): o backend monta a transação com você como comprador/vendedor e <b>você assina</b> na carteira — o backend nunca move fundos. Compra paga no <b>quote do pool (USDC, <span data-net>devnet</span>)</b> e recebe o token; venda faz o inverso. Taxa do cofre 2% (1% Casa + 1% carteiras). Precisa de <b>USDC na <span data-net>devnet</span></b> para comprar.</p>
     </section>
           </div>
         </div>
@@ -517,11 +517,11 @@
         <!-- Painel: Saque -->
         <div data-otc-panel="saque" class="hidden">
           <div data-no-auth class="rounded-3xl bg-casa-navy p-3 shadow-card sm:p-5">
-    <!-- ============ Carteira: SAQUE (não-custodial, devnet) ============ -->
+    <!-- ============ Carteira: SAQUE (não-custodial) ============ -->
     <section id="saque" class="swp" data-i18n-skip aria-label="Saque">
       <div class="swp-head">
         <span class="swp-title">Saque</span>
-        <span class="swp-sim">Devnet · você assina</span>
+        <span class="swp-sim"><span data-net="cap">Devnet</span> · você assina</span>
       </div>
       <div style="display:grid;gap:10px;margin-top:10px">
         <button class="swp-cta" id="sqConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
@@ -537,7 +537,7 @@
       </div>
       <p class="swp-legal">
         Transferência <b>não-custodial</b>: a plataforma e o backend nunca tocam nos seus fundos — você assina o envio na sua
-        própria carteira (Verum). Rede: <b>devnet</b> (teste). Para token SPL, cole o endereço do mint; a conta de token do
+        própria carteira (Verum). Rede: <b><span data-net>devnet</span></b><span data-net-dev-only> (teste)</span>. Para token SPL, cole o endereço do mint; a conta de token do
         destinatário é criada automaticamente se não existir (paga por você).
       </p>
     </section>
@@ -594,16 +594,16 @@
     <!-- Revisão antes de assinar (modal) -->
     <div class="swp-modal" id="swpReviewModal" data-no-auth role="dialog" aria-modal="true" aria-label="Revisar swap">
       <div class="swp-sheet swp">
-        <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim">Devnet · você assina</span></div>
+        <div class="swp-head"><span class="swp-title">Revisar antes de assinar</span><span class="swp-sim"><span data-net="cap">Devnet</span> · você assina</span></div>
         <div class="swp-info" id="swpReviewBody" style="border-top:0;padding-top:4px"></div>
         <div style="display:flex;align-items:center;gap:16px;font-size:13px;color:#fff;margin:6px 0">
           <span style="color:rgba(255,255,255,.7)">Pagar on-chain em:</span>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="SOL" checked> SOL</label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="swpSettle" value="USDC"> USDC</label>
         </div>
-        <button class="swp-cta" id="swpConfirm" type="button">Confirmar e assinar (devnet)</button>
+        <button class="swp-cta" id="swpConfirm" type="button">Confirmar e assinar (<span data-net>devnet</span>)</button>
         <button class="swp-cta" id="swpCancel" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none;margin-top:8px">Voltar</button>
-        <p class="swp-legal">Você assina na sua carteira a <b>perna de pagamento</b> (SOL/USDC, devnet). Não-custodial: a plataforma nunca move seus fundos. Sem AMM nesta rede, a entrega do ativo de destino é etapa de liquidação (demo).</p>
+        <p class="swp-legal">Você assina na sua carteira a <b>perna de pagamento</b> (SOL/USDC, <span data-net>devnet</span>). Não-custodial: a plataforma nunca move seus fundos. Sem AMM nesta rede, a entrega do ativo de destino é etapa de liquidação (demo).</p>
       </div>
     </div>
 
@@ -766,7 +766,7 @@
   </div>
 
   <!-- ===================================================== -->
-  <!-- MODAL: PAGAMENTO P2P (SIMULADO)                        -->
+  <!-- MODAL: PAGAMENTO P2P (PIX)                             -->
   <!-- ===================================================== -->
   <div id="payModal" class="modal fixed inset-0 z-50 flex items-end justify-center bg-casa-navy/70 p-0 sm:items-center sm:p-4" aria-hidden="true">
     <div class="modal-card flex max-h-[100dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[92vh] sm:rounded-3xl" role="dialog" aria-modal="true" aria-labelledby="payTitle">
@@ -783,7 +783,7 @@
       <div class="overflow-y-auto px-5 py-5">
         <div class="mb-4 rounded-xl border border-casa-gold bg-casa-sun px-3 py-2 text-center text-xs font-semibold text-casa-navy">
           Pague com o app do seu banco: escaneie o QR Code ou use o Pix copia e cola.<br>
-          Chave Pix: <span data-i18n-skip class="break-all font-mono">mastter.digital@gmail.com</span>
+          Chave Pix: <span id="payPixKey" data-i18n-skip class="break-all font-mono">—</span>
         </div>
 
         <!-- Status da ordem -->
@@ -814,7 +814,7 @@
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
           </div>
           <p class="mt-3 font-display text-xl font-bold text-casa-navy">Enviado para sua Verum Wallet</p>
-          <p class="mt-1 text-sm text-ink">Transação simulada:</p>
+          <p id="payTxLabel" data-i18n-skip class="mt-1 text-sm text-ink">Transação:</p>
           <p id="payTxHash" data-i18n-skip class="mt-1 break-all rounded-lg bg-gray-50 px-3 py-2 font-mono text-xs text-ink-strong"></p>
         </div>
 
@@ -2226,6 +2226,8 @@
         $('#payWallet').title = dto.userWalletAddress;
         // Cobrança Pix gerada pelo backend (mesma que está registrada na ordem)
         $('#payCopyCode').value = dto.payment.pixCopyPaste || '';
+        // A chave exibida é lida do próprio BR Code da ordem — nunca diverge do QR que o usuário paga.
+        $('#payPixKey').textContent = this.pixKeyOf(dto.payment.pixCopyPaste) || '—';
         $('#payQrArea').classList.remove('hidden');
         $('#payDoneArea').classList.add('hidden');
         $('#payActions').classList.remove('hidden');
@@ -2348,12 +2350,30 @@
         return dto;
       },
 
+      /** Extrai a chave Pix de um BR Code (campo 26 → subcampo 01 do padrão EMV). */
+      pixKeyOf(code) {
+        const read = (s, want) => {
+          for (let i = 0; i + 4 <= s.length;) {
+            const id = s.slice(i, i + 2), len = parseInt(s.slice(i + 2, i + 4), 10);
+            if (!(len >= 0)) return '';
+            const val = s.slice(i + 4, i + 4 + len);
+            if (id === want) return val;
+            i += 4 + len;
+          }
+          return '';
+        };
+        return read(read(String(code || ''), '26'), '01');
+      },
+
       /** Ordem COMPLETED: tokens enviados — mostra o hash real registrado no backend. */
       finish(dto) {
         clearInterval(this.poller);
         clearInterval(this.countdown);
         this.setStep(4);
         $('#payTxHash').textContent = dto.custody ? dto.custody.txHash : '—';
+        // Só rotula como simulada quando o backend registrou a entrega como simulada na linha do tempo.
+        const simulated = (dto.timeline || []).some(e => e.to === 'COMPLETED' && /simulado/i.test(e.note || ''));
+        $('#payTxLabel').textContent = simulated ? t('Transação simulada:') : t('Transação:');
         $('#payQrArea').classList.add('hidden');
         $('#payDoneArea').classList.remove('hidden');
         $('#payCancel').classList.add('hidden');

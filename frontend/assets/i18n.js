@@ -136,6 +136,7 @@
     'Copiar': { es: 'Copiar', en: 'Copy' },
     'Enviado para sua Verum Wallet': { es: 'Enviado a tu Verum Wallet', en: 'Sent to your Verum Wallet' },
     'Transação simulada:': { es: 'Transacción simulada:', en: 'Simulated transaction:' },
+    'Transação:': { es: 'Transacción:', en: 'Transaction:' },
     'Valor': { es: 'Monto', en: 'Amount' },
     'Recebe (est.)': { es: 'Recibe (est.)', en: 'Receives (est.)' },
     'Destino': { es: 'Destino', en: 'Destination' },

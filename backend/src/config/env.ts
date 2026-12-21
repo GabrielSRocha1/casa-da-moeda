@@ -25,6 +25,8 @@ export const SANDBOX_PIX_KEY = 'pix-sandbox@casadamoeda.dev';
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    /** Definida pela própria Vercel em cada deploy: production | preview | development. */
+    VERCEL_ENV: z.string().optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3333),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
@@ -225,10 +227,14 @@ const EnvSchema = z
     }
     const flag = (v: boolean | string | undefined, def: boolean) =>
       v === undefined ? def : typeof v === 'boolean' ? v : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
-    const prod = env.NODE_ENV === 'production';
+    // Os padrões de segurança valem no deploy de produção da Vercel MESMO que NODE_ENV esteja
+    // gravado com outro valor no painel (já aconteceu: a API ficou com CORS aberto por isso).
+    const prod = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
     return {
       ...env,
       WEBHOOK_SECRET: secret,
+      /** true = ambiente de produção para efeito dos padrões de segurança. */
+      HARDENED: prod,
       MFA_REQUIRED_FOR_ADMIN: flag(env.MFA_REQUIRED_FOR_ADMIN, prod),
       P2P_VERIFY_MANUAL_DELIVERY: flag(env.P2P_VERIFY_MANUAL_DELIVERY, prod),
     };

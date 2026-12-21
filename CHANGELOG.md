@@ -5,6 +5,8 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Correção (ERR-020)**: padrões de segurança de produção (CORS fechado, MFA, conferência da entrega)
+  não ligavam na Vercel porque dependiam só de `NODE_ENV`; agora valem também por `VERCEL_ENV`. Suíte 183/183.
 - **Página de segurança**: ícone de olho para ver a senha digitada (ativar e desativar o MFA).
 - **Blindagem de segurança** (prompt de 12 módulos aplicado ao site): bloqueio de login 3 erros →
   2 h / 9 h / 24 h por origem; MFA obrigatório por padrão em produção, inclusive no KUSP; sessão

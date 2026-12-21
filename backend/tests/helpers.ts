@@ -28,6 +28,14 @@ export async function buildTestApp(envOverrides: Record<string, unknown> = {}, e
     // O gate de e-mail do cadastro tem suíte própria (auth.test.ts); os demais testes
     // registram contas direto, sem o passo do código.
     REGISTER_EMAIL_CODE_REQUIRED: 'false',
+    // Padrões de segurança fixos: o .env local (ex.: MFA_REQUIRED_FOR_ADMIN=true) não entra nos testes.
+    // Cada suíte liga o que quer testar.
+    VERCEL_ENV: undefined,
+    MFA_TOTP_KEY: undefined,
+    MFA_REQUIRED_FOR_ADMIN: 'false',
+    P2P_VERIFY_MANUAL_DELIVERY: 'false',
+    P2P_FOUR_EYES: 'auto',
+    CORS_ORIGINS: '*',
     ...envOverrides,
   });
   const database = await createDatabase(env.DATABASE_URL);

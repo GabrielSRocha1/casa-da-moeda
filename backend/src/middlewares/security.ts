@@ -13,9 +13,9 @@ export function securityHeaders(): RequestHandler {
 }
 
 /** Origens aceitas: em produção "*" vira a lista do próprio site (PUBLIC_ORIGINS); null = qualquer uma. */
-export function allowedOrigins(env: Pick<Env, 'CORS_ORIGINS' | 'PUBLIC_ORIGINS' | 'NODE_ENV'>): string[] | null {
+export function allowedOrigins(env: Pick<Env, 'CORS_ORIGINS' | 'PUBLIC_ORIGINS' | 'HARDENED'>): string[] | null {
   if (!env.CORS_ORIGINS.includes('*')) return env.CORS_ORIGINS;
-  return env.NODE_ENV === 'production' ? env.PUBLIC_ORIGINS : null;
+  return env.HARDENED ? env.PUBLIC_ORIGINS : null;
 }
 
 /**

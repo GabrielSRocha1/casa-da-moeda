@@ -131,7 +131,7 @@ export function createApp(deps: AppDeps): AppContainer {
 
   // Dupla aprovação do Pix: 'auto' liga quando há 2+ administradores (com um só, travaria a operação).
   const fourEyes = env.P2P_FOUR_EYES === 'on' || (env.P2P_FOUR_EYES === 'auto' && new Set(env.ADMIN_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean)).size >= 2);
-  if (env.NODE_ENV === 'production' && !fourEyes) logger.warn('Dupla aprovação do Pix desligada: um único administrador confirma pagamentos');
+  if (env.HARDENED && !fourEyes) logger.warn('Dupla aprovação do Pix desligada: um único administrador confirma pagamentos');
 
   // Aviso ao titular quando um bloqueio de login é aplicado (melhor esforço).
   const notifyLock = async (email: string, lock: LockInfo) => {

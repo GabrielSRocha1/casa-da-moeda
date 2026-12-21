@@ -144,6 +144,15 @@
 - **Testes/validação:** contagem de `<div>`/`</div>` (167/167) e `<section>` (5/5); captura da home em Chrome headless com as três seções no lugar; conferência pós-deploy.
 - **Prevenção:** ao remover um bloco de HTML, cortar pelos limites do PRÓPRIO bloco (abertura e fechamento), conferir o diff antes do commit e olhar a página renderizada — checar só a sintaxe dos scripts não pega HTML desbalanceado.
 
+## ERR-020 — Padrões de segurança de produção não ligavam na Vercel
+- **Data:** 2026-12-21 · **Componente:** `backend/src/config/env.ts`, `middlewares/security.ts`
+- **Erro:** depois do deploy da blindagem, a API em produção continuava respondendo `Access-Control-Allow-Origin` para qualquer origem.
+- **Causa raiz:** (provável — o valor é oculto no painel) os padrões dependiam só de `NODE_ENV === 'production'`, e `NODE_ENV` está gravado no painel da Vercel com outro valor. O código de CORS está correto e o deploy tinha o commit novo (o ícone de olho da mesma entrega estava no ar).
+- **Solução:** o ambiente passa a ser tratado como produção também quando `VERCEL_ENV === 'production'` (variável que a própria Vercel define). Campo calculado `HARDENED` usado no CORS e nos padrões de `MFA_REQUIRED_FOR_ADMIN` e `P2P_VERIFY_MANUAL_DELIVERY`.
+- **Arquivos:** `backend/src/config/env.ts`, `backend/src/middlewares/security.ts`, `backend/src/app.ts`, `backend/tests/helpers.ts`, `backend/tests/security-hardening.test.ts`
+- **Testes/validação:** caso de regressão (NODE_ENV=development + VERCEL_ENV=production → CORS fechado e padrões ligados; preview não). Suíte 183/183. Validação em produção: pendente do deploy.
+- **Prevenção:** conferir em produção depois do deploy (`curl -H "Origin: https://evil.example"` não pode devolver `Access-Control-Allow-Origin`). Os testes fixam os padrões de segurança no `helpers.ts` — o `.env` local com `MFA_REQUIRED_FOR_ADMIN=true`/`MFA_TOTP_KEY` fazia 16 testes falharem.
+
 ---
 
 ## Modelo para novas entradas

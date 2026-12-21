@@ -194,9 +194,32 @@ describe('sessão administrativa e CORS', () => {
 
   it('em produção "*" vira a lista do próprio site; fora dela continua aberto', () => {
     const base = { CORS_ORIGINS: ['*'], PUBLIC_ORIGINS: ['https://www.kiryatbit.com', 'https://kiryatbit.com'] };
-    expect(allowedOrigins({ ...base, NODE_ENV: 'production' })).toEqual(base.PUBLIC_ORIGINS);
-    expect(allowedOrigins({ ...base, NODE_ENV: 'development' })).toBeNull();
-    expect(allowedOrigins({ ...base, CORS_ORIGINS: ['https://painel.exemplo.com'], NODE_ENV: 'production' })).toEqual(['https://painel.exemplo.com']);
+    expect(allowedOrigins({ ...base, HARDENED: true })).toEqual(base.PUBLIC_ORIGINS);
+    expect(allowedOrigins({ ...base, HARDENED: false })).toBeNull();
+    expect(allowedOrigins({ ...base, CORS_ORIGINS: ['https://painel.exemplo.com'], HARDENED: true })).toEqual(['https://painel.exemplo.com']);
+  });
+
+  it('deploy de produção da Vercel é tratado como produção mesmo com NODE_ENV diferente', async () => {
+    // Regressão: NODE_ENV gravado com outro valor no painel deixava CORS aberto e padrões desligados.
+    // undefined = sem valor explícito, para valer o padrão do ambiente.
+    const ctx = await buildTestApp({ NODE_ENV: 'development', VERCEL_ENV: 'production', MFA_REQUIRED_FOR_ADMIN: undefined, P2P_VERIFY_MANUAL_DELIVERY: undefined });
+    try {
+      expect(ctx.env.HARDENED).toBe(true);
+      expect(ctx.env.MFA_REQUIRED_FOR_ADMIN).toBe(true);
+      expect(ctx.env.P2P_VERIFY_MANUAL_DELIVERY).toBe(true);
+      const evil = await request(ctx.app).get('/api/tokens').set('Origin', 'https://evil.example');
+      expect(evil.headers['access-control-allow-origin']).toBeUndefined();
+      const site = await request(ctx.app).get('/api/tokens').set('Origin', 'https://www.kiryatbit.com');
+      expect(site.headers['access-control-allow-origin']).toBe('https://www.kiryatbit.com');
+    } finally {
+      await ctx.close();
+    }
+    const preview = await buildTestApp({ NODE_ENV: 'development', VERCEL_ENV: 'preview' });
+    try {
+      expect(preview.env.HARDENED).toBe(false);
+    } finally {
+      await preview.close();
+    }
   });
 
   it('origem fora da lista não recebe Access-Control-Allow-Origin', async () => {

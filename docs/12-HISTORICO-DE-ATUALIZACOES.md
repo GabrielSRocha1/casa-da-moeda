@@ -13,6 +13,9 @@
 - **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.
 - **Testes:** página aberta em Chrome headless (arquivo local): link visível, `href` correto, nenhum erro de script; os testes do site (`test_site.py`) não cobrem `login.html` e não foram rodados. Não conferido em produção.
 
+## 2026-12-21 — Correção: padrões de segurança não ligavam na Vercel (ERR-020)
+- Consulta à produção depois do deploy da blindagem mostrou o CORS ainda aberto. Os padrões dependiam só de `NODE_ENV`; passam a valer também com `VERCEL_ENV=production` (campo `HARDENED`). Testes isolados do `.env` local. `npm test` **183/183**. Detalhe em [ERR-020](11-ERROS-E-SOLUCOES.md). Validação em produção pendente do deploy.
+
 ## 2026-12-21 — Página de segurança: ver a senha digitada
 - **Frontend:** `seguranca.html` — botão de olho nos campos `enrollPass` e `disablePass`, com o mesmo componente e script do `login.html`. Sintaxe do script conferida com `node`; não conferido no navegador.
 

@@ -12,10 +12,21 @@ export function securityHeaders(): RequestHandler {
   });
 }
 
-/** CORS configurável por CORS_ORIGINS (lista separada por vírgula, ou "*"). */
+/** Origens aceitas: em produção "*" vira a lista do próprio site (PUBLIC_ORIGINS); null = qualquer uma. */
+export function allowedOrigins(env: Pick<Env, 'CORS_ORIGINS' | 'PUBLIC_ORIGINS' | 'NODE_ENV'>): string[] | null {
+  if (!env.CORS_ORIGINS.includes('*')) return env.CORS_ORIGINS;
+  return env.NODE_ENV === 'production' ? env.PUBLIC_ORIGINS : null;
+}
+
+/**
+ * CORS por CORS_ORIGINS (lista separada por vírgula). Origem fora da lista não recebe
+ * Access-Control-Allow-Origin — o navegador bloqueia a leitura da resposta. Chamadas da
+ * mesma origem (o site na Vercel) e de servidor não dependem de CORS.
+ */
 export function corsPolicy(env: Env): RequestHandler {
-  const origins = env.CORS_ORIGINS;
-  const allowAll = origins.includes('*');
+  const list = allowedOrigins(env);
+  const allowAll = list === null;
+  const origins = list ?? [];
   return cors({
     origin: allowAll ? true : (origin, cb) => cb(null, !origin || origins.includes(origin)),
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],

@@ -57,6 +57,8 @@ const AdminListQuery = z.object({
     .optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
+/** Prazo de validade de um pedido de confirmação à espera do segundo administrador. */
+const APPROVAL_TTL_MS = 24 * 60 * 60_000;
 const AdminConfirmBody = z.object({ paymentReference: z.string().trim().min(1).max(120).optional() });
 const AdminDeliverBody = z.object({ txHash: z.string().trim().min(1).max(120).optional() });
 
@@ -69,7 +71,8 @@ const AdminDeliverBody = z.object({ txHash: z.string().trim().min(1).max(120).op
  * PATCH /api/p2p/orders/:id/status  → webhook do pagamento (exige x-webhook-secret)
  * Operador (guarda admin central: Bearer + ADMIN_EMAILS + MFA quando exigido; tudo auditado):
  *   GET  /api/p2p/admin/orders?status=&limit=        → fila de ordens
- *   POST /api/p2p/admin/orders/:id/confirm-payment   → PENDING → PAID (conferiu o Pix no extrato)
+ *   POST /api/p2p/admin/orders/:id/confirm-payment   → PENDING → PAID (conferiu o Pix no extrato); com a dupla
+ *                                                      aprovação ligada, o 1º admin pede (202) e outro aprova
  *   POST /api/p2p/admin/orders/:id/deliver           → PAID → COMPLETED; com { txHash } registra o
  *                                                      envio MANUAL, sem txHash envia pela tesouraria
  *   POST /api/p2p/admin/orders/:id/cancel            → PENDING → CANCELLED
@@ -78,7 +81,12 @@ export function p2pRoutes(
   service: P2PService,
   auth: AuthService,
   guards: { write: RequestHandler; webhook: RequestHandler },
-  opts: { kycRequired: boolean; autoSettle?: boolean; admin?: { adminGuard: AdminGuard; audit: AuthAuditService } } = { kycRequired: false },
+  opts: {
+    kycRequired: boolean;
+    autoSettle?: boolean;
+    /** fourEyes: confirmar pagamento exige dois administradores diferentes (quem pede não aprova). */
+    admin?: { adminGuard: AdminGuard; audit: AuthAuditService; fourEyes?: boolean };
+  } = { kycRequired: false },
 ): Router {
   const router = Router();
 
@@ -146,7 +154,15 @@ export function p2pRoutes(
       asyncHandler(async (req, res) => {
         await admin.adminGuard.requireAdmin(req, 'p2p.orders');
         const q = AdminListQuery.parse(req.query);
-        return ok(res, await service.listOrders(q), { autoSettle: Boolean(opts.autoSettle) });
+        // Pedidos de confirmação aguardando o segundo administrador: orderId → quem pediu.
+        const pendingConfirmations: Record<string, string> = {};
+        if (admin.fourEyes) {
+          for (const ev of (await admin.audit.recent('p2p.payment_confirm_requested', APPROVAL_TTL_MS)).reverse()) {
+            const orderId = (ev.meta as { orderId?: string } | null)?.orderId;
+            if (orderId && ev.email) pendingConfirmations[orderId] = ev.email;
+          }
+        }
+        return ok(res, await service.listOrders(q), { autoSettle: Boolean(opts.autoSettle), fourEyes: Boolean(admin.fourEyes), pendingConfirmations });
       }),
     );
 
@@ -156,12 +172,38 @@ export function p2pRoutes(
         const user = await admin.adminGuard.requireAdmin(req, 'p2p.confirm-payment');
         const { id } = OrderIdParam.parse(req.params);
         const body = AdminConfirmBody.parse(req.body ?? {});
+        let paymentReference = body.paymentReference;
+        let requestedBy: string | null = null;
+
+        // Dupla aprovação: o primeiro administrador PEDE (202, nada muda na ordem); só outro aprova.
+        if (admin.fourEyes) {
+          const current = await service.getOrder(id, { withQrCode: false });
+          if (current.status === 'PENDING') {
+            const requests = await admin.audit.forOrder('p2p.payment_confirm_requested', id, APPROVAL_TTL_MS);
+            const other = requests.find((r) => r.userId && r.userId !== user.id);
+            if (!other) {
+              if (!requests.some((r) => r.userId === user.id)) {
+                await admin.audit.record({
+                  type: 'p2p.payment_confirm_requested',
+                  userId: user.id,
+                  email: user.email,
+                  req,
+                  meta: { orderId: id, paymentReference: body.paymentReference ?? null },
+                });
+              }
+              return ok(res, current, { changed: false, pendingApproval: true, message: 'Pedido registrado. Outro administrador precisa aprovar a confirmação deste pagamento.' }, 202);
+            }
+            requestedBy = other.email;
+            paymentReference ??= (other.meta as { paymentReference?: string | null } | null)?.paymentReference ?? undefined;
+          }
+        }
+
         const { order, changed } = await service.updateStatus(
           id,
-          { status: 'PAID', paymentReference: body.paymentReference, note: 'Pagamento Pix confirmado pelo operador' },
+          { status: 'PAID', paymentReference, note: 'Pagamento Pix confirmado pelo operador' },
           'api',
         );
-        await admin.audit.log({ type: 'p2p.payment_confirmed', userId: user.id, email: user.email, req, meta: { orderId: id, changed } });
+        await admin.audit.log({ type: 'p2p.payment_confirmed', userId: user.id, email: user.email, req, meta: { orderId: id, changed, requestedBy } });
         return ok(res, order, { changed });
       }),
     );

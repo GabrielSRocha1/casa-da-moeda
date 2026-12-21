@@ -71,11 +71,11 @@ describe('segurança administrativa', () => {
     const body = registerBody();
     await request(ctx.app).post('/api/auth/register').send(body).expect(201);
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const r = await request(ctx.app).post('/api/auth/login').send({ email: body.email, password: 'errada-123456' }).expect(401);
       expect(r.body.error.message).toBe('E-mail ou senha incorretos.'); // não revela se a conta existe
     }
-    // 6ª tentativa — mesmo com a senha CERTA — é bloqueada pela trava.
+    // 4ª tentativa — mesmo com a senha CERTA — é bloqueada (política completa em security-hardening.test.ts).
     const locked = await request(ctx.app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(429);
     expect(locked.body.error.code).toBe('TOO_MANY_ATTEMPTS');
   });

@@ -95,7 +95,14 @@ export class AuthService {
     private readonly db: Database,
     private readonly wallet: WalletService,
     private readonly logger: Logger,
+    /** Contas administrativas têm sessão curta (prazo absoluto, sem renovação). */
+    private readonly adminSessions: { emails: string[]; hours: number } = { emails: [], hours: 12 },
   ) {}
+
+  private isAdminEmail(email: string): boolean {
+    const e = email.trim().toLowerCase();
+    return this.adminSessions.emails.some((a) => a.trim().toLowerCase() === e);
+  }
 
   async register(input: RegisterInput): Promise<SessionResult> {
     const wallet = this.wallet.assertValid(input.wallet, 'wallet');
@@ -279,7 +286,11 @@ export class AuthService {
 
   private async createSession(user: User, opts: { pendingMfa?: boolean; mfaVerified?: boolean } = {}): Promise<SessionResult> {
     const token = randomBytes(32).toString('base64url');
-    const ttlMs = opts.pendingMfa ? PENDING_MFA_TTL_MINUTES * 60_000 : SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+    const ttlMs = opts.pendingMfa
+      ? PENDING_MFA_TTL_MINUTES * 60_000
+      : this.isAdminEmail(user.email)
+        ? this.adminSessions.hours * 60 * 60_000
+        : SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
     const expiresAt = new Date(Date.now() + ttlMs);
     await this.db.insert(authSessions).values({
       tokenHash: sha256(token),

@@ -14,6 +14,8 @@ export interface KuspActor {
   user: User;
   roles: KuspRole[];
   isSuperadmin: boolean;
+  /** A sessão passou pelo segundo fator (MFA) no login. */
+  mfaVerified: boolean;
 }
 
 declare module 'express-serve-static-core' {
@@ -54,16 +56,18 @@ export class KuspRbac {
     private readonly auth: AuthService,
     private readonly audit: KuspAuditService,
     superadminEmails: string[],
+    /** true = rotas com papel (administrativas) só passam com sessão verificada por MFA. */
+    private readonly mfaRequired = false,
   ) {
     this.superadminEmails = new Set(superadminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean));
   }
 
   async actorFromRequest(req: Request): Promise<KuspActor> {
-    const user = await this.auth.userFromToken(bearerToken(req.headers.authorization));
+    const { user, session } = await this.auth.sessionFromToken(bearerToken(req.headers.authorization));
     const rows = await this.db.select({ role: kuspUserRoles.role }).from(kuspUserRoles).where(eq(kuspUserRoles.userId, user.id));
     const roles = rows.map((r) => r.role);
     const isSuperadmin = roles.includes('SUPERADMIN') || this.superadminEmails.has(user.email.toLowerCase());
-    return { user, roles, isSuperadmin };
+    return { user, roles, isSuperadmin, mfaVerified: session.mfaVerified };
   }
 
   /**
@@ -79,6 +83,10 @@ export class KuspRbac {
         (opts.allowReadAll === true && actor.roles.some((r) => READ_ALL.includes(r)));
       if (!allowed) {
         throw forbidden('KUSP_FORBIDDEN', `Acesso negado: requer um dos papéis ${rolesAllowed.join(', ')}.`);
+      }
+      // Segundo fator obrigatório para quem tem papel no KUSP (tesouraria, reservas, resgates…).
+      if (this.mfaRequired && !actor.mfaVerified) {
+        throw forbidden('MFA_REQUIRED', 'Ative a verificação em duas etapas (MFA) e entre de novo para usar o painel KUSP.');
       }
       req.kuspActor = actor;
       next();

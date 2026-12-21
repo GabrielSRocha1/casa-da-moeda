@@ -28,7 +28,16 @@
 (defaults desde 2026-12-21; antes 150 e 15, depois 500. O site tem os mesmos valores fixos em
 `index.html` — `P2P_FEE`, `MIN_BRL`, `MAX_BRL`, `PAY_EXPIRY_SECONDS` — e precisa mudar junto)
 · `AUTO_SETTLE`(false — PAID já dispara entrega) · `WALLET_NETWORKS`(`solana,evm`) ·
-`PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code).
+`PIX_KEY`/`PIX_MERCHANT_NAME`/`PIX_MERCHANT_CITY` (dados do BR Code) ·
+`P2P_FOUR_EYES`(auto — dupla aprovação da confirmação de pagamento; liga com 2+ admins) ·
+`P2P_VERIFY_MANUAL_DELIVERY`(true em produção — confere na rede a entrega manual).
+
+## Segurança (padrões de 2026-12-21)
+
+`MFA_REQUIRED_FOR_ADMIN`(true em produção, false em dev/test) · `ADMIN_SESSION_HOURS`(12) ·
+`CORS_ORIGINS`(`*`; em produção `*` vira `PUBLIC_ORIGINS`) ·
+`PUBLIC_ORIGINS`(`https://www.kiryatbit.com,https://kiryatbit.com`). Valor gravado no painel
+da Vercel VENCE o padrão: `MFA_REQUIRED_FOR_ADMIN=false` lá desliga a exigência.
 
 **Pix por chave:** com `PIX_KEY` real, o provedor ativo é `PIX_CHAVE` — cada ordem gera um BR
 Code de verdade (chave + valor + txid próprios) e o dinheiro cai direto na conta da chave. Só o

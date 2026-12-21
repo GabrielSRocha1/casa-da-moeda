@@ -13,6 +13,18 @@
 - **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.
 - **Testes:** página aberta em Chrome headless (arquivo local): link visível, `href` correto, nenhum erro de script; os testes do site (`test_site.py`) não cobrem `login.html` e não foram rodados. Não conferido em produção.
 
+## 2026-12-21 — Blindagem de segurança (comparação com o prompt de 12 módulos)
+- **Objetivo (pedido do responsável):** aplicar ao site as correções apontadas na comparação com o "Master Prompt — Operação de Segurança Máxima" (já aplicado no bit-cashback em 19/12).
+- **Bloqueio de login:** `throttle.service.ts` reescrito — 3 erros seguidos bloqueiam a origem (conta + rede /24 ou /64) por 2 h, depois 9 h, depois 24 h; 10 erros na conta em 1 h, de quaisquer redes → 15 min. Sem migration: o ciclo usa a coluna `failures` existente. Reset de senha libera; titular avisado por e-mail; evento `login.lock_applied`.
+- **MFA:** `MFA_REQUIRED_FOR_ADMIN` passa a ser `true` por padrão em produção; `KuspRbac.require()` agora exige sessão verificada por MFA (antes o KUSP não conferia o segundo fator).
+- **Sessão de admin:** 12 h (`ADMIN_SESSION_HOURS`) para contas das listas administrativas; demais continuam 30 dias.
+- **CORS:** em produção `*` vira `PUBLIC_ORIGINS`. A consulta de 21/12 mostrava a API aceitando qualquer origem.
+- **Pix:** dupla aprovação na confirmação de pagamento (`P2P_FOUR_EYES`, `auto` = 2+ admins; estado em `auth_events`); entrega manual conferida na rede (`SolanaDeliveryVerifier`, `P2P_VERIFY_MANUAL_DELIVERY`). `admin-pix.html` mostra quem pediu a confirmação.
+- **CI:** `.github/workflows/ci.yml` (typecheck, testes, segredos versionados, `npm audit` crítico).
+- **Produção:** nada disso vale antes do deploy. Conferir no painel da Vercel que `MFA_REQUIRED_FOR_ADMIN` não está gravado como `false` e que `MFA_TOTP_KEY` existe; `SOLANA_DISPATCH_RPC_URL` precisa apontar para a rede onde a entrega manual é feita, senão toda entrega manual é recusada.
+- **Testes:** `npm run typecheck` limpo; `npm test` **182/182** (16 casos novos em `tests/security-hardening.test.ts`; o teste antigo da trava foi ajustado de 5 para 3 erros). Não testado: produção, RPC real, envio real do e-mail de aviso, painel `admin-pix` no navegador.
+- **Não feito (segue aberto em docs/08):** cookie HttpOnly, Argon2id, papéis de admin no banco, correção das dependências do `npm audit`, multisig da tesouraria, vínculo da ordem Pix a uma conta.
+
 ## 2026-12-21 — Painel KUSP: volta à página inicial e valores no padrão dólar
 - **Objetivo (pedido do responsável):** caminho de volta para a página inicial e todos os valores monetários com vírgula no milhar e ponto no decimal.
 - **Frontend:** `kusp.html` — link "← Página inicial" na barra do topo (visível também no celular) e a marca KUSP da lateral virou link para `index`. `fmtMoney`, `fmtUnits` e `fmtBps` passam a formatar como 1,234.56; `fmtPrice` novo agrupa o milhar dos preços de referência/oráculo. Os campos de valor dos modais se reformatam ao sair do campo.

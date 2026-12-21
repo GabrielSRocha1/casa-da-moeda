@@ -31,7 +31,13 @@ const EnvSchema = z
     DATABASE_URL: z.string().min(1).default('pglite://./data/pglite'),
     DATABASE_SSL: bool(false),
 
+    /**
+     * Origens aceitas pelo CORS (lista separada por vírgula). Em produção o "*" NÃO abre a API:
+     * vira a lista de PUBLIC_ORIGINS (o próprio site). Fora de produção, "*" libera tudo.
+     */
     CORS_ORIGINS: csv('*'),
+    /** Endereços do próprio site, usados como CORS padrão em produção. */
+    PUBLIC_ORIGINS: csv('https://www.kiryatbit.com,https://kiryatbit.com'),
     WEBHOOK_SECRET: z.string().optional(),
     RATE_LIMIT_ENABLED: bool(true),
     // Na Vercel toda requisição chega via proxy: sem trust proxy, req.ip é o IP interno
@@ -144,10 +150,22 @@ const EnvSchema = z
      */
     MFA_TOTP_KEY: z.string().optional(),
     /**
-     * Exige MFA verificado na sessão para rotas administrativas. Ligar SOMENTE depois
-     * que os admins cadastrarem o TOTP (senão, auto-bloqueio). Default: false.
+     * Exige MFA verificado na sessão para rotas administrativas. Default: true em produção
+     * (admin sem autenticador só consegue cadastrar o MFA), false em dev/test.
      */
-    MFA_REQUIRED_FOR_ADMIN: bool(false),
+    MFA_REQUIRED_FOR_ADMIN: z.union([z.boolean(), z.string()]).optional(),
+    /** Validade (horas) da sessão de contas administrativas — prazo absoluto. */
+    ADMIN_SESSION_HOURS: z.coerce.number().int().min(1).max(720).default(12),
+    /**
+     * Dupla aprovação na confirmação de pagamento Pix: on | off | auto (ativa quando há 2+
+     * e-mails em ADMIN_EMAILS). Quem pede a confirmação não pode aprová-la.
+     */
+    P2P_FOUR_EYES: z.enum(['on', 'off', 'auto']).default('auto'),
+    /**
+     * Confere na rede a transação informada na entrega manual (confirmada, mint e valor
+     * certos, carteira de quem comprou). Default: true em produção, false em dev/test.
+     */
+    P2P_VERIFY_MANUAL_DELIVERY: z.union([z.boolean(), z.string()]).optional(),
     /** Trava progressiva de login persistida no banco (anti força bruta entre instâncias). */
     AUTH_THROTTLE_ENABLED: bool(true),
     // E-mails autorizados a ver a página do contrato (contrato.html). Ex.: CONTRATO_EMAILS=voce@dominio.com
@@ -205,7 +223,15 @@ const EnvSchema = z
         return z.NEVER;
       }
     }
-    return { ...env, WEBHOOK_SECRET: secret };
+    const flag = (v: boolean | string | undefined, def: boolean) =>
+      v === undefined ? def : typeof v === 'boolean' ? v : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase());
+    const prod = env.NODE_ENV === 'production';
+    return {
+      ...env,
+      WEBHOOK_SECRET: secret,
+      MFA_REQUIRED_FOR_ADMIN: flag(env.MFA_REQUIRED_FOR_ADMIN, prod),
+      P2P_VERIFY_MANUAL_DELIVERY: flag(env.P2P_VERIFY_MANUAL_DELIVERY, prod),
+    };
   });
 
 export type Env = z.output<typeof EnvSchema>;

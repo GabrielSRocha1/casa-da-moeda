@@ -50,7 +50,7 @@ export function buildKusp(env: Env, db: Database, auth: AuthService, logger: Log
 
   const audit = new KuspAuditService(db);
   const superadmins = env.KUSP_SUPERADMIN_EMAILS.length ? env.KUSP_SUPERADMIN_EMAILS : env.ADMIN_EMAILS;
-  const rbac = new KuspRbac(db, auth, audit, superadmins);
+  const rbac = new KuspRbac(db, auth, audit, superadmins, env.MFA_REQUIRED_FOR_ADMIN);
   const monitoring = new KuspMonitoringService(db, audit);
   const registry = new KuspRegistryService(db, audit);
   const oracle = new KuspOracleService(db, registry, audit, monitoring, signer, env.KUSP_PRICE_MAX_AGE_MINUTES);

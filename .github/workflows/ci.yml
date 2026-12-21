@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/backend-onchain-bridge]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck --workspace cmmd-backend
+      - name: Testes (PGlite em memória, sem rede)
+        run: npm test --workspace cmmd-backend
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Nenhum segredo versionado
+        run: |
+          # .env real, keypairs e pastas de segredos nunca entram no repositório.
+          found=$(git ls-files | grep -E '(^|/)\.env($|\.)|-keypair\.json$|(^|/)\.secrets/|\.pem$' | grep -v '\.env\.example$' || true)
+          if [ -n "$found" ]; then echo "Arquivos sensíveis versionados:"; echo "$found"; exit 1; fi
+      - run: npm ci
+      - name: Dependências (falha só em aviso crítico; altos conhecidos estão em docs/08-SEGURANCA.md)
+        run: npm audit --omit=dev --audit-level=critical

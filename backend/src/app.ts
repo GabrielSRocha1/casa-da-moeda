@@ -9,7 +9,8 @@ import { webhookAuth } from './middlewares/webhook-auth.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { AuthAuditService } from './modules/auth/auth-audit.service.js';
-import { AuthThrottleService } from './modules/auth/throttle.service.js';
+import { AuthThrottleService, LOGIN_MAX_ERRORS, type LockInfo } from './modules/auth/throttle.service.js';
+import { SolanaDeliveryVerifier, type DeliveryVerifier } from './modules/p2p/custody/delivery-verifier.js';
 import { MfaService } from './modules/auth/mfa.service.js';
 import { parseMfaKey } from './modules/auth/totp.js';
 import { createAdminGuard } from './middlewares/admin-guard.js';
@@ -48,6 +49,7 @@ export interface AppDeps {
   /** Injetáveis para trocar o Pix simulado/dispatcher simulado por integrações reais (ou mocks em teste). */
   paymentProvider?: PaymentProvider;
   dispatcher?: TokenDispatcher;
+  deliveryVerifier?: DeliveryVerifier;
   emailSender?: EmailSender;
   phoneVerifier?: PhoneVerifier;
 }
@@ -76,7 +78,11 @@ export function createApp(deps: AppDeps): AppContainer {
     logger.warn('PIX_KEY está com o valor de sandbox em produção: o Pix gerado NÃO recebe pagamentos reais');
   }
   const dispatcher = deps.dispatcher ?? buildDispatcher(env, logger);
-  const p2p = new P2PService(db, env, tokens, wallet, payments, dispatcher, logger);
+  // Entrega manual conferida na rede (cluster e mints da custódia). Desligável por P2P_VERIFY_MANUAL_DELIVERY.
+  const deliveryVerifier =
+    deps.deliveryVerifier ??
+    (env.P2P_VERIFY_MANUAL_DELIVERY ? new SolanaDeliveryVerifier(new SolanaRpcClient(env.SOLANA_DISPATCH_RPC_URL), custodyMints(env)) : null);
+  const p2p = new P2PService(db, env, tokens, wallet, payments, dispatcher, logger, deliveryVerifier);
   const b2b = new B2BService(db, wallet, logger);
   const factory = buildFactoryClient(env, logger);
 
@@ -103,7 +109,8 @@ export function createApp(deps: AppDeps): AppContainer {
         })
       : new ConsolePhoneVerifier(logger, env.VERIFY_CODE_TTL_MINUTES));
   const verification = new VerificationService(db, env, emailSender, phoneVerifier, logger);
-  const auth = new AuthService(db, wallet, logger);
+  const adminAccounts = [...new Set([...env.ADMIN_EMAILS, ...env.KUSP_SUPERADMIN_EMAILS, ...env.CONTRATO_EMAILS])];
+  const auth = new AuthService(db, wallet, logger, { emails: adminAccounts, hours: env.ADMIN_SESSION_HOURS });
   // KYC: provedor automático via HTTP quando há KYC_API_URL+KEY; senão, revisão MANUAL (pending).
   const kycProvider: KycProvider =
     env.KYC_API_URL && env.KYC_API_KEY
@@ -121,6 +128,16 @@ export function createApp(deps: AppDeps): AppContainer {
   if (!mfaKey) logger.warn('MFA_TOTP_KEY ausente: cadastro de MFA desabilitado (negar por padrão)');
   const mfa = new MfaService(db, auth, mfaKey, authAudit, authThrottle);
   const adminGuard = createAdminGuard(auth, mfa, authAudit, { adminEmails: env.ADMIN_EMAILS, mfaRequired: env.MFA_REQUIRED_FOR_ADMIN });
+
+  // Dupla aprovação do Pix: 'auto' liga quando há 2+ administradores (com um só, travaria a operação).
+  const fourEyes = env.P2P_FOUR_EYES === 'on' || (env.P2P_FOUR_EYES === 'auto' && new Set(env.ADMIN_EMAILS.map((e) => e.trim().toLowerCase()).filter(Boolean)).size >= 2);
+  if (env.NODE_ENV === 'production' && !fourEyes) logger.warn('Dupla aprovação do Pix desligada: um único administrador confirma pagamentos');
+
+  // Aviso ao titular quando um bloqueio de login é aplicado (melhor esforço).
+  const notifyLock = async (email: string, lock: LockInfo) => {
+    const texto = `Detectamos ${LOGIN_MAX_ERRORS} tentativas seguidas de login com senha incorreta na sua conta. Por segurança, novas tentativas a partir daquela origem ficam bloqueadas por ${lock.hours} horas. Se foi você, aguarde ou redefina a senha em "Esqueci minha senha". Se não foi, sua senha continua válida — considere trocá-la e ativar a verificação em duas etapas.`;
+    await emailSender.send(email, 'Tentativas de acesso bloqueadas na sua conta', `<p>${texto}</p>`, texto);
+  };
 
   // ---------------------------------------------------------------- Middlewares globais
   const app = express();
@@ -229,14 +246,14 @@ export function createApp(deps: AppDeps): AppContainer {
     p2pRoutes(p2p, auth, guards, {
       kycRequired: env.KYC_REQUIRED_FOR_P2P,
       autoSettle: env.AUTO_SETTLE,
-      admin: { adminGuard, audit: authAudit },
+      admin: { adminGuard, audit: authAudit, fourEyes },
     }),
   );
   app.use('/api/b2b', b2bRoutes(b2b, guards));
   app.use('/api/verification', verificationRoutes(verification, guards));
   app.use('/api/kyc', kycRoutes(kyc, auth, guards, { adminGuard, audit: authAudit }));
   app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS));
-  app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa, registerEmailCodeRequired: env.REGISTER_EMAIL_CODE_REQUIRED }));
+  app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa, registerEmailCodeRequired: env.REGISTER_EMAIL_CODE_REQUIRED, notifyLock }));
 
   // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
   // Camada ADITIVA: registry, oráculo de referência, reservas, tesouraria,
@@ -256,6 +273,12 @@ export function createApp(deps: AppDeps): AppContainer {
   return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp };
 }
 
+/** No cluster da custódia só valem os mints informados por env; em mainnet, mescla com os nativos conhecidos. */
+function custodyMints(env: Env): Record<string, string> {
+  const baseMints = env.SOLANA_DISPATCH_CLUSTER === 'mainnet' ? Object.fromEntries(NATIVE_TOKENS.map((t) => [t.symbol, t.mint])) : {};
+  return { ...baseMints, ...env.SOLANA_TOKEN_MINTS };
+}
+
 /**
  * Escolhe o dispatcher de custódia conforme o ambiente:
  * - 'solana' (ou 'auto' com keypair da tesouraria presente) → transferência SPL real on-chain;
@@ -272,12 +295,7 @@ function buildDispatcher(env: Env, logger: Logger): TokenDispatcher {
     return simulated;
   }
 
-  // No cluster do dispatcher só valem os mints informados por env; em mainnet, mescla com os nativos conhecidos.
-  const baseMints =
-    env.SOLANA_DISPATCH_CLUSTER === 'mainnet'
-      ? Object.fromEntries(NATIVE_TOKENS.map((t) => [t.symbol, t.mint]))
-      : {};
-  const mints = { ...baseMints, ...env.SOLANA_TOKEN_MINTS };
+  const mints = custodyMints(env);
 
   try {
     const solana = new SolanaTokenDispatcher({

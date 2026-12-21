@@ -8,6 +8,7 @@ import type { Logger } from '../../shared/logger.js';
 import { divFloor, divRound, fromUnits, toUnits } from '../../shared/money.js';
 import type { TokensService } from '../tokens/tokens.service.js';
 import type { WalletService } from '../wallet/wallet.service.js';
+import type { DeliveryVerifier } from './custody/delivery-verifier.js';
 import type { TokenDispatcher } from './custody/token-dispatcher.js';
 import { ORDER_STATUS_LABEL, ORDER_TRANSITIONS, canTransition, type WebhookStatus } from './order-status.js';
 import { pixQrCodeDataUrl, type PaymentProvider } from './payments/payment-provider.js';
@@ -102,6 +103,8 @@ export class P2PService {
     private readonly payments: PaymentProvider,
     private readonly dispatcher: TokenDispatcher,
     private readonly logger: Logger,
+    /** Quando presente, a transação da entrega manual é conferida na rede antes de concluir a ordem. */
+    private readonly deliveryVerifier: DeliveryVerifier | null = null,
   ) {}
 
   // ------------------------------------------------------------------ Cotação
@@ -247,6 +250,23 @@ export class P2PService {
         from: current.status,
         to: input.status,
         allowed: ORDER_TRANSITIONS[current.status],
+      });
+    }
+
+    // Entrega manual: confere a transação NA REDE antes de dar baixa (fora da transação do banco,
+    // para não segurar a linha travada durante a consulta à RPC).
+    if (input.status === 'COMPLETED' && input.manualTxHash && this.deliveryVerifier) {
+      const hash = input.manualTxHash.trim();
+      const re = TX_HASH_RE[current.walletNetwork];
+      if (!re || !re.test(hash)) {
+        throw badRequest('INVALID_TX_HASH', `Assinatura/hash de transação inválido para a rede ${current.walletNetwork}.`);
+      }
+      await this.deliveryVerifier.verify({
+        txHash: hash,
+        assetSymbol: current.assetSymbol,
+        tokenAmount: current.tokenAmount,
+        toAddress: current.userWalletAddress,
+        network: current.walletNetwork,
       });
     }
 

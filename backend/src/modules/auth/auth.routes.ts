@@ -6,7 +6,7 @@ import { validateCpfCnpj } from '../kyc/cpf-cnpj.js';
 import type { AuthService } from './auth.service.js';
 import type { VerificationService } from '../verification/verification.service.js';
 import type { AuthAuditService } from './auth-audit.service.js';
-import type { AuthThrottleService } from './throttle.service.js';
+import type { AuthThrottleService, LockInfo } from './throttle.service.js';
 import type { MfaService } from './mfa.service.js';
 
 const RegisterBody = z.object({
@@ -75,10 +75,17 @@ export function authRoutes(
   service: AuthService,
   verification: VerificationService,
   guards: { verify: RequestHandler },
-  security: { throttle: AuthThrottleService; audit: AuthAuditService; mfa: MfaService; registerEmailCodeRequired: boolean },
+  security: {
+    throttle: AuthThrottleService;
+    audit: AuthAuditService;
+    mfa: MfaService;
+    registerEmailCodeRequired: boolean;
+    /** Avisa o titular quando um bloqueio é aplicado (melhor esforço; nunca derruba o login). */
+    notifyLock?: (email: string, lock: LockInfo) => Promise<void>;
+  },
 ): Router {
   const router = Router();
-  const { throttle, audit, mfa, registerEmailCodeRequired } = security;
+  const { throttle, audit, mfa, registerEmailCodeRequired, notifyLock } = security;
 
   router.post(
     '/register',
@@ -129,8 +136,13 @@ export function authRoutes(
         }
         return ok(res, result);
       } catch (err) {
-        await throttle.onFailure(email, ip);
+        const lock = await throttle.onFailure(email, ip);
         await audit.log({ type: 'login.fail', email, req });
+        if (lock) {
+          await audit.log({ type: 'login.lock_applied', email, req, meta: { stage: lock.stage, hours: lock.hours } });
+          // Só avisa conta que existe; falha de envio não muda a resposta.
+          if (notifyLock && (await service.emailInUse(email))) await notifyLock(email, lock).catch(() => undefined);
+        }
         throw err;
       }
     }),
@@ -195,6 +207,10 @@ export function authRoutes(
       // só então grava a nova senha e revoga as sessões.
       await verification.confirmEmailCode(email, code);
       await service.setPasswordByEmail(email, password);
+      // Posse do e-mail comprovada: libera o bloqueio de login (senha e passo MFA) para quem redefiniu.
+      const ip = req.ip ?? 'unknown';
+      await throttle.release(email, ip);
+      await throttle.release(`mfa:${email.trim().toLowerCase()}`, ip);
       await audit.log({ type: 'password.reset', email, req });
       return ok(res, { reset: true, message: 'Senha redefinida com sucesso. Faça login com a nova senha.' });
     }),

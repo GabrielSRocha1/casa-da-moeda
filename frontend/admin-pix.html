@@ -109,9 +109,14 @@
       CANCELLED: 'bg-gray-100 text-ink-soft', EXPIRED: 'bg-gray-100 text-ink-soft',
     };
 
+    // Dupla aprovação: orderId → e-mail de quem já pediu a confirmação (vem do backend).
+    let pendingConfirmations = {};
+
     function actions(o) {
+      const asked = pendingConfirmations[o.id];
       if (o.status === 'PENDING' && !o.overdue) return `
         <div class="mt-3 space-y-2">
+          ${asked ? `<p class="text-sm font-semibold text-casa-blue">Confirmação pedida por ${esc(asked)} — aguardando outro administrador aprovar.</p>` : ''}
           <input data-ref class="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" placeholder="Referência do extrato (opcional, ex.: ID da transação Pix)" maxlength="120" autocomplete="off" />
           <div class="flex gap-2">
             <button type="button" data-act="confirm" class="flex-1 rounded-xl bg-up px-4 py-2.5 font-bold text-white hover:bg-up-dark">Confirmar pagamento</button>
@@ -176,6 +181,7 @@
       if (!token()) { showGate('Faça login com sua conta de administrador para ver as ordens.'); $('#gateLogin').setAttribute('href', LOGIN); return; }
       try {
         const out = await call('GET', '/api/p2p/admin/orders' + (filter ? '?status=' + filter : ''));
+        pendingConfirmations = (out.meta && out.meta.pendingConfirmations) || {};
         render(out.data || []);
         $('#autoNote').classList.toggle('hidden', !(out.meta && out.meta.autoSettle));
         $('#listErr').classList.add('hidden');
@@ -222,8 +228,9 @@
       try {
         if (kind === 'confirm') {
           const ref = (card.querySelector('[data-ref]').value || '').trim();
-          await call('POST', '/api/p2p/admin/orders/' + id + '/confirm-payment', ref ? { paymentReference: ref } : {});
-          say('Pagamento confirmado ✓', true);
+          const out = await call('POST', '/api/p2p/admin/orders/' + id + '/confirm-payment', ref ? { paymentReference: ref } : {});
+          if (out.meta && out.meta.pendingApproval) say('Pedido registrado — outro administrador precisa aprovar.', true);
+          else say('Pagamento confirmado ✓', true);
         } else if (kind === 'cancel') {
           await call('POST', '/api/p2p/admin/orders/' + id + '/cancel', {});
           say('Ordem cancelada.', true);

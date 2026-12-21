@@ -5,6 +5,10 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Blindagem de segurança** (prompt de 12 módulos aplicado ao site): bloqueio de login 3 erros →
+  2 h / 9 h / 24 h por origem; MFA obrigatório por padrão em produção, inclusive no KUSP; sessão
+  de admin de 12 h; CORS fechado em produção; dupla aprovação ao confirmar pagamento Pix; entrega
+  manual conferida na rede; CI com testes e checagem de segredos. Suíte 182/182.
 - **Tela de login/cadastro**: link "← Voltar para o início" acima da marca, e a marca também
   leva à página inicial (antes não havia como sair da tela para o site).
 - **Painel KUSP**: link "← Página inicial" no topo (e a marca KUSP também leva ao site);

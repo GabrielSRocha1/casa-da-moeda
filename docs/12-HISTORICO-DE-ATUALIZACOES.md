@@ -13,6 +13,9 @@
 - **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.
 - **Testes:** página aberta em Chrome headless (arquivo local): link visível, `href` correto, nenhum erro de script; os testes do site (`test_site.py`) não cobrem `login.html` e não foram rodados. Não conferido em produção.
 
+## 2026-12-21 — Página de segurança: ver a senha digitada
+- **Frontend:** `seguranca.html` — botão de olho nos campos `enrollPass` e `disablePass`, com o mesmo componente e script do `login.html`. Sintaxe do script conferida com `node`; não conferido no navegador.
+
 ## 2026-12-21 — Blindagem de segurança (comparação com o prompt de 12 módulos)
 - **Objetivo (pedido do responsável):** aplicar ao site as correções apontadas na comparação com o "Master Prompt — Operação de Segurança Máxima" (já aplicado no bit-cashback em 19/12).
 - **Bloqueio de login:** `throttle.service.ts` reescrito — 3 erros seguidos bloqueiam a origem (conta + rede /24 ou /64) por 2 h, depois 9 h, depois 24 h; 10 erros na conta em 1 h, de quaisquer redes → 15 min. Sem migration: o ciclo usa a coluna `failures` existente. Reset de senha libera; titular avisado por e-mail; evento `login.lock_applied`.

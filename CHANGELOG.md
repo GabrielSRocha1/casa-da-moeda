@@ -5,6 +5,7 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Página de segurança**: ícone de olho para ver a senha digitada (ativar e desativar o MFA).
 - **Blindagem de segurança** (prompt de 12 módulos aplicado ao site): bloqueio de login 3 erros →
   2 h / 9 h / 24 h por origem; MFA obrigatório por padrão em produção, inclusive no KUSP; sessão
   de admin de 12 h; CORS fechado em produção; dupla aprovação ao confirmar pagamento Pix; entrega

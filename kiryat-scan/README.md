@@ -112,6 +112,14 @@ Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `
 
 Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.
 
+## Pools AMM (Raydium, DexScreener, Jupiter + conferência on-chain)
+
+Com `KIRYAT_POOLS=raydium,dexscreener,jupiter`, o servidor localiza os pools AMM dos tokens registrados no Kiryat Ident
+(e dos mints em `KIRYAT_POOL_TOKENS`). As fontes só dão pistas: um pool só aparece depois de conferido na rede (conta
+existe, pertence ao programa AMM esperado, guarda os dois mints e um cofre de cada). Reservas são os saldos dos cofres.
+Sem pool: `POOL_NOT_FOUND`. Rotas `GET /api/v1/pools`, `/pools/sync`, `/pools/tokens/{mint}`, `/pools/{poolId}`; a página
+do token ganha o cartão "Pools AMM". Nada é criado, movido ou assinado. Tudo em [docs/POOLS.md](docs/POOLS.md).
+
 ## Índice por token (holders, supply, negociações, pools)
 
 Com `KIRYAT_INDEX_TOKENS`, o servidor indexa cada mint listado transação a transação, **só o que está finalizado**, e
@@ -124,7 +132,7 @@ confere o resultado com a rede. Como funciona, garantias e limites: [docs/INDEXE
 | `…/transactions` · `…/transfers?kind=` | transações (inclusive as que falharam) e movimentações |
 | `…/accounts` · `…/holders` | contas de token com saldo e saldo por dono |
 | `…/supply` | supply atual e cada emissão/queima |
-| `…/trades` · `…/pools` · `…/liquidity` | negociações, pools com reservas, depósitos e retiradas (inferidos pela variação de saldo) |
+| `…/trades` · `…/pools` · `…/liquidity` | negociações, pools com reservas, depósitos e retiradas (inferidos pela variação de saldo). Cada pool traz `category`: `amm`, `platform-vault` (cofre, não é liquidez de negociação) ou `unknown-program` |
 | `…/programs` | programas chamados |
 | `…/reconciliation` | conferências com a rede |
 

@@ -55,7 +55,7 @@ Build on-chain exige WSL + toolchain correta — ver [07-DEPLOY §8](07-DEPLOY.m
 ## Kiryat Scan (`kiryat-scan/`, node:test — sem rede)
 
 ```bash
-cd kiryat-scan && npm ci && npm test && npm run typecheck   # 528 testes offline
+cd kiryat-scan && npm ci && npm test && npm run typecheck   # 547 testes offline
 KIRYAT_NETWORKS_FILE=config/networks.public.json npm run smoke   # AO VIVO, nós reais (não roda no CI)
 ```
 Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
@@ -63,7 +63,7 @@ Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
 ## Kiryat Identity & Trust (`kiryat-identity-trust/`, node:test — sem rede)
 
 ```bash
-cd kiryat-identity-trust && npm test   # 165 testes offline
+cd kiryat-identity-trust && npm test   # 172 testes offline
 npm run e2e:service                    # 17 passos: OAuth servidor-servidor com processo real (sem rede externa)
 npm run smoke:proofs                   # ao vivo, só leitura: prova estrutural em cofres reais (mainnet + devnet)
 npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de preço reais (não rodam no CI)
@@ -89,6 +89,8 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Backend: `tests/registry-creation.test.ts` (Fase 06) — API real do Bit + Ident real: criar → confirmar → registrar, espera pela finalização, reenvio, falha de comunicação, recusas da conferência on-chain, acesso; e o leitor on-chain com contas no layout real do SPL Token/Metaplex.
 - Ao vivo (devnet): `cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts` — cria um token novo se a carteira de teste (`integracao/.local/`) tiver SOL de teste; sem saldo, usa um token real já existente do contrato e avisa.
 - Scan: `tests/registry-sync.test.ts` (Fase 07) — Ident real em HTTP local: token registrado aparece, mint inválido rejeitado, alteração de metadados detectada, recuperação após falhas, logo validado, status, tela.
+- Scan: `tests/pools.test.ts` (Fase 09) — fontes e rede simuladas: pool aceito só após conferência on-chain, recusas (conta inexistente, dono que não é AMM, programa diferente do informado, par sem o token, mints fora do estado, cofre de outro mint, cofres ambíguos, fontes divergentes), `POOL_NOT_FOUND` × `UNAVAILABLE`, pool conhecido relido sem a fonte, separação pool × cofre × carteiras × supply sem dupla contagem, compras/vendas/liquidez sem duplicar, relação com o mint oficial, formato das respostas de Raydium/DexScreener/Jupiter, API. Ident: `test/pool-discovery.test.js` — busca no Scan, conferência própria, recusas e `POOL_NOT_FOUND`.
+- Ao vivo (mainnet, só leitura, Fase 09): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/pools-amm.ts [MINT]`.
 - Scan: `tests/indexer-token.test.ts` (Fase 08) — cadeia simulada no formato do RPC: derivação, índice por token, só finalizado, mint inválido, interrupção (queda do RPC e gravação cortada), paginação, ordem no slot, reconciliação, reorganização no motor de blocos, API.
 - Ao vivo (mainnet, só leitura, Fase 08): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/indexador-token.ts [MINT]`.
 - Ao vivo (mainnet, só leitura, Fase 07): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts` (`--serve` deixa o Scan em 127.0.0.1:8190 para ver a tela).

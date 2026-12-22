@@ -28,6 +28,7 @@ npm start                                            # http://127.0.0.1:8787 —
 | `KIRYAT_DATA_FILE` | Arquivo JSON do registro. **Sem ela tudo fica só em memória** (o servidor avisa ao subir). |
 | `KIRYAT_DATA_KEY` | 32 bytes em hex: cifra os segredos TOTP. Obrigatória em produção. |
 | `KIRYAT_SIGNING_KEY_FILE` | Chave privada Ed25519 dos manifestos. Sem ela não há manifesto nem relatório assinado. |
+| `KIRYAT_SCAN_URL` | Endereço público do Kiryat Scan (https). Liga `POST /api/v1/admin/tokens/…/pools/discover`: o Ident lê os pools AMM que o Scan localizou e confere cada um de novo na rede antes de registrar. Vazio = desligado. |
 | `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
 | `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko`. Sem fonte não existe preço de mercado. |
 | `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |

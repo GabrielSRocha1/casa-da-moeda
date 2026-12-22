@@ -1,0 +1,76 @@
+/**
+ * Monta o Kiryat Scan a partir do ambiente. Usado pelo servidor residente (serve-scan.ts), pela função
+ * serverless (api/index.mjs) e pela verificação ao vivo (smoke-live.ts) — os três sobem exatamente o mesmo app.
+ *
+ *   KIRYAT_NETWORKS       JSON: [{"networkId":"ethereum","endpoints":[{"url":"https://…","headers":{"x-api-key":"…"}}]}, …]
+ *   KIRYAT_NETWORKS_FILE  caminho de um arquivo com o mesmo JSON (usado se KIRYAT_NETWORKS estiver vazio)
+ *   KIRYAT_SCAN_RATE      requisições:segundos por IP (padrão 120:60)
+ *   KIRYAT_SCAN_TRUST_PROXY=1   só atrás de proxy confiável (lê X-Forwarded-For a partir da direita)
+ *   KIRYAT_SCAN_PROXY_HOPS      quantos proxies confiáveis há na frente (padrão 1)
+ *   KIRYAT_SCAN_PUBLIC_URL      URL pública (aparece em /docs e no OpenAPI)
+ *   KIRYAT_DATA_DIR       se existir <dir>/index, é usado como índice local da Solana (somente leitura)
+ *   KIRYAT_TOKEN_LABELS   arquivo de rótulos do operador para a análise de tokens (opcional)
+ *   KIRYAT_MARKET         binance,kraken,okx,jupiter,coingecko (opcional; só APIs públicas)
+ *
+ * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
+ * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { FileIndexStore, IndexQuery, PortfolioService, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
+import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
+import { FetchTransport } from '../src/transport/http.ts';
+
+type Env = Record<string, string | undefined>;
+
+export function loadNetworks(env: Env): NetworkConfig[] {
+  const raw = env.KIRYAT_NETWORKS?.trim() || (env.KIRYAT_NETWORKS_FILE ? readFileSync(env.KIRYAT_NETWORKS_FILE, 'utf8') : '');
+  if (!raw) throw new Error('KIRYAT_NETWORKS (ou KIRYAT_NETWORKS_FILE) é obrigatório: informe ao menos 1 rede com endpoints reais');
+  let networks: unknown;
+  try { networks = JSON.parse(raw); } catch { throw new Error('KIRYAT_NETWORKS não é um JSON válido'); }
+  if (!Array.isArray(networks) || networks.length === 0) throw new Error('KIRYAT_NETWORKS precisa ser uma lista com ao menos 1 rede');
+  return networks as NetworkConfig[];
+}
+
+export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[] }
+
+export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltScan {
+  const networks = loadNetworks(env);
+  const backend = createChainIntelligence({ networks, transport: new FetchTransport() });
+
+  const idxDir = join(env.KIRYAT_DATA_DIR ?? './kiryat-data', 'index');
+  const local: Record<string, { query: IndexQuery }> = existsSync(idxDir) ? { solana: { query: new IndexQuery(new FileIndexStore(idxDir)) } } : {};
+
+  const entries = env.KIRYAT_TOKEN_LABELS ? (JSON.parse(readFileSync(env.KIRYAT_TOKEN_LABELS, 'utf8')) as (AddressLabelEntry & { network: string })[]) : [];
+  const labels = entries.length ? { id: 'operator-labels', list: (n: string): AddressLabelEntry[] => entries.filter((e) => e.network === n) } : undefined;
+  const intel = new TokenIntelligence({ backend, localIndexes: local, ...(labels ? { labels } : {}) });
+  // Só as redes configuradas aparecem (KIRYAT_SCAN_SHOW_ALL_NETWORKS=1 volta a listar o catálogo inteiro como desabilitado).
+  // A ordem do KIRYAT_NETWORKS é a ordem de exibição: a primeira rede da lista é a padrão da interface.
+  const service = new ScanService({ backend, localIndexes: local, intel, networkOrder: networks.map((n) => n.networkId), onlyConfigured: env.KIRYAT_SCAN_SHOW_ALL_NETWORKS !== '1' });
+  // Sem PriceSource/FxSource configurados o portfólio mostra só quantidades (nenhum valor em moeda é inventado).
+  const portfolio = new PortfolioService({ backend });
+
+  let market: MarketService | undefined;
+  if (env.KIRYAT_MARKET) {
+    const on = new Set(env.KIRYAT_MARKET.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
+    const http = new MarketHttp({ transport: new FetchTransport() });
+    const exchanges: ExchangeSource[] = [];
+    if (on.has('binance')) exchanges.push(new BinanceSource({ http }));
+    if (on.has('kraken')) exchanges.push(new KrakenSource({ http }));
+    if (on.has('okx')) exchanges.push(new OkxSource({ http }));
+    market = new MarketService({ exchanges, backend, ...(on.has('jupiter') ? { aggregator: new JupiterSource({ http }) } : {}), ...(on.has('coingecko') ? { reference: new CoinGeckoSource({ http }) } : {}) });
+  }
+
+  const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
+  const app = new ScanApp({
+    service,
+    portfolio,
+    ...(market ? { market } : {}),
+    trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
+    proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),
+    rateLimit: { limit: Number(limit) || 120, windowMs: (Number(win) || 60) * 1000 },
+    ...(env.KIRYAT_SCAN_PUBLIC_URL ? { publicUrl: env.KIRYAT_SCAN_PUBLIC_URL.replace(/\/+$/, '') } : {}),
+    ...extra,
+  });
+  return { app, service, portfolio, market, networks };
+}

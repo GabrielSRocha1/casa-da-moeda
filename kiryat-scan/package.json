@@ -1,0 +1,19 @@
+{
+  "name": "kiryat-scan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kiryat Scan — explorador de blockchain somente leitura (API pública + interface)",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning scripts/serve-scan.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "smoke": "node --disable-warning=ExperimentalWarning scripts/smoke-live.ts",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}

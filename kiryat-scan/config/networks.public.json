@@ -1,0 +1,11 @@
+[
+  {
+    "networkId": "solana",
+    "endpoints": [
+      {
+        "url": "https://api.mainnet-beta.solana.com",
+        "maxRequestsPerSecond": 2
+      }
+    ]
+  }
+]

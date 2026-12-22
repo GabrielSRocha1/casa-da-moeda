@@ -1,0 +1,19 @@
+{
+  "_": "Endereços e tokens PÚBLICOS e conhecidos, usados só para a verificação ao vivo (scripts/smoke-live.ts).",
+  "ethereum": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0xdAC17F958D2ee523a2206206994597C13D831ec7" },
+  "bnb-chain": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0x55d398326f99059fF775485246999027B3197955" },
+  "polygon": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359" },
+  "arbitrum-one": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831" },
+  "base": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+  "optimism": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85" },
+  "avalanche-c": { "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "token": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E" },
+  "bitcoin": { "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" },
+  "solana": { "address": "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg", "token": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" },
+  "tron": { "address": "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7", "token": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" },
+  "xrp-ledger": { "address": "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh" },
+  "ton": { "address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs", "token": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs" },
+  "sui": { "address": "0x0000000000000000000000000000000000000000000000000000000000000005", "token": "0x2::sui::SUI" },
+  "aptos": { "address": "0x1", "token": "0x1::aptos_coin::AptosCoin" },
+  "stellar": { "address": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+  "polkadot": { "address": "13UVJyLnbVp9RBZYFwFGyDvVd1y27Tt8tkntv6Q7JVPhFsTB" }
+}

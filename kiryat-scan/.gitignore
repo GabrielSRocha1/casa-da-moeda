@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/
+kiryat-data/
+.env
+.env.*
+*.log
+.vercel

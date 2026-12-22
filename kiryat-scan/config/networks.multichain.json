@@ -1,0 +1,156 @@
+[
+  {
+    "networkId": "solana",
+    "endpoints": [
+      {
+        "url": "https://api.mainnet-beta.solana.com",
+        "maxRequestsPerSecond": 2
+      }
+    ]
+  },
+  {
+    "networkId": "ethereum",
+    "endpoints": [
+      {
+        "url": "https://eth.drpc.org"
+      },
+      {
+        "url": "https://ethereum-rpc.publicnode.com"
+      }
+    ],
+    "options": {
+      "maxLogRange": 100
+    }
+  },
+  {
+    "networkId": "bnb-chain",
+    "endpoints": [
+      {
+        "url": "https://bsc.drpc.org"
+      },
+      {
+        "url": "https://bsc-rpc.publicnode.com"
+      }
+    ],
+    "options": {
+      "maxLogRange": 100
+    }
+  },
+  {
+    "networkId": "polygon",
+    "endpoints": [
+      {
+        "url": "https://polygon.drpc.org"
+      },
+      {
+        "url": "https://polygon-bor-rpc.publicnode.com"
+      }
+    ],
+    "options": {
+      "maxLogRange": 100
+    }
+  },
+  {
+    "networkId": "arbitrum-one",
+    "endpoints": [
+      {
+        "url": "https://arb1.arbitrum.io/rpc"
+      },
+      {
+        "url": "https://arbitrum-one-rpc.publicnode.com"
+      }
+    ]
+  },
+  {
+    "networkId": "base",
+    "endpoints": [
+      {
+        "url": "https://mainnet.base.org"
+      },
+      {
+        "url": "https://base-rpc.publicnode.com"
+      }
+    ]
+  },
+  {
+    "networkId": "optimism",
+    "endpoints": [
+      {
+        "url": "https://mainnet.optimism.io"
+      },
+      {
+        "url": "https://optimism-rpc.publicnode.com"
+      }
+    ]
+  },
+  {
+    "networkId": "avalanche-c",
+    "endpoints": [
+      {
+        "url": "https://api.avax.network/ext/bc/C/rpc"
+      }
+    ],
+    "options": {
+      "maxLogRange": 100
+    }
+  },
+  {
+    "networkId": "bitcoin",
+    "endpoints": [
+      {
+        "url": "https://blockstream.info/api"
+      },
+      {
+        "url": "https://mempool.space/api"
+      }
+    ]
+  },
+  {
+    "networkId": "tron",
+    "endpoints": [
+      {
+        "url": "https://api.trongrid.io",
+        "maxRequestsPerSecond": 2
+      }
+    ],
+    "options": {
+      "tronGrid": true
+    }
+  },
+  {
+    "networkId": "xrp-ledger",
+    "endpoints": [
+      {
+        "url": "https://xrplcluster.com"
+      },
+      {
+        "url": "https://s1.ripple.com:51234"
+      }
+    ]
+  },
+  {
+    "networkId": "ton",
+    "endpoints": [
+      {
+        "url": "https://toncenter.com/api/v3",
+        "maxRequestsPerSecond": 0.8
+      }
+    ]
+  },
+  {
+    "networkId": "aptos",
+    "endpoints": [
+      {
+        "url": "https://api.mainnet.aptoslabs.com/v1"
+      }
+    ]
+  },
+  {
+    "networkId": "stellar",
+    "endpoints": [
+      {
+        "url": "https://horizon.stellar.org"
+      }
+    ]
+  }
+]

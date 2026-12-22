@@ -42,6 +42,7 @@ docs/
   12-HISTORICO-DE-ATUALIZACOES.md  Linha do tempo detalhada
   13-DECISOES-TECNICAS.md      ADRs (D-01…) + decisões pendentes do responsável
   14-RECUPERACAO-E-ROLLBACK.md Runbook de reversão e incidentes
+  MATRIZ_DE_COMPATIBILIDADE_CARTEIRAS.md  Situação comprovada dos tokens em carteiras e plataformas externas
   kusp/                        Documentação específica do protocolo KUSP (14 arquivos)
   security/admin-auth-review.md  Relatório de segurança administrativa (achados A1–A10)
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)

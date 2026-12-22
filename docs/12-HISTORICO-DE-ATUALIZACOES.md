@@ -345,3 +345,11 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Não mudou:** contratos, backend do Bit, Ident, banco; nenhuma rota anterior foi alterada ou removida.
 - **Verificado:** Scan tipos limpos, 641/641 e build · Ident 176/176 · backend 245/245 · ensaio ao vivo `integracao/api-universal.ts` na mainnet com 28 conferências aprovadas.
 - **Não verificado / limites:** holders e transações ao vivo responderam `available: false` (o servidor do ensaio não mantinha o índice); identidade ao vivo sem o Ident configurado; limites e métricas em memória (por instância); primeira consulta a frio levou ~22 s no nó público; página `/docs` não conferida visualmente num navegador.
+
+## 2026-12-22 — Fase 13: reconhecimento em carteiras e plataformas externas
+- **Feito:** consulta à documentação oficial de Phantom, Solflare, OKX Wallet, Jupiter, Birdeye e DexScreener; roteiro `integracao/reconhecimento-externo.ts` (metadata direto do nó, mercado pelo Scan, APIs públicas dos provedores); evidência em `integracao/evidencias/reconhecimento-externo-2026-12-22.json`; entrega `docs/MATRIZ_DE_COMPATIBILIDADE_CARTEIRAS.md`.
+- **Resultado comprovado:** metadata dos quatro tokens completa e coerente (Metaplex + JSON + logo PNG). Jupiter: os quatro indexados, sem selo, *organic score* 0; preço só para ESCT. DexScreener: nenhum par na API. Lista pública da Solflare: nenhum. Página pública da Phantom: 404 para os quatro. Nenhum token verificado em plataforma alguma.
+- **Achados:** VRC mantém autoridade de emissão e de congelamento; metadata mutável nos quatro; TRC sem pool (sem preço externo possível); liquidez de cerca de US$ 1.000 por pool.
+- **Não feito, de propósito:** nenhuma submissão, nenhuma conta criada, nenhum pagamento, nenhuma alteração em token ou autoridade.
+- **Não verificado:** Birdeye (sem chave), OKX Wallet (sem consulta pública), exibição dentro das carteiras (teste manual pendente), causa da ausência na DexScreener.
+- **Código de produto:** nenhuma mudança nos três sistemas nesta fase.

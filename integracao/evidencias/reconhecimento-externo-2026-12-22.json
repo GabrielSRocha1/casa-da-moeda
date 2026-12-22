@@ -1,0 +1,518 @@
+{
+  "generatedAt": "2026-12-22T20:00:08.848Z",
+  "network": "solana-mainnet",
+  "readOnly": true,
+  "note": "Nenhuma submissão foi feita a nenhuma plataforma.",
+  "tokens": [
+    {
+      "label": "BDC",
+      "mint": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9",
+      "metadata": {
+        "exists": true,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "standard": "SPL Token",
+        "decimals": 9,
+        "supplyRaw": "603581748120492190",
+        "mintAuthority": null,
+        "freezeAuthority": null,
+        "extensions": [],
+        "name": "BodeCoin",
+        "symbol": "BDC",
+        "uri": "https://gateway.lighthouse.storage/ipfs/bafkreifajkm5e323y22oj7bbbchinlpak7buhgp4jaxah5qwrfcgjndhva",
+        "metadataSource": "metaplex-token-metadata",
+        "metadataAccount": "Cy8p8ccegn6eeeDSmuHCF7gLDpRAZhKFwY8mAKSDphgd",
+        "updateAuthority": "13hnHL7Hhe9AtTVn6AvBVYYSAFVgrfyp15BMyZ8KD9M8",
+        "isMutable": true,
+        "offchain": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "application/json",
+          "validJson": true,
+          "name": "BodeCoin",
+          "symbol": "BDC",
+          "image": "https://gateway.lighthouse.storage/ipfs/bafkreigtfapyzh46nz6apjguxuskwejt5ry6yt2nsmiil3prqja7rpdmtm",
+          "hasDescription": true,
+          "nameMatchesOnchain": true,
+          "symbolMatchesOnchain": true,
+          "host": "gateway.lighthouse.storage"
+        },
+        "logo": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "image/png",
+          "bytes": 100015,
+          "realFormat": "png",
+          "host": "gateway.lighthouse.storage"
+        }
+      },
+      "market": {
+        "marketStatus": "PRICE_AVAILABLE",
+        "poolIds": [
+          {
+            "poolId": "Gsf3ryndWyt6txGg1donwJVR1cDnirbDwAf8F8sdbA5u",
+            "protocol": "Raydium AMM v4",
+            "model": "constant-product"
+          }
+        ],
+        "poolLiquidityUsd": "1442.87401058",
+        "marketPriceUsd": "0.00284425217687",
+        "unconfirmedPriceUsd": null,
+        "priceReferenceUsd": null,
+        "reserveValueUsd": null,
+        "volume24hUsd": "59.14",
+        "volumeOrigin": "third-party",
+        "recentOnchainTrades": 2,
+        "lastTradeAt": 1797914714,
+        "dataConfidence": "medium"
+      },
+      "providers": {
+        "jupiter": {
+          "checked": true,
+          "indexed": true,
+          "isVerified": null,
+          "tags": [
+            "unknown"
+          ],
+          "organicScoreLabel": "low",
+          "organicScore": 0,
+          "hasIcon": true,
+          "holderCount": 377,
+          "liquidityUsd": null,
+          "firstPoolCreatedAt": "2026-01-18T17:10:33Z",
+          "tokenApiUsdPrice": null,
+          "priceApiHasPrice": false,
+          "priceApiUsd": null,
+          "audit": {
+            "mintAuthorityDisabled": true,
+            "freezeAuthorityDisabled": true,
+            "topHoldersPercentage": 93.98903045769272
+          }
+        },
+        "dexscreener": {
+          "checked": true,
+          "indexed": false,
+          "pairs": 0,
+          "dexes": [],
+          "bestPair": null,
+          "priceUsd": null,
+          "liquidityUsd": null,
+          "volume24hUsd": null,
+          "txns24h": null,
+          "hasTokenInfo": false,
+          "hasImage": false
+        },
+        "raydium": {
+          "checked": true,
+          "priceUsd": "0.0028423626123427895",
+          "inMintList": true,
+          "listTags": [],
+          "listHasLogo": true
+        },
+        "birdeye": {
+          "checked": false,
+          "reason": "a API da Birdeye exige chave; não há chave neste ambiente"
+        },
+        "phantom": {
+          "checked": true,
+          "publicTokenPageHttpStatus": 404,
+          "note": "observação não documentada; não prova como o token aparece dentro da carteira",
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "solflare": {
+          "checked": true,
+          "inTokenList": false,
+          "verified": null,
+          "tags": null,
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "okxWallet": {
+          "checked": false,
+          "reason": "não há API pública sem credencial para consultar o reconhecimento de um mint"
+        }
+      }
+    },
+    {
+      "label": "VRC",
+      "mint": "42NcQ9VEaWe8WaKFdbDxqLXsJTqPj2gMArAk7c5ZkgxY",
+      "metadata": {
+        "exists": true,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "standard": "SPL Token",
+        "decimals": 9,
+        "supplyRaw": "199999999873903194",
+        "mintAuthority": "GDTNBsfM1bYrvZkS4E1JtPXTU5q91AqCtE7NcyeKZrzS",
+        "freezeAuthority": "GDTNBsfM1bYrvZkS4E1JtPXTU5q91AqCtE7NcyeKZrzS",
+        "extensions": [],
+        "name": "Verum",
+        "symbol": "VRC",
+        "uri": "https://gateway.lighthouse.storage/ipfs/bafkreigw5ri2lax5wrnhtmsv2vxyuhw4e2pdbxvz3bhnhjj53w5dkcuddu",
+        "metadataSource": "metaplex-token-metadata",
+        "metadataAccount": "pfehSAb8YhSqfjzL8LDrddjUAfMzMZNnUoVXyLTqAXu",
+        "updateAuthority": "GDTNBsfM1bYrvZkS4E1JtPXTU5q91AqCtE7NcyeKZrzS",
+        "isMutable": true,
+        "offchain": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "application/json",
+          "validJson": true,
+          "name": "Verum",
+          "symbol": "VRC",
+          "image": "https://gateway.lighthouse.storage/ipfs/bafkreihwnz7mnx3ayknpyiyu4cbklekd7bkxnpgzj6hsggwiwqc5bhekfm",
+          "hasDescription": true,
+          "nameMatchesOnchain": true,
+          "symbolMatchesOnchain": true,
+          "host": "gateway.lighthouse.storage"
+        },
+        "logo": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "image/png",
+          "bytes": 87290,
+          "realFormat": "png",
+          "host": "gateway.lighthouse.storage"
+        }
+      },
+      "market": {
+        "marketStatus": "LOW_LIQUIDITY",
+        "poolIds": [
+          {
+            "poolId": "BoQGrQpE1axxAYFX3HsABLU6TZHeBgqKDvHfQEJR6oWa",
+            "protocol": "Raydium AMM v4",
+            "model": "constant-product"
+          }
+        ],
+        "poolLiquidityUsd": "972.542737177",
+        "marketPriceUsd": null,
+        "unconfirmedPriceUsd": "0.00492206301627",
+        "priceReferenceUsd": null,
+        "reserveValueUsd": null,
+        "volume24hUsd": "3.52",
+        "volumeOrigin": "third-party",
+        "recentOnchainTrades": 3,
+        "lastTradeAt": 1797863795,
+        "dataConfidence": "none"
+      },
+      "providers": {
+        "jupiter": {
+          "checked": true,
+          "indexed": true,
+          "isVerified": null,
+          "tags": [
+            "unknown"
+          ],
+          "organicScoreLabel": "low",
+          "organicScore": 0,
+          "hasIcon": true,
+          "holderCount": 175,
+          "liquidityUsd": null,
+          "firstPoolCreatedAt": "2026-10-03T23:03:12Z",
+          "tokenApiUsdPrice": null,
+          "priceApiHasPrice": false,
+          "priceApiUsd": null,
+          "audit": {
+            "mintAuthorityDisabled": null,
+            "freezeAuthorityDisabled": null,
+            "topHoldersPercentage": 99.87444561691173
+          }
+        },
+        "dexscreener": {
+          "checked": true,
+          "indexed": false,
+          "pairs": 0,
+          "dexes": [],
+          "bestPair": null,
+          "priceUsd": null,
+          "liquidityUsd": null,
+          "volume24hUsd": null,
+          "txns24h": null,
+          "hasTokenInfo": false,
+          "hasImage": false
+        },
+        "raydium": {
+          "checked": true,
+          "priceUsd": "0.0049134188502409516",
+          "inMintList": true,
+          "listTags": [
+            "hasFreeze"
+          ],
+          "listHasLogo": true
+        },
+        "birdeye": {
+          "checked": false,
+          "reason": "a API da Birdeye exige chave; não há chave neste ambiente"
+        },
+        "phantom": {
+          "checked": true,
+          "publicTokenPageHttpStatus": 404,
+          "note": "observação não documentada; não prova como o token aparece dentro da carteira",
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "solflare": {
+          "checked": true,
+          "inTokenList": false,
+          "verified": null,
+          "tags": null,
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "okxWallet": {
+          "checked": false,
+          "reason": "não há API pública sem credencial para consultar o reconhecimento de um mint"
+        }
+      }
+    },
+    {
+      "label": "ESCT",
+      "mint": "Ctauy54NbyabVqGXHuY5wwVEAh29mGhh5KGfif5jppZt",
+      "metadata": {
+        "exists": true,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "standard": "SPL Token",
+        "decimals": 9,
+        "supplyRaw": "1999999379370785963",
+        "mintAuthority": null,
+        "freezeAuthority": null,
+        "extensions": [],
+        "name": "Escoteiros",
+        "symbol": "ESCT",
+        "uri": "https://gateway.lighthouse.storage/ipfs/bafkreia2ygesoufujnb7pwp5gogtoxwz3nag42l55n6cjpomcz7u55xipi",
+        "metadataSource": "metaplex-token-metadata",
+        "metadataAccount": "G27RH3Nf2h8Z74S5JnyeHQfdfBR2MGPXuTXtkJQap19N",
+        "updateAuthority": "7xPaK9Kf6j7AXXTkz7roiYKgrubcF6YtGnC7RH3GE8th",
+        "isMutable": true,
+        "offchain": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "application/json",
+          "validJson": true,
+          "name": "Escoteiros",
+          "symbol": "ESCT",
+          "image": "https://gateway.lighthouse.storage/ipfs/bafkreig4gwqmpwrvai3boloziuzwxhr4yhadkyxrbofxw4wzmccxtkrw3q",
+          "hasDescription": true,
+          "nameMatchesOnchain": true,
+          "symbolMatchesOnchain": true,
+          "host": "gateway.lighthouse.storage"
+        },
+        "logo": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "image/png",
+          "bytes": 81702,
+          "realFormat": "png",
+          "host": "gateway.lighthouse.storage"
+        }
+      },
+      "market": {
+        "marketStatus": "PRICE_AVAILABLE",
+        "poolIds": [
+          {
+            "poolId": "6nsYVvfPeTr91FqGEuKc8XpUPDQ3eZcswfdH3dpJ4uVA",
+            "protocol": "Raydium AMM v4",
+            "model": "constant-product"
+          },
+          {
+            "poolId": "3jZBcDEAcJrqZvEiGKp9tak6ZSHHi48tEvJXe7Axo1Rv",
+            "protocol": "Raydium CPMM",
+            "model": "constant-product"
+          }
+        ],
+        "poolLiquidityUsd": "1173.63543524",
+        "marketPriceUsd": "0.000355694937298",
+        "unconfirmedPriceUsd": null,
+        "priceReferenceUsd": null,
+        "reserveValueUsd": null,
+        "volume24hUsd": "1.1",
+        "volumeOrigin": "third-party",
+        "recentOnchainTrades": 11,
+        "lastTradeAt": 1797914761,
+        "dataConfidence": "medium"
+      },
+      "providers": {
+        "jupiter": {
+          "checked": true,
+          "indexed": true,
+          "isVerified": null,
+          "tags": [
+            "unknown"
+          ],
+          "organicScoreLabel": "low",
+          "organicScore": 0,
+          "hasIcon": true,
+          "holderCount": 292,
+          "liquidityUsd": 585.1342700501045,
+          "firstPoolCreatedAt": "2026-02-04T21:13:20Z",
+          "tokenApiUsdPrice": 0.0003550717351418752,
+          "priceApiHasPrice": true,
+          "priceApiUsd": 0.0003550717351418752,
+          "audit": {
+            "mintAuthorityDisabled": true,
+            "freezeAuthorityDisabled": true,
+            "topHoldersPercentage": 97.57152564784639
+          }
+        },
+        "dexscreener": {
+          "checked": true,
+          "indexed": false,
+          "pairs": 0,
+          "dexes": [],
+          "bestPair": null,
+          "priceUsd": null,
+          "liquidityUsd": null,
+          "volume24hUsd": null,
+          "txns24h": null,
+          "hasTokenInfo": false,
+          "hasImage": false
+        },
+        "raydium": {
+          "checked": true,
+          "priceUsd": "0.0003541800480564756",
+          "inMintList": true,
+          "listTags": [],
+          "listHasLogo": true
+        },
+        "birdeye": {
+          "checked": false,
+          "reason": "a API da Birdeye exige chave; não há chave neste ambiente"
+        },
+        "phantom": {
+          "checked": true,
+          "publicTokenPageHttpStatus": 404,
+          "note": "observação não documentada; não prova como o token aparece dentro da carteira",
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "solflare": {
+          "checked": true,
+          "inTokenList": false,
+          "verified": null,
+          "tags": null,
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "okxWallet": {
+          "checked": false,
+          "reason": "não há API pública sem credencial para consultar o reconhecimento de um mint"
+        }
+      }
+    },
+    {
+      "label": "TRC",
+      "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+      "metadata": {
+        "exists": true,
+        "tokenProgram": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "standard": "SPL Token",
+        "decimals": 6,
+        "supplyRaw": "18000000000000000000",
+        "mintAuthority": null,
+        "freezeAuthority": null,
+        "extensions": [],
+        "name": "Terra Verde Coin",
+        "symbol": "TRC",
+        "uri": "https://eztkpnmbnfclxobaqpsf.supabase.co/storage/v1/object/public/token-assets/md/trc-mxy6vza4.json",
+        "metadataSource": "metaplex-token-metadata",
+        "metadataAccount": "4wh1NkhMTn9jEjSmbECy7bDTbLSonGtfEoVn9ZHHsbn2",
+        "updateAuthority": "5iuZfwkiq32VpGa9mQEtJAK4zYA9nmNCiZhU6NAxeHWt",
+        "isMutable": true,
+        "offchain": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "application/json",
+          "validJson": true,
+          "name": "Terra Verde Coin",
+          "symbol": "TRC",
+          "image": "https://eztkpnmbnfclxobaqpsf.supabase.co/storage/v1/object/public/token-assets/img/pool-1797912622779-jpdmg.png",
+          "hasDescription": true,
+          "nameMatchesOnchain": true,
+          "symbolMatchesOnchain": true,
+          "host": "eztkpnmbnfclxobaqpsf.supabase.co"
+        },
+        "logo": {
+          "reachable": true,
+          "httpStatus": 200,
+          "contentType": "image/png",
+          "bytes": 335042,
+          "realFormat": "png",
+          "host": "eztkpnmbnfclxobaqpsf.supabase.co"
+        }
+      },
+      "market": {
+        "marketStatus": "PRICE_UNAVAILABLE",
+        "poolIds": [],
+        "poolLiquidityUsd": "0",
+        "marketPriceUsd": null,
+        "unconfirmedPriceUsd": null,
+        "priceReferenceUsd": "1",
+        "reserveValueUsd": "4.9",
+        "volume24hUsd": null,
+        "volumeOrigin": null,
+        "recentOnchainTrades": 0,
+        "lastTradeAt": null,
+        "dataConfidence": "none"
+      },
+      "providers": {
+        "jupiter": {
+          "checked": true,
+          "indexed": true,
+          "isVerified": null,
+          "tags": [
+            "unknown"
+          ],
+          "organicScoreLabel": "low",
+          "organicScore": 0,
+          "hasIcon": false,
+          "holderCount": 2,
+          "liquidityUsd": null,
+          "firstPoolCreatedAt": null,
+          "tokenApiUsdPrice": null,
+          "priceApiHasPrice": false,
+          "priceApiUsd": null,
+          "audit": {
+            "mintAuthorityDisabled": true,
+            "freezeAuthorityDisabled": true,
+            "topHoldersPercentage": null
+          }
+        },
+        "dexscreener": {
+          "checked": true,
+          "indexed": false,
+          "pairs": 0,
+          "dexes": [],
+          "bestPair": null,
+          "priceUsd": null,
+          "liquidityUsd": null,
+          "volume24hUsd": null,
+          "txns24h": null,
+          "hasTokenInfo": false,
+          "hasImage": false
+        },
+        "raydium": {
+          "checked": true,
+          "priceUsd": null,
+          "inMintList": false,
+          "listTags": null,
+          "listHasLogo": false
+        },
+        "birdeye": {
+          "checked": false,
+          "reason": "a API da Birdeye exige chave; não há chave neste ambiente"
+        },
+        "phantom": {
+          "checked": true,
+          "publicTokenPageHttpStatus": 404,
+          "note": "observação não documentada; não prova como o token aparece dentro da carteira",
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "solflare": {
+          "checked": true,
+          "inTokenList": false,
+          "verified": null,
+          "tags": null,
+          "inWalletTest": "não executado: exige abrir a carteira com o token"
+        },
+        "okxWallet": {
+          "checked": false,
+          "reason": "não há API pública sem credencial para consultar o reconhecimento de um mint"
+        }
+      }
+    }
+  ],
+  "complement": "Consultas à Solflare (lista pública) e à página pública da Phantom acrescentadas na mesma data."
+}

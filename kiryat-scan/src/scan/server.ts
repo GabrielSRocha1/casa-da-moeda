@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { UniversalApi } from '../api/universal.ts';
 import type { RegistryView } from '../registry/service.ts';
 import type { TokenFollower } from '../indexer/follow.ts';
 import type { PoolsView } from '../pools/view.ts';
@@ -38,6 +39,14 @@ export interface ScanAppOptions {
   price?: PriceEngine;
   /** Provedores externos (estado e limites). Só leitura; nunca expõe chave. */
   external?: ExternalProviders;
+  /** Kiryat Universal Token & Market API (/tokens…, /network/health). Sem ele, essas rotas respondem not_configured. */
+  universal?: UniversalApi;
+  /** Chaves de API (opcionais). A API pública não exige chave; uma chave válida dá limite próprio e, com o escopo `monitor`, acesso às métricas. Guarda-se só o SHA-256 da chave. */
+  apiKeys?: ApiKeyConfig[];
+  /** Uma entrada por requisição à API (sem IP em claro, sem query, sem chave). */
+  accessLog?: (e: AccessLogEntry) => void;
+  /** Requisições simultâneas por cliente (padrão 16). */
+  maxConcurrent?: number;
   host?: string;
   port?: number;
   /** Requisições por IP por janela (padrão 120 / 60 s). */
@@ -51,9 +60,11 @@ export interface ScanAppOptions {
   publicUrl?: string;
 }
 
+export interface ApiKeyConfig { id: string; sha256: string; limit?: number; scopes?: string[] }
+export interface AccessLogEntry { at: string; requestId: string; method: string; route: string; status: number; ms: number; client: string; key: string | null }
 export interface ParamDoc { name: string; in: 'path' | 'query'; description: string; required?: boolean; schema?: string; example?: string }
-interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine; ext?: ExternalProviders }
-interface RouteDef { pattern: string; summary: string; description?: string; params: ParamDoc[]; ttl: number; run: (c: Ctx) => Promise<unknown> }
+interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine; ext?: ExternalProviders; uni?: UniversalApi; metrics?: () => unknown }
+interface RouteDef { pattern: string; summary: string; description?: string; params: ParamDoc[]; ttl: number; run: (c: Ctx) => Promise<unknown>; /** Esquema da resposta em components.schemas. */ schema?: string; /** Exige chave de API com este escopo; a resposta nunca é guardada em cache. */ scope?: string; tag?: string }
 
 const NET: ParamDoc = { name: 'network', in: 'path', description: 'Network id (see /networks), e.g. ethereum, solana.', required: true, example: 'solana' };
 const CURSOR: ParamDoc = { name: 'cursor', in: 'query', description: 'Opaque cursor returned as nextCursor by the previous page.' };
@@ -90,6 +101,9 @@ const tiMint = (c: Ctx): string => {
 const TI_NOTE = 'Only finalized transactions are indexed.';
 const pl = (c: Ctx): PoolsView => { if (!c.pools) throw new ChainIntelError('not_configured', 'pool discovery is not enabled on this server'); return c.pools; };
 const pr = (c: Ctx): PriceEngine => { if (!c.price) throw new ChainIntelError('not_configured', 'price engine is not enabled on this server'); return c.price; };
+const un = (c: Ctx): UniversalApi => { if (!c.uni) throw new ChainIntelError('not_configured', 'the token & market API is not enabled on this server'); return c.uni; };
+const UMINT: ParamDoc = { name: 'mint', in: 'path', description: 'Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.', required: true, example: 'AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9' };
+const U_NOTE = 'A field without reliable information is null — never zero and never an artificial US$ 1.';
 const PL_NOTE = 'External sources (Raydium, DexScreener, Jupiter) only provide leads: a pool is listed after this server verified on-chain, at finalized, that the pool account exists, is owned by the expected AMM program, stores both mints, and references exactly one vault per mint. Reserves are the vault balances read on-chain. USD figures come from the named external source.';
 
 export const ROUTES: RouteDef[] = [
@@ -113,6 +127,19 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/registry/identified', summary: 'Identified assets (synchronized from Kiryat Ident)', description: 'Assets listed in the Kiryat Ident registry that this Scan synchronized and validated on-chain by itself (mint exists, token program, decimals, name/symbol, metadata). On-chain values and identity values are kept in separate fields, each with its origin; displayed name/symbol come from the chain. Status: IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED (INDEXED applies only to assets without a registered identity, see the per-asset route). VERIFIED_BY_KIRYAT is a verification by Kiryat itself, not a third-party certification. Read-only.', params: [{ name: 'status', in: 'query', description: 'IDENTIFIED | VERIFIED_BY_KIRYAT | UNVERIFIED | SUSPENDED' }, { name: 'network', in: 'query', description: 'solana | solana-devnet' }, CURSOR, LIMIT], ttl: 10, run: (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); const st = qs(c.q, 'status', 30); const nw = qs(c.q, 'network', 30); const lim = qi(c.q, 'limit'); const cur = qs(c.q, 'cursor', 120); return c.reg.identified({ ...(st ? { status: st } : {}), ...(nw ? { network: nw } : {}), ...(lim ? { limit: lim } : {}), ...(cur ? { cursor: cur } : {}) }); } },
   { pattern: '/registry/sync', summary: 'Identity synchronization status', description: 'When the registry was last synchronized from Kiryat Ident, whether the stored data is current or stale (source unreachable), how many items were rejected for being outside the contract, and counts per status.', params: [], ttl: 5, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.syncStatus(); } },
   { pattern: '/registry/assets/{network}/{mint}/history', summary: 'Identified asset change history', description: 'Changes detected between synchronizations, newest first. Each entry says where the change came from: onchain (read by this Scan), kiryat-ident (identity record) or kiryat-scan (status/validation computed here).', params: [{ name: 'network', in: 'path', description: 'Registry network: solana | solana-devnet.', required: true, example: 'solana' }, { name: 'mint', in: 'path', description: 'Mint address.', required: true }], ttl: 10, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.history(c.p.network!, c.p.mint!); } },
+  { pattern: '/tokens', tag: 'tokens', schema: 'TokenList', summary: 'Tokens tracked by this server (standard summary)', description: 'Every token registered in Kiryat Ident (or listed by the operator), in the standard format, from the last pool lookup stored by the server (the list never triggers a new discovery). ' + U_NOTE, params: [{ name: 'cursor', in: 'query', description: 'Mint returned as nextCursor by the previous page.' }, { name: 'limit', in: 'query', description: 'Page size, 1–50 (default 20).', schema: 'integer' }], ttl: 15, run: async (c) => un(c).list({ cursor: qs(c.q, 'cursor', 44), limit: qi(c.q, 'limit') }) },
+  { pattern: '/tokens/{mint}', tag: 'tokens', schema: 'TokenSummary', summary: 'Token: standard summary', description: 'Network, mint, name, symbol, identity status, reference price, market price, reserve value, pool liquidity, circulating and total supply, 24h volume, price source, pool id, timestamp, data confidence and market status. marketPriceUsd is filled only when marketStatus is PRICE_AVAILABLE. ' + U_NOTE, params: [UMINT], ttl: 5, run: async (c) => un(c).token(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/identity', tag: 'tokens', summary: 'Token: identity', description: 'Identity of the token: what is registered in Kiryat Ident and what this server read on-chain, kept apart. Registered is not the same as verified.', params: [UMINT], ttl: 15, run: async (c) => { const m = un(c).mint(c.p.mint ?? ''); if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.asset('solana', m); } },
+  { pattern: '/tokens/{mint}/price', tag: 'tokens', summary: 'Token: reference price and market price (separate)', description: 'Reference price (policy stored in the vault contract) and market price (reserves of AMM pools verified on-chain), each with source, pool, timestamp, method and reliability, plus the USD quotes used. ' + U_NOTE, params: [UMINT], ttl: 5, run: async (c) => un(c).price(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/market', tag: 'tokens', summary: 'Token: market status, volume and comparison', description: 'Market status (PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED), spot and TWAP, manipulation/divergence flags, 24h volume (declared by an external source, labelled as such), and what external providers report for the token. ' + U_NOTE, params: [UMINT], ttl: 5, run: async (c) => un(c).market(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/liquidity', tag: 'tokens', summary: 'Token: pool liquidity', description: 'Liquidity available for trading: vault balances of verified AMM pools, per pool, with depth and fee. Vault reserves of the platform are NOT liquidity and are not included.', params: [UMINT], ttl: 5, run: async (c) => un(c).liquidity(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/reserves', tag: 'tokens', summary: 'Token: verified reserves', description: 'Reserves verified on-chain (balance of the platform vault in the quote asset) and the reference price they support. null when the token has no vault. Having reserves does not make a token worth US$ 1.', params: [UMINT], ttl: 5, run: async (c) => un(c).reserves(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/supply', tag: 'tokens', summary: 'Token: circulating and total supply', description: 'Circulating supply (total minus platform vault stock minus burn addresses) with the criteria used, and total supply.', params: [UMINT], ttl: 5, run: async (c) => un(c).supply(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/holders', tag: 'tokens', summary: 'Token: holders', description: 'Balance per owner, largest first, when this server indexes the token. Otherwise available=false and items=null (nothing is estimated).', params: [UMINT, { name: 'limit', in: 'query', description: 'Items, 1–100.', schema: 'integer' }], ttl: 5, run: async (c) => un(c).holders(c.p.mint ?? '', qi(c.q, 'limit')) },
+  { pattern: '/tokens/{mint}/transactions', tag: 'tokens', summary: 'Token: transactions', description: 'Indexed transactions that touched the mint, newest first, when this server indexes the token. Otherwise available=false and items=null.', params: [UMINT, CURSOR, { name: 'limit', in: 'query', description: 'Page size, 1–100.', schema: 'integer' }], ttl: 5, run: async (c) => un(c).transactions(c.p.mint ?? '', page(c)) },
+  { pattern: '/tokens/{mint}/pools', tag: 'tokens', summary: 'Token: AMM pools', description: 'Pools of the token verified on-chain, with reserves, price and the split of the supply between pools, platform vault and wallets. The pool detail is at /pools/{poolId}.', params: [UMINT], ttl: 5, run: async (c) => un(c).pools(c.p.mint ?? '') },
+  { pattern: '/network/health', tag: 'network', schema: 'NetworkHealth', summary: 'Network and data sources health', description: 'Whether the Solana node answers (finalized slot), when pools were last synchronized, the token index state and the health of each external provider. No node address, key, quota or other administrative data.', params: [], ttl: 5, run: async (c) => un(c).health() },
+  { pattern: '/monitor/metrics', tag: 'monitor', scope: 'monitor', summary: 'API metrics (restricted)', description: 'Requests, status classes, latency and rate-limit hits per route since the server started. Requires an API key with the `monitor` scope (header x-api-key).', params: [], ttl: 0, run: async (c) => c.metrics!() },
   { pattern: '/providers/external', summary: 'External data providers: health, limits and usage', description: 'One independent adapter per provider (Helius RPC, Raydium API V3, Jupiter Token API, Jupiter Price API, Birdeye, DexScreener): health, circuit breaker, counters, rate limit, plan budget in use, the plan facts read from the official documentation and the required attribution. Never returns keys, headers or query strings.', params: [], ttl: 5, run: async (c) => { if (!c.ext) throw new ChainIntelError('not_configured', 'external providers are not enabled on this server'); return c.ext.status(); } },
   { pattern: '/price/info', summary: 'Price engine: states, sources, thresholds and criteria', description: 'The five price states, the enabled USD quote providers, every threshold in use (liquidity, staleness, divergence, TWAP window) and the documented criteria for circulating supply.', params: [], ttl: 60, run: async (c) => pr(c).info() },
   { pattern: '/price/tokens/{mint}', summary: 'Price report of a token (five independent indicators)', description: 'For a tracked mint: referencePrice (the policy applied by the vault contract, read on-chain), marketPrice (computed from AMM pools validated on-chain; spot and TWAP), reserveValue (vault balance verified on-chain), poolLiquidity (tradable depth in validated pools) and circulatingSupply (documented criteria). They are never mixed. state is one of PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED. Every value carries usd, source, mint, pool, timestamp, method and reliability. External providers only convert the counter asset to USD and serve as comparison; no price is invented and no asset is assumed to be worth US$ 1.', params: [MINT], ttl: 5, run: async (c) => pr(c).report(c.p.mint ?? '') },
@@ -154,15 +181,19 @@ const COMPILED = ROUTES.map((r) => ({ r, re: compile(r.pattern) }));
 export function openApiSpec(publicUrl = ''): Record<string, unknown> {
   const paths: Record<string, unknown> = {};
   for (const r of ROUTES) {
-    paths[r.pattern] = { get: { summary: r.summary, ...(r.description ? { description: r.description } : {}), parameters: r.params.map((p) => ({ name: p.name, in: p.in, required: p.required ?? p.in === 'path', description: p.description, schema: { type: p.schema ?? 'string' }, ...(p.example ? { example: p.example } : {}) })), responses: { '200': { description: 'Envelope { data, meta }', content: { 'application/json': { schema: { $ref: '#/components/schemas/Envelope' } } } }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' }, '502': { $ref: '#/components/responses/Error' } } } };
+    paths[r.pattern] = { get: { summary: r.summary, ...(r.tag ? { tags: [r.tag] } : {}), ...(r.scope ? { security: [{ ApiKey: [] }] } : {}), ...(r.description ? { description: r.description } : {}), parameters: r.params.map((p) => ({ name: p.name, in: p.in, required: p.required ?? p.in === 'path', description: p.description, schema: { type: p.schema ?? 'string' }, ...(p.example ? { example: p.example } : {}) })), responses: { '200': { description: 'Envelope { data, meta }', content: { 'application/json': { schema: r.schema ? { type: 'object', required: ['data', 'meta'], properties: { data: { $ref: `#/components/schemas/${r.schema}` }, meta: { type: 'object' } } } : { $ref: '#/components/schemas/Envelope' } } } }, '401': { $ref: '#/components/responses/Error' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' }, '502': { $ref: '#/components/responses/Error' } } } };
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Kiryat Scan public API', version: '1', description: 'Read-only blockchain explorer API. Every section of every response reports its availability (ok, partial, unverified, unsupported, unavailable, error); absent data is never invented.' },
+    info: { title: 'Kiryat Scan public API', version: '1', description: 'Includes the Kiryat Universal Token & Market API (tag `tokens`: /tokens, /tokens/{mint}/…, /pools/{poolId}, /network/health). Versioned by path (/api/v1); additions are backwards compatible, breaking changes get a new version. Read-only blockchain explorer API. Every section of every response reports its availability (ok, partial, unverified, unsupported, unavailable, error); absent data is never invented.' },
     servers: [{ url: `${publicUrl}/api/v1` }],
     paths,
     components: {
+      securitySchemes: { ApiKey: { type: 'apiKey', in: 'header', name: 'x-api-key', description: 'Optional. Public endpoints need no key. A valid key gets its own rate limit; the `monitor` scope opens /monitor/metrics. An invalid key is rejected with 401.' } },
       schemas: {
+        TokenSummary: { type: 'object', description: 'Standard token response. A field without reliable information is null; a missing price is never returned as zero or as US$ 1. Decimal values are strings.', required: ['network', 'mint', 'name', 'symbol', 'identityStatus', 'priceReferenceUsd', 'marketPriceUsd', 'reserveValueUsd', 'poolLiquidityUsd', 'circulatingSupply', 'totalSupply', 'volume24hUsd', 'priceSource', 'poolId', 'timestamp', 'dataConfidence', 'marketStatus', 'provenance'], properties: { network: { enum: ['solana'] }, mint: { type: 'string' }, name: { type: ['string', 'null'] }, symbol: { type: ['string', 'null'] }, identityStatus: { type: ['string', 'null'], description: 'IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED, or null when there is no identity record.' }, priceReferenceUsd: { type: ['string', 'null'], description: 'Price practised by the vault contract (asset policy). Not a market price.' }, marketPriceUsd: { type: ['string', 'null'], description: 'Price from verified AMM pools. Filled only when marketStatus = PRICE_AVAILABLE.' }, reserveValueUsd: { type: ['string', 'null'], description: 'Reserves verified on-chain. Not liquidity.' }, poolLiquidityUsd: { type: ['string', 'null'], description: 'Liquidity of verified AMM pools. "0" means verified absence of pools.' }, circulatingSupply: { type: ['string', 'null'] }, totalSupply: { type: ['string', 'null'] }, volume24hUsd: { type: ['string', 'null'], description: 'Declared by an external source (see provenance.volume24h); not verified on-chain.' }, priceSource: { type: ['string', 'null'] }, poolId: { type: ['string', 'null'] }, timestamp: { type: ['string', 'null'], format: 'date-time' }, dataConfidence: { enum: ['high', 'medium', 'low', 'none'] }, marketStatus: { enum: ['PRICE_AVAILABLE', 'PRICE_UNAVAILABLE', 'STALE_PRICE', 'LOW_LIQUIDITY', 'PRICE_DISPUTED'] }, provenance: { type: 'object', description: 'Origin of each field, or the reason it is null.' } } },
+        TokenList: { type: 'object', required: ['items', 'nextCursor', 'total'], properties: { items: { type: 'array', items: { $ref: '#/components/schemas/TokenSummary' } }, nextCursor: { type: ['string', 'null'] }, total: { type: 'integer' } } },
+        NetworkHealth: { type: 'object', required: ['network', 'status', 'timestamp', 'rpc', 'providers'], properties: { network: { enum: ['solana'] }, status: { enum: ['ok', 'degraded', 'unavailable'] }, timestamp: { type: 'string', format: 'date-time' }, rpc: { type: 'object', properties: { state: { enum: ['ok', 'unavailable'] }, finalizedSlot: { type: ['string', 'null'] } } }, pools: { type: 'object' }, index: { type: ['object', 'null'] }, providers: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, health: { type: 'string' } } } } } },
         Section: { type: 'object', required: ['state', 'data', 'source'], properties: { state: { enum: ['ok', 'partial', 'unverified', 'unsupported', 'unavailable', 'error'] }, data: {}, reason: { type: 'string' }, requires: { type: 'string' }, source: { type: ['string', 'null'] }, warnings: { type: 'array', items: { type: 'string' } }, retriable: { type: 'boolean' } } },
         Fact: { type: 'object', description: 'Token Intelligence value with provenance.', required: ['origin', 'value', 'source'], properties: { origin: { enum: ['onchain', 'third-party', 'estimated', 'unavailable'], description: 'onchain = read from the chain; third-party = reported by a configured external source (not verified); estimated = computed by Kiryat (see basis); unavailable = no data (see reason).' }, value: {}, source: { type: ['string', 'null'] }, asOf: { type: ['string', 'null'] }, basis: { type: 'string' }, reason: { type: 'string' }, requires: { type: 'string' }, warnings: { type: 'array', items: { type: 'string' } }, retriable: { type: 'boolean' } } },
         Envelope: { type: 'object', required: ['data', 'meta'], properties: { data: {}, meta: { type: 'object', properties: { generatedAt: { type: 'string', format: 'date-time' }, sources: { type: 'array', items: { type: 'string' } }, availability: { type: 'object', additionalProperties: { type: 'string' } } } } } },
@@ -173,7 +204,7 @@ export function openApiSpec(publicUrl = ''): Record<string, unknown> {
   };
 }
 
-const STATUS: Record<string, number> = { invalid_address: 400, invalid_hash: 400, invalid_input: 400, not_found: 404, not_configured: 404, unsupported_feature: 501, network_mismatch: 502, upstream_error: 502, upstream_unavailable: 503, rate_limited: 429, timeout: 504, data_inconsistent: 502 };
+const STATUS: Record<string, number> = { unauthorized: 401, forbidden: 403, invalid_address: 400, invalid_hash: 400, invalid_input: 400, not_found: 404, not_configured: 404, unsupported_feature: 501, network_mismatch: 502, upstream_error: 502, upstream_unavailable: 503, rate_limited: 429, timeout: 504, data_inconsistent: 502 };
 const SECURITY: Record<string, string> = {
   'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'cross-origin',
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -187,15 +218,22 @@ export class ScanApp {
   private readonly o: ScanAppOptions;
   private readonly now: () => number;
   private readonly hits = new Map<string, { n: number; reset: number }>();
+  private readonly inFlight = new Map<string, number>();
+  private readonly stats = new Map<string, { count: number; s2xx: number; s3xx: number; s4xx: number; s5xx: number; rateLimited: number; totalMs: number; maxMs: number }>();
+  private readonly salt = randomUUID();
+  private readonly startedAt: number;
   private server: Server | null = null;
 
   constructor(o: ScanAppOptions) {
     this.o = o;
     this.now = o.now ?? Date.now;
+    this.startedAt = this.now();
+    for (const k of o.apiKeys ?? []) if (!/^[0-9a-f]{64}$/.test(k.sha256) || !/^[\w.-]{1,40}$/.test(k.id)) throw new Error('apiKeys: cada chave precisa de id simples e sha256 em hexadecimal (64 caracteres)');
   }
 
-  private rate(ip: string): { ok: boolean; limit: number; remaining: number; resetS: number } {
-    const { limit, windowMs } = this.o.rateLimit ?? { limit: 120, windowMs: 60_000 };
+  private rate(ip: string, keyLimit?: number): { ok: boolean; limit: number; remaining: number; resetS: number } {
+    const base = this.o.rateLimit ?? { limit: 120, windowMs: 60_000 };
+    const limit = keyLimit ?? base.limit, windowMs = base.windowMs;
     const t = this.now();
     if (this.hits.size > 10_000) { for (const [k, v] of this.hits) if (v.reset <= t) this.hits.delete(k); while (this.hits.size > 50_000) this.hits.delete(this.hits.keys().next().value as string); }
     let h = this.hits.get(ip);
@@ -213,13 +251,56 @@ export class ScanApp {
     return { status: 200, headers: h, body };
   }
 
+  /** Invólucro de toda requisição: identificador, simultaneidade por cliente, métricas e log. */
   async handle(req: ScanRequest): Promise<ScanResponse> {
+    const started = this.now(), requestId = randomUUID();
+    const api = req.url.startsWith('/api/');
+    const info: { route: string; key: string | null } = { route: api ? 'unmatched' : 'static', key: null };
+    const max = this.o.maxConcurrent ?? 16;
+    const cur = this.inFlight.get(req.ip) ?? 0;
+    let res: ScanResponse;
+    if (api && cur >= max) res = ScanApp.err(429, 'rate_limited', 'too many simultaneous requests', { retriable: true }, { 'retry-after': '1' });
+    else {
+      if (api) this.inFlight.set(req.ip, cur + 1);
+      try { res = await this.route(req, info); }
+      finally { if (api) { const n = (this.inFlight.get(req.ip) ?? 1) - 1; if (n <= 0) this.inFlight.delete(req.ip); else this.inFlight.set(req.ip, n); } }
+    }
+    res.headers['x-request-id'] = requestId;
+    if (api) {
+      const ms = Math.max(0, this.now() - started);
+      const m = this.stats.get(info.route) ?? { count: 0, s2xx: 0, s3xx: 0, s4xx: 0, s5xx: 0, rateLimited: 0, totalMs: 0, maxMs: 0 };
+      m.count++; m.totalMs += ms; m.maxMs = Math.max(m.maxMs, ms);
+      if (res.status === 429) m.rateLimited++;
+      if (res.status >= 500) m.s5xx++; else if (res.status >= 400) m.s4xx++; else if (res.status >= 300) m.s3xx++; else m.s2xx++;
+      this.stats.set(info.route, m);
+      if (this.o.accessLog) { try { this.o.accessLog({ at: new Date(started).toISOString(), requestId, method: req.method, route: info.route, status: res.status, ms, client: createHash('sha256').update(this.salt + req.ip).digest('hex').slice(0, 12), key: info.key }); } catch { /* o log nunca derruba a resposta */ } }
+    }
+    return res;
+  }
+  /** Métricas desde o início do processo. Sem IP, sem chave, sem parâmetros. */
+  metrics(): Record<string, unknown> {
+    const routes = [...this.stats.entries()].map(([route, m]) => ({ route, ...m, avgMs: m.count ? Math.round(m.totalMs / m.count) : 0 })).sort((a, b) => b.count - a.count);
+    const sum = (k: 'count' | 's2xx' | 's3xx' | 's4xx' | 's5xx' | 'rateLimited') => routes.reduce((s, r) => s + r[k], 0);
+    return { since: new Date(this.startedAt).toISOString(), uptimeSeconds: Math.round((this.now() - this.startedAt) / 1000), totals: { requests: sum('count'), s2xx: sum('s2xx'), s3xx: sum('s3xx'), s4xx: sum('s4xx'), s5xx: sum('s5xx'), rateLimited: sum('rateLimited') }, activeClients: this.inFlight.size, rateLimitBuckets: this.hits.size, routes };
+  }
+  /** Chave de API apresentada: null = sem chave; false = chave desconhecida. Comparação em tempo constante sobre o SHA-256. */
+  private apiKey(req: ScanRequest): ApiKeyConfig | null | false {
+    const raw = req.headers['x-api-key'];
+    if (raw === undefined || raw === '') return null;
+    if (raw.length > 200) return false;
+    const h = createHash('sha256').update(raw).digest();
+    let found: ApiKeyConfig | false = false;
+    for (const k of this.o.apiKeys ?? []) { const b = Buffer.from(k.sha256, 'hex'); if (b.length === h.length && timingSafeEqual(b, h)) found = k; }
+    return found;
+  }
+
+  private async route(req: ScanRequest, info: { route: string; key: string | null }): Promise<ScanResponse> {
     let url: URL;
     try { url = new URL(req.url, 'http' + ':' + '//scan.local'); } catch { return ScanApp.err(400, 'invalid_input', 'bad url'); }
     const path = url.pathname;
-    if (req.method === 'OPTIONS') return { status: 204, headers: { ...SECURITY, 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }, body: '' };
+    if (req.method === 'OPTIONS') return { status: 204, headers: { ...SECURITY, 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-allow-headers': 'content-type, x-api-key', 'access-control-max-age': '86400' }, body: '' };
     if (req.method !== 'GET' && req.method !== 'HEAD') return ScanApp.err(405, 'method_not_allowed', 'this API is read-only (GET)', {}, { allow: 'GET, HEAD, OPTIONS' });
-    if (path.length > 1200) return ScanApp.err(414, 'invalid_input', 'path too long');
+    if (path.length > 1200 || url.search.length > 6000) return ScanApp.err(414, 'invalid_input', 'path or query too long');
     if (!path.startsWith('/api/')) {
       if (path === '/app.js') return ScanApp.asset('text/javascript; charset=utf-8', APP_JS, req);
       if (path === '/pf-math.js') return ScanApp.asset('text/javascript; charset=utf-8', PF_MATH_JS, req);
@@ -236,7 +317,10 @@ export class ScanApp {
       if (path === '/robots.txt') return ScanApp.asset('text/plain; charset=utf-8', 'User-agent: *\nAllow: /\nDisallow: /api/\n', req);
       return ScanApp.asset('text/html; charset=utf-8', APP_HTML, req, 'no-cache');
     }
-    const rl = this.rate(req.ip);
+    const key = this.apiKey(req);
+    if (key === false) { const bad = this.rate(`badkey:${req.ip}`, 10); return ScanApp.err(bad.ok ? 401 : 429, bad.ok ? 'unauthorized' : 'rate_limited', bad.ok ? 'unknown API key' : 'too many requests', {}, bad.ok ? {} : { 'retry-after': String(bad.resetS) }); }
+    if (key) info.key = key.id;
+    const rl = key ? this.rate(`key:${key.id}`, key.limit ?? (this.o.rateLimit?.limit ?? 120) * 5) : this.rate(req.ip);
     const rlh = { 'ratelimit-limit': String(rl.limit), 'ratelimit-remaining': String(rl.remaining), 'ratelimit-reset': String(rl.resetS) };
     if (!rl.ok) return ScanApp.err(429, 'rate_limited', 'too many requests', { retriable: true }, { ...rlh, 'retry-after': String(rl.resetS) });
     const sub = path.slice('/api/v1'.length);
@@ -260,13 +344,18 @@ export class ScanApp {
     for (const { r, re } of COMPILED) {
       const m = re.exec(sub);
       if (!m) continue;
+      info.route = r.pattern;
+      if (r.scope) {
+        if (!key) return ScanApp.err(401, 'unauthorized', 'this endpoint requires an API key (header x-api-key)', {}, rlh);
+        if (!(key.scopes ?? []).includes(r.scope)) return ScanApp.err(403, 'forbidden', 'this API key does not have the required scope', {}, rlh);
+      }
       const p: Record<string, string> = {};
       try { for (const [k, v] of Object.entries(m.groups ?? {})) p[k] = decodeURIComponent(v); } catch { return ScanApp.err(400, 'invalid_input', 'bad percent-encoding', {}, rlh); }
       try {
-        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.external ? { ext: this.o.external } : {}), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
+        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.external ? { ext: this.o.external } : {}), ...(this.o.universal ? { uni: this.o.universal } : {}), metrics: () => this.metrics(), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
         const body = JSON.stringify({ data, meta: meta(data, p.network) });
         const tag = etag(JSON.stringify(data)); // ETag só do conteúdo: meta.generatedAt muda a cada resposta e anularia o 304
-        const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${r.ttl}`, etag: tag, ...rlh };
+        const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': r.scope ? 'no-store' : `public, max-age=${r.ttl}`, etag: tag, ...rlh };
         if (req.headers['if-none-match'] === tag) return { status: 304, headers, body: '' };
         return { status: 200, headers, body };
       } catch (e) {

@@ -97,8 +97,11 @@ export class PriceEngine {
   info(): Record<string, unknown> {
     return { states: PRICE_STATE_INFO, quoteSources: this.sources.map((s) => s.id), listingSource: this.listing?.id ?? null, config: this.cfg, circulatingCriteria: CIRCULATING_CRITERIA, notice: PRICE_NOTICE };
   }
-  async report(mint: string): Promise<PriceReport> {
-    const tp = await this.d.ensure(mint); // só mints acompanhados; recusa o resto
+  /** `refresh: false` usa a última descoberta de pools guardada (para listagens); não refaz a busca. */
+  async report(mint: string, o: { refresh?: boolean } = {}): Promise<PriceReport> {
+    let tp = o.refresh === false ? this.d.get(mint) : null;
+    if (tp && !this.d.tracked().includes(mint)) tp = null;
+    tp ??= await this.d.ensure(mint); // só mints acompanhados; recusa o resto
     const hit = this.cache.get(mint);
     if (hit && hit.key === tp.checkedAt && this.clock.now() - hit.at < this.cfg.cacheMs) return hit.report;
     let p = this.inFlight.get(mint);

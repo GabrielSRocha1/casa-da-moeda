@@ -39,6 +39,9 @@
  *   KIRYAT_HELIUS_KEY_FILE / KIRYAT_HELIUS_KEY    chave da Helius: põe o RPC da Helius como primeiro endpoint da rede solana
  *                         (a chave vai em cabeçalho, nunca na URL); os endpoints de KIRYAT_NETWORKS ficam de reserva
  *   KIRYAT_JUPITER_KEY_FILE / KIRYAT_JUPITER_KEY  chave da Jupiter (opcional; sem ela vale o limite sem chave)
+ *   KIRYAT_API_KEYS_FILE  JSON [{ "id", "sha256", "limit"?, "scopes"? }] — chaves de API opcionais (só o SHA-256 da chave é guardado).
+ *                         A API pública não exige chave; o escopo "monitor" abre /api/v1/monitor/metrics
+ *   KIRYAT_ACCESS_LOG     1 = uma linha de log por requisição à API (cliente em hash, sem query, sem chave)
  *   KIRYAT_PROVIDER_LOG   1 = uma linha de log por chamada a provedor externo (sem chave, sem query)
  *   KIRYAT_PRICE_MIN_LIQUIDITY_USD  liquidez mínima para um pool valer como referência de mercado (padrão 1000)
  *
@@ -53,6 +56,9 @@ import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndex
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
 import { ExternalProviders, JupiterTokenSource } from '../src/external/index.ts';
+import { UniversalApi } from '../src/api/index.ts';
+import { displayField } from '../src/registry/service.ts';
+import type { ApiKeyConfig } from '../src/scan/server.ts';
 import { MARKET_ENDPOINTS } from '../src/providers/modules/market-endpoints.ts';
 import { allowlistedFiles, parseHosts } from './file-source.ts';
 import { identSigner } from './ident-signer.ts';
@@ -173,6 +179,14 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     const minLiq = Number(env.KIRYAT_PRICE_MIN_LIQUIDITY_USD);
     priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), listing: new JupiterTokenSource({ transport: t }), ...(Number.isFinite(minLiq) && minLiq > 0 ? { config: { minLiquidityUsd: minLiq } } : {}) });
   }
+  // API padronizada por token: fachada sobre identidade, preço, pools e índice.
+  const universal = priceEngine && poolDiscovery ? new UniversalApi({
+    price: priceEngine, discovery: poolDiscovery, external,
+    ...(registrySync ? { known: (mint: string) => { const a = registrySync.list({ network: 'solana' }).find((x) => x.mintAddress === mint); if (!a) return null; const n = displayField(a.onchain?.name, a.identity.name), s = displayField(a.onchain?.symbol, a.identity.symbol); return { name: n.value, symbol: s.value, origin: n.origin, identityStatus: a.status }; } } : {}),
+    ...(tokenFollower ? { index: new TokenIndexQuery(tokenFollower.store), indexers: () => { const s = tokenFollower!.status(); return { finalizedSlot: s.finalizedSlot, lastError: s.lastError !== null, mints: s.mints.length }; } } : {}),
+  }) : undefined;
+  let apiKeys: ApiKeyConfig[] = [];
+  if (env.KIRYAT_API_KEYS_FILE) { const raw = JSON.parse(readFileSync(env.KIRYAT_API_KEYS_FILE, 'utf8')) as unknown; if (!Array.isArray(raw)) throw new Error('KIRYAT_API_KEYS_FILE precisa ser uma lista'); apiKeys = raw as ApiKeyConfig[]; }
   const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);
 
   const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
@@ -184,6 +198,9 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(poolDiscovery ? { pools: new PoolsView(poolDiscovery) } : {}),
     ...(priceEngine ? { price: priceEngine } : {}),
     external,
+    ...(universal ? { universal } : {}),
+    ...(apiKeys.length ? { apiKeys } : {}),
+    ...(env.KIRYAT_ACCESS_LOG === '1' ? { accessLog: (e) => console.log(JSON.stringify({ kind: 'api-access', ...e })) } : {}),
     ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),

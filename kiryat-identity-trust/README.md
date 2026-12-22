@@ -75,6 +75,22 @@ O detalhe do token (`GET /api/v1/tokens/:rede/:endereço`, campo `roles`) nunca 
 
 **Identidade de pessoa física:** quem não tem domínio pode ser verificado por um *atestado de identidade* enviado por um provedor (ex.: KYC de outra plataforma) e **aprovado por um operador** (`POST /api/v1/admin/issuers/:id/attestations/:attestationId/review`). O atestado não carrega dado pessoal — só uma referência opaca; documentos, e-mails e nomes são recusados. Quem envia não aprova.
 
+## Prova de controle (três métodos, todos conferidos na rede)
+
+O campo `contractVerification.control` diz se o emissor controla o token e **por qual método** (`method`):
+
+| Método | O que é conferido |
+|---|---|
+| `wallet_signature` | uma autoridade ativa do mint é carteira do emissor que assinou um desafio |
+| `pda` | cofre reconhecido: programa na lista, endereço derivado de `["mf_pool", mint]`, conta pertencente ao programa, layout reconhecido, estado apontando para o mint, cunhagem revogada, metadados sob o cofre — **e** o administrador gravado no cofre é carteira assinada do emissor (ou multisig que ele satisfaz). O PDA nunca assina. |
+| `multisig` | a autoridade é um multisig nativo do SPL Token e o emissor controla, por assinatura, signatários suficientes para o limiar |
+
+Não valem como prova: carteira atestada manualmente, declaração de quem cadastra, saldo isolado, transação não finalizada. Falha de leitura na rede fica registrada (`STRUCTURAL_PROOF_UNAVAILABLE`) e o controle segue não provado. Layout de conta desconhecido = prova não concluída.
+
+Junto da prova por PDA o serviço expõe o risco: se o programa do cofre é atualizável e quem pode atualizá-lo (`control.pda.programUpgrade`). A proveniência declarada (programa, cofre, transação de criação, criador, deployer) é conferida na rede; o que diverge vira aviso `PROVENANCE_MISMATCH`.
+
+Programas de cofre reconhecidos: `verum_protocol` em mainnet e devnet (`src/chain/control-proofs.js`). Multisig do Squads **não** é suportado ainda.
+
 ## Como um token vira "verificado"
 
 1. Emissor cadastrado, com **domínio** verificado (DNS TXT ou `.well-known`) e **carteira verificada por assinatura** de um desafio.

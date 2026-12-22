@@ -161,6 +161,23 @@ export class SolanaReader {
     };
   }
 
+  /** Conta crua no nível FINALIZED (dono, executável, bytes). null se não existir. Base das provas por PDA e multisig. */
+  async readAccountRaw({ network, address, dataLength = null }) {
+    const opts = { encoding: 'base64', commitment: 'finalized', ...(dataLength ? { dataSlice: { offset: 0, length: dataLength } } : {}) };
+    const res = await rpcCall(this.fetchFn, this.#urls(network), 'getAccountInfo', [address, opts]);
+    const v = res?.value;
+    if (!v) return null;
+    return { owner: v.owner, executable: !!v.executable, lamports: v.lamports, data: Buffer.from(v.data?.[0] ?? '', 'base64'), slot: res.context?.slot ?? null };
+  }
+
+  /** Transação FINALIZADA (null se não existir ou ainda não estiver finalizada). */
+  async readTransaction({ network, signature }) {
+    const r = await rpcCall(this.fetchFn, this.#urls(network), 'getTransaction', [signature, { encoding: 'jsonParsed', commitment: 'finalized', maxSupportedTransactionVersion: 0 }]);
+    if (!r) return null;
+    const keys = (r.transaction?.message?.accountKeys ?? []).map((k) => (typeof k === 'string' ? { pubkey: k, signer: false, writable: false } : { pubkey: k.pubkey, signer: !!k.signer, writable: !!k.writable }));
+    return { slot: r.slot ?? null, blockTime: r.blockTime ? new Date(r.blockTime * 1000).toISOString() : null, err: r.meta?.err ?? null, accountKeys: keys };
+  }
+
   /** Soma os saldos de um titular para um mint (prova on-chain com slot de referência). */
   async readBalance({ network, holder, token }) {
     const r = await rpcCall(this.fetchFn, this.#urls(network), 'getTokenAccountsByOwner', [holder, { mint: token }, { encoding: 'jsonParsed' }]);

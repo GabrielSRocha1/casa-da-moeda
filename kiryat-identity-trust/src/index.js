@@ -18,14 +18,14 @@ import { ServiceAuth } from './service-auth.js';
 export function createKiryat({
   store = new Store(), clock = Date.now, signer = null, storages = [], chainReaders = {}, priceSources = [], priceConfig = {},
   domainVerifier, integrations = {}, reservesConfig = {}, liquidityConfig = {}, dataKey = null, minRedundancy = 2, extraNetworks = [], extraFamilies = {},
-  serviceAuth: serviceAuthConfig = {},
+  serviceAuth: serviceAuthConfig = {}, vaultPrograms,
 } = {}) {
   const audit = new AuditLog(store, clock);
   const changes = new ChangeHistory(store, clock);
   const networks = new NetworkRegistry(extraNetworks, extraFamilies);
   const ints = createIntegrations(integrations);
   const issuers = new IssuerService({ store, audit, changes, clock, networks, domainVerifier });
-  const tokens = new TokenService({ store, audit, changes, clock, networks, issuers, chainReaders });
+  const tokens = new TokenService({ store, audit, changes, clock, networks, issuers, chainReaders, ...(vaultPrograms ? { vaultPrograms } : {}) });
   const manifests = new ManifestService({ store, audit, clock, signer, tokens, issuers });
   const metadata = new MetadataService({ tokens, issuers, storages, clock, audit, changes, store, minRedundancy, networks });
   const reserves = new ReservesService({ store, audit, clock, tokens, manifests, chainReaders, networks, config: reservesConfig });

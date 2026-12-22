@@ -3,6 +3,7 @@ import { err, assert } from './core/errors.js';
 import { sha256Hex } from './core/crypto.js';
 import { findLookalikes, classifyCandidate } from './lookalike.js';
 import { verifySolanaSignature, randomId } from './core/crypto.js';
+import { verifyVaultPda, readSplMultisig, multisigSatisfiedBy, verifyCreationTx, DEFAULT_VAULT_PROGRAMS } from './chain/control-proofs.js';
 
 export const TOKEN_STATUSES = ['pending_verification', 'verified', 'suspended', 'revoked'];
 const SYMBOL_RE = /^[A-Za-z0-9$._-]{1,12}$/;
@@ -15,7 +16,8 @@ function validateUri(u, field) {
 }
 
 export class TokenService {
-  constructor({ store, audit, changes, clock, networks, issuers, chainReaders = {} }) {
+  constructor({ store, audit, changes, clock, networks, issuers, chainReaders = {}, vaultPrograms = DEFAULT_VAULT_PROGRAMS }) {
+    this.vaultPrograms = vaultPrograms;
     Object.assign(this, { store, audit, changes, clock, networks, issuers, chainReaders });
   }
   #now() { return new Date(this.clock()).toISOString(); }
@@ -262,19 +264,80 @@ export class TokenService {
     const via = Object.entries(obs.authorities ?? {}).filter(([, addr]) => addr && signedWallets.has(addr)).map(([role, address]) => ({ role, address }));
     const activeAuthorities = Object.entries(obs.authorities ?? {}).filter(([, addr]) => addr).map(([role, address]) => ({ role, address }));
     const control = {
-      proven: via.length > 0, via, activeAuthorities,
+      proven: via.length > 0, method: via.length ? 'wallet_signature' : null, via, activeAuthorities,
       reason: via.length ? null : activeAuthorities.length ? 'NO_AUTHORITY_IS_A_SIGNATURE_VERIFIED_ISSUER_WALLET' : 'NO_ACTIVE_ONCHAIN_AUTHORITY',
     };
+    // Provas estruturais lidas da rede (só quando o leitor expõe contas cruas — hoje, Solana). Falha de leitura NÃO vira
+    // prova: fica registrada como erro e o controle segue não provado.
+    const tracked = { ...(obs.authorities ?? {}) };
+    let provenanceCheck = null;
+    if (typeof reader.readAccountRaw === 'function') {
+      try {
+        // (a) multisig: alguma autoridade ativa é uma conta multisig cujo limiar é atingido por carteiras assinadas do emissor?
+        const multisigs = [];
+        for (const a of activeAuthorities) {
+          if (signedWallets.has(a.address)) continue;
+          const ms = await readSplMultisig(reader, { network: t.network, address: a.address });
+          if (ms) multisigs.push({ role: a.role, ...ms, ...multisigSatisfiedBy(ms, signedWallets) });
+        }
+        if (multisigs.length) control.multisig = multisigs;
+        const msOk = multisigs.filter((m) => m.satisfied);
+        if (!control.proven && msOk.length) { control.proven = true; control.method = 'multisig'; control.via = msOk.map((m) => ({ role: m.role, address: m.address, threshold: m.threshold, matched: m.matched })); control.reason = null; }
+
+        // (b) PDA de cofre reconhecido: estrutura conferida + administrador do cofre é carteira assinada do emissor
+        //     (ou um multisig cujo limiar o emissor atinge). O PDA em si nunca assina.
+        const pda = await verifyVaultPda(reader, { network: t.network, mint: t.address, authorities: obs.authorities, programs: this.vaultPrograms });
+        if (pda.applicable) {
+          control.pda = pda;
+          if (pda.ok) {
+            tracked.poolAuthority = pda.controller; tracked.poolPendingAuthority = pda.pendingController; tracked.programUpgradeAuthority = pda.programUpgrade?.upgradeAuthority ?? null;
+            let controllerOk = signedWallets.has(pda.controller); let controllerVia = controllerOk ? { kind: 'wallet_signature', address: pda.controller } : null;
+            if (!controllerOk) {
+              const ms = await readSplMultisig(reader, { network: t.network, address: pda.controller });
+              if (ms) { const s = multisigSatisfiedBy(ms, signedWallets); control.pda.controllerMultisig = { ...ms, ...s }; if (s.satisfied) { controllerOk = true; controllerVia = { kind: 'multisig', address: pda.controller, threshold: ms.threshold, matched: s.matched }; } }
+            }
+            if (!control.proven && controllerOk) { control.proven = true; control.method = 'pda'; control.via = [{ role: 'poolAuthority', pool: pda.pool, programId: pda.program.programId, controller: controllerVia }]; control.reason = null; }
+            else if (!control.proven) control.reason = 'PDA_CONTROLLER_NOT_A_SIGNATURE_VERIFIED_ISSUER_WALLET';
+            if (pda.programUpgrade?.upgradeable) warnings.push({ code: 'VAULT_PROGRAM_UPGRADEABLE', upgradeAuthority: pda.programUpgrade.upgradeAuthority });
+            if (pda.pendingController) warnings.push({ code: 'POOL_AUTHORITY_TRANSFER_PENDING', to: pda.pendingController });
+          } else if (!control.proven) control.reason = pda.reason;
+        }
+
+        // (c) proveniência declarada × rede. O que bate vira `verified`; o que diverge vira aviso — nunca é corrigido em silêncio.
+        const p = t.provenance;
+        if (p) {
+          provenanceCheck = { checkedAt: this.#now(), fields: {} };
+          if (pda.applicable && pda.ok) {
+            if (p.programId) provenanceCheck.fields.programId = p.programId === pda.program.programId;
+            if (p.poolAddress) provenanceCheck.fields.poolAddress = p.poolAddress === pda.pool;
+          }
+          if (p.creationSignature && typeof reader.readTransaction === 'function') {
+            const tx = await verifyCreationTx(reader, { network: t.network, signature: p.creationSignature, mint: t.address, programId: p.programId, creatorWallet: p.creatorWallet });
+            provenanceCheck.creationTx = tx;
+            provenanceCheck.fields.creationSignature = tx.ok;
+            if (tx.ok) {
+              if (p.deployer) provenanceCheck.fields.deployer = p.deployer === tx.feePayer;
+              if (p.creatorWallet) provenanceCheck.fields.creatorWallet = tx.creatorSigned === true;
+            }
+          }
+          for (const [f, ok] of Object.entries(provenanceCheck.fields)) if (!ok) warnings.push({ code: 'PROVENANCE_MISMATCH', field: f });
+        }
+      } catch (e) {
+        control.structuralProofError = { code: e.code ?? 'ERROR', message: String(e.message).slice(0, 200) };
+        warnings.push({ code: 'STRUCTURAL_PROOF_UNAVAILABLE', detail: control.structuralProofError.code });
+      }
+    }
     if (!control.proven) warnings.push({ code: 'ISSUER_CONTROL_NOT_PROVEN', reason: control.reason });
     if (obs.metadata?.uri && t.metadata && !t.metadata.uris.includes(obs.metadata.uri)) warnings.push({ code: 'ONCHAIN_METADATA_URI_DIFFERS', onchain: obs.metadata.uri });
 
     const fresh = this.#load(key); const before = structuredClone(fresh);
     // Histórico de autoridades: só de acréscimo. A primeira leitura grava a linha de base; depois, cada diferença entre a
     // leitura anterior e a atual vira um registro (troca ou revogação), com o slot em que foi observada.
-    const prevAuth = fresh.verification.contract.observed?.authorities ?? null;
+    const prevAuth = fresh.verification.contract.trackedAuthorities ?? fresh.verification.contract.observed?.authorities ?? null;
+    if (provenanceCheck && fresh.provenance) fresh.provenance.verification = provenanceCheck;
     const history = (fresh.authorityHistory ??= []);
     const authChanges = [];
-    for (const [role, to] of Object.entries(obs.authorities ?? {})) {
+    for (const [role, to] of Object.entries(tracked)) {
       const entry = { role, to: to ?? null, slot: obs.observedAt?.slot ?? null, observedAt: this.#now() };
       if (!prevAuth || !(role in prevAuth)) history.push({ kind: 'baseline', from: null, ...entry });
       else if ((prevAuth[role] ?? null) !== (to ?? null)) { const e = { kind: to ? 'changed' : 'revoked', from: prevAuth[role] ?? null, ...entry }; history.push(e); authChanges.push(e); }
@@ -286,7 +349,7 @@ export class TokenService {
     }
     fresh.verification.contract = {
       status: mismatches.length ? 'failed' : 'verified',
-      checkedAt: this.#now(), standard: obs.standard, observed: obs, mismatches, warnings, control,
+      checkedAt: this.#now(), standard: obs.standard, observed: obs, trackedAuthorities: tracked, mismatches, warnings, control,
     };
     // O supply do registro passa a ser o LIDO DA REDE (o valor digitado no cadastro deixa de valer).
     if (!mismatches.length) { fresh.totalSupplyRaw = obs.totalSupplyRaw; fresh.supplySource = { source: 'onchain', observedAt: obs.observedAt ?? null, readAt: this.#now() }; }
@@ -305,10 +368,10 @@ export class TokenService {
     const p = t.provenance ?? null;
     const c = t.verification.contract;
     return {
-      creator: p?.creatorWallet ? { wallet: p.creatorWallet, source: p.source } : null,
+      creator: p?.creatorWallet ? { wallet: p.creatorWallet, source: p.verification?.fields?.creatorWallet === true ? 'onchain' : p.source } : null,
       officialIssuer: verified ? ref : null,
       issuerCandidate: verified ? null : ref,
-      technicalDeployer: p && (p.deployer || p.programId) ? { wallet: p.deployer, programId: p.programId, source: p.source } : null,
+      technicalDeployer: p && (p.deployer || p.programId) ? { wallet: p.deployer, programId: p.programId, source: (p.deployer ? p.verification?.fields?.deployer === true : true) && (p.programId ? p.verification?.fields?.programId === true : true) ? 'onchain' : p.source } : null,
       currentMintAuthority: c.observed ? { address: c.observed.authorities?.mintAuthority ?? null, revoked: !c.observed.authorities?.mintAuthority, checkedAt: c.checkedAt, slot: c.observed.observedAt?.slot ?? null } : { status: 'not_checked' },
       platform: p?.platform ? { id: p.platform, role: 'creation_infrastructure', isIssuer: false } : null,
     };

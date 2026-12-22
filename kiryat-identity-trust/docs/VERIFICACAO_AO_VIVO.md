@@ -1,5 +1,12 @@
 # Verificação ao vivo e correções — Kiryat Identity & Trust
 
+## Provas de controle por PDA e multisig (2026-12-22)
+
+- `npm test`: **151/151** (14 casos novos em `test/control-proofs.test.js`).
+- `npm run smoke:proofs` — **ao vivo, somente leitura**, contra 4 cofres reais do `verum_protocol` (2 na mainnet, 2 na devnet): em todos o endereço derivado bateu com a conta real e as 6 checagens estruturais passaram; administrador do cofre e autoridade de atualização do programa lidos da rede. Layout do carregador atualizável conferido nos dois programas.
+- **Não testado ao vivo:** o passo final da prova (administrador = carteira assinada de emissor cadastrado), porque exige a assinatura do dono da carteira; multisig com conta real (só com leitor de teste); conferência de transação de criação real.
+- **Achado:** existem 2 cofres na mainnet (TRC e USDV), administrados pela carteira de deploy. A documentação do site dizia que nenhum pool havia sido criado em mainnet.
+
 ## Papéis, proveniência e histórico de autoridades (2026-12-22)
 
 - `npm test`: **137/137** (8 casos novos em `test/roles-provenance.test.js`).

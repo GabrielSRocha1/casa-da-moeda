@@ -86,4 +86,6 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Backend: `tests/registry-ident.test.ts` (46 casos) sobe o Kiryat Ident **real** em HTTP local e exercita registro, reenvio, mint inválido, evento incompleto, falha de comunicação e recuperação.
 - Ident: `test/registry-contract.test.js`; Scan: `tests/registry.test.ts` (também com o Ident real).
 - Vetores compartilhados: `contratos/kutr/v1/vetores.json`.
+- Backend: `tests/registry-creation.test.ts` (Fase 06) — API real do Bit + Ident real: criar → confirmar → registrar, espera pela finalização, reenvio, falha de comunicação, recusas da conferência on-chain, acesso; e o leitor on-chain com contas no layout real do SPL Token/Metaplex.
+- Ao vivo (devnet): `cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts` — cria um token novo se a carteira de teste (`integracao/.local/`) tiver SOL de teste; sem saldo, usa um token real já existente do contrato e avisa.
 - Ao vivo (mainnet, só leitura): `cd backend && node --import tsx ../integracao/registro-ao-vivo.mts`.

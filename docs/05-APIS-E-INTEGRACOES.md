@@ -122,4 +122,12 @@ integrar um PSP real, implementar verificação de assinatura do provedor
 
 ## Kiryat Universal Token Registry (Bit ↔ Ident ↔ Scan)
 
+**Encaminhamento automático (Fase 06)** — rotas em `src/modules/registry/registration.routes.ts`, montadas em `/api/factory` (só respondem `enabled:false` quando `IDENT_ENABLED=false`):
+
+| Rota | Quem chama | Proteção | O que faz |
+|---|---|---|---|
+| `POST /api/factory/created` `{mint, signature, name?, symbol?, decimals?}` | `contrato.html`, após a criação | sessão + `CONTRATO_EMAILS` | captura a criação; confere na rede quando finalizada; registra no Ident. Idempotente por mint. |
+| `GET /api/factory/created/:mint` | `contrato.html` (acompanhamento) | sessão + `CONTRATO_EMAILS` | devolve a etapa (`awaiting_confirmation`, `sending`, `registered`, `rejected`, `dead`), a conferência on-chain e o status no Ident. |
+| `POST /api/factory/registry/process` | agendador/operador | `x-webhook-secret` | reprocessa a fila. |
+
 Contrato completo em [contratos/kutr/v1/README.md](../contratos/kutr/v1/README.md). No backend: `src/modules/registry/` — `IdentClient` (OAuth `private_key_jwt`), `RegistryOutbox` (fila com reenvio). Desligado por padrão (`IDENT_ENABLED`); **nenhuma rota do site chama isto ainda**.

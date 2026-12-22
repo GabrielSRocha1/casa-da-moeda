@@ -23,6 +23,39 @@ jobs:
       - name: Testes (PGlite em memória, sem rede)
         run: npm test --workspace cmmd-backend
 
+  kiryat-scan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kiryat-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kiryat-scan/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testes (transporte simulado, sem rede)
+        run: npm test
+      - name: Build da função serverless
+        run: npm run build
+
+  kiryat-identity-trust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kiryat-identity-trust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testes (leitores e fontes simulados, sem rede)
+        run: npm test
+
   security:
     runs-on: ubuntu-latest
     steps:

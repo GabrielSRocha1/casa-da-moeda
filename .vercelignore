@@ -9,3 +9,5 @@ frontend/tests
 .env
 .env.*
 !.env.example
+kiryat-scan
+kiryat-identity-trust

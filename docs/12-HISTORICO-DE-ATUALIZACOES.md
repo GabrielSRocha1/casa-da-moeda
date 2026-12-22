@@ -8,6 +8,9 @@
 
 ---
 
+## 2026-12-21 — Título da aba "Kiryat.bit" em todas as páginas
+O `<title>` de `index`, `login`, `termos`, `privacidade`, `seguranca`, `admin-pix`, `admin-kyc` e `contrato` (em `frontend/`) passou a ser só "Kiryat.bit" — saíram "Casa da Moeda Master Digital" e o nome da página (ex.: "Entrar —"), então as abas ficam com o mesmo título. `kusp.html` e `transparencia.html` não mudaram (já traziam "Kiryat Bit"). Só HTML; sem teste automatizado.
+
 ## 2026-12-21 — Contrato: upload do banner do token
 Em `frontend/contrato.html`, abaixo do upload do logo, entrou o campo "Banner do token (upload)" (`#c-bannerfile`, PNG/JPG/WebP/GIF, máx. 2 MB). O arquivo vai para o bucket `token-assets` em `img/banner-<ts>-<rand>.<ext>` pelos mesmos `poolSupaPut`/`poolSupaDel` do logo, e a URL pública preenche `#c-banner` (que já entrava em `extensions.banner` do JSON). Mostra preview 3:1 e avisa quando a proporção não é 3:1. Diferente do logo, não há hospedagem automática na criação: se o upload falhar, aparece erro e o campo fica vazio. Só HTML/CSS/JS da página; sem teste automatizado (não conferido no navegador).
 

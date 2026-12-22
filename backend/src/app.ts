@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import express, { type Express } from 'express';
 import { LEGAL_DISCLAIMER, NATIVE_TOKENS } from './config/constants.js';
 import { SANDBOX_PIX_KEY, type Env } from './config/env.js';
@@ -29,6 +30,11 @@ import { SimulatedTokenDispatcher, type TokenDispatcher } from './modules/p2p/cu
 import { SolanaTokenDispatcher } from './modules/p2p/custody/solana-dispatcher.js';
 import { FactoryClient } from './modules/factory/factory-client.js';
 import { factoryRoutes } from './modules/factory/factory.routes.js';
+import { SolanaCreationInspector, type CreationInspector } from './modules/registry/creation-inspector.js';
+import { createIdentClientFromEnv, type IdentClient } from './modules/registry/ident-client.js';
+import { networkFromCluster } from './modules/registry/kutr.js';
+import { RegistryOutbox } from './modules/registry/outbox.service.js';
+import { registrationRoutes } from './modules/registry/registration.routes.js';
 import { CofreFeesService } from './modules/cofre-fees/cofre-fees.service.js';
 import { cofreFeesRoutes } from './modules/cofre-fees/cofre-fees.routes.js';
 import { p2pRoutes } from './modules/p2p/p2p.routes.js';
@@ -52,6 +58,9 @@ export interface AppDeps {
   deliveryVerifier?: DeliveryVerifier;
   emailSender?: EmailSender;
   phoneVerifier?: PhoneVerifier;
+  /** Registro de tokens no Kiryat Ident: injetáveis para testes (cliente do Ident e leitor da blockchain). */
+  identClient?: IdentClient | null;
+  creationInspector?: CreationInspector;
 }
 
 export interface AppContainer {
@@ -59,6 +68,8 @@ export interface AppContainer {
   services: { tokens: TokensService; wallet: WalletService; p2p: P2PService; b2b: B2BService; verification: VerificationService; auth: AuthService; kyc: KycService };
   /** Módulo KUSP (null quando KUSP_ENABLED=false). */
   kusp: KuspModule | null;
+  /** Fila do registro de tokens (null quando IDENT_ENABLED=false). */
+  registryOutbox: RegistryOutbox | null;
 }
 
 /** Composição da aplicação (injeção de dependências manual, sem mágica). */
@@ -229,6 +240,11 @@ export function createApp(deps: AppDeps): AppContainer {
   // permitir o AUTO-REGISTRO de tokens da Cunhagem como ativos DRAFT no painel KUSP.
   const kusp = buildKusp(env, db, auth, logger);
 
+  // Registro de tokens criados no Kiryat Ident. Independe do signer custodial: o fluxo de criação é não-custodial.
+  // Montado ANTES das rotas do contrato e sem tocar nelas; desligado (padrão) responde `enabled: false`.
+  const registryOutbox = buildRegistryOutbox(env, db, logger, deps);
+  app.use('/api/factory', registrationRoutes({ auth, outbox: registryOutbox, network: registryNetwork(env), allowedEmails: env.CONTRATO_EMAILS, processGuard: guards.webhook }));
+
   if (factory) {
     app.use(
       '/api/factory',
@@ -270,7 +286,31 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp };
+  return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp, registryOutbox };
+}
+
+/** Rede canônica do registro para o cluster que este backend opera (testnet não tem rede no registro → devnet). */
+function registryNetwork(env: Env) {
+  return env.FACTORY_CLUSTER === 'mainnet' ? networkFromCluster('mainnet') : networkFromCluster('devnet');
+}
+
+/** Programa do cofre: o configurado, ou o `address` do IDL (mesma regra do cliente do contrato). */
+function vaultProgramId(env: Env): string {
+  if (env.FACTORY_PROGRAM_ID) return env.FACTORY_PROGRAM_ID;
+  return JSON.parse(readFileSync(new URL('./modules/factory/idl/verum_protocol.json', import.meta.url), 'utf8')).address as string;
+}
+
+/** Fila do registro de tokens. null quando a integração está desligada (padrão). */
+function buildRegistryOutbox(env: Env, db: DatabaseHandle['db'], logger: Logger, deps: AppDeps): RegistryOutbox | null {
+  const client = deps.identClient !== undefined ? deps.identClient : createIdentClientFromEnv(env);
+  if (!client) return null;
+  if (env.FACTORY_CLUSTER === 'testnet') {
+    logger.warn('Registro de tokens: FACTORY_CLUSTER=testnet não tem rede no registro; integração com o Kiryat Ident desativada');
+    return null;
+  }
+  const inspector = deps.creationInspector ?? new SolanaCreationInspector({ network: registryNetwork(env), rpcUrl: env.FACTORY_RPC_URL, programId: vaultProgramId(env) });
+  logger.info({ network: registryNetwork(env), keyId: client.keyId }, 'Registro de tokens: encaminhamento ao Kiryat Ident ativo');
+  return new RegistryOutbox(db, client, logger, { inspector });
 }
 
 /** No cluster da custódia só valem os mints informados por env; em mainnet, mescla com os nativos conhecidos. */

@@ -1372,8 +1372,27 @@ async function doCreate(){
     pushTx(`<b>Pool criado</b> ${short(r.tokenMint)} · <a href="${r.explorer}" target="_blank">tx</a>`);
     // Auto-registro no painel KUSP (best-effort: não bloqueia nem falha a criação).
     if(symbol){ apiPost('/api/factory/kusp-register',{mint:r.tokenMint,symbol,name}).catch(()=>{}); }
+    // Registro de identidade no Kiryat Ident (best-effort: nunca bloqueia nem falha a criação).
+    reportCreatedToken(r.tokenMint, r.sig, name, symbol, dec);
     gmsg('Pool criado on-chain'+(ident&&(ident.name||ident.symbol)?(': '+(ident.name||'')+(ident.symbol?(' ('+ident.symbol+')'):'')):'')+'! Mint: '+r.tokenMint,true); await reload();
   }catch(e){ gmsg('Criar pool: '+e.message,false); }
+}
+// Informa ao backend o token recém-criado (mint + assinatura). O backend espera a transação FINALIZAR na Solana,
+// confere tudo na rede e só então registra no Kiryat Ident. Aqui só acompanhamos; "registrada" não é "verificada".
+async function reportCreatedToken(mint, signature, name, symbol, decimals){
+  try{
+    var s=(window.CMMDAuth&&CMMDAuth.getSession&&CMMDAuth.getSession())||null; if(!s||!s.token||!mint||!signature) return;
+    var h={'content-type':'application/json','Authorization':'Bearer '+s.token};
+    var body={mint:mint,signature:signature,decimals:decimals}; if(name) body.name=name; if(symbol) body.symbol=symbol;
+    var d=((await (await fetch(API.base+'/api/factory/created',{method:'POST',headers:h,body:JSON.stringify(body)})).json())||{}).data;
+    if(!d||!d.enabled) return;
+    var LABEL={awaiting_confirmation:'aguardando a confirmação final da rede',sending:'confirmado na rede; envio ao Kiryat Ident pendente',registered:'identidade registrada (ainda não verificada)',rejected:'não registrada — a conferência on-chain recusou',dead:'não registrada — tentativas esgotadas'};
+    for(var i=0;i<9 && d && (d.stage==='awaiting_confirmation'||d.stage==='sending');i++){
+      await new Promise(function(ok){setTimeout(ok,10000);});
+      d=((await (await fetch(API.base+'/api/factory/created/'+encodeURIComponent(mint),{headers:h})).json())||{}).data;
+    }
+    if(d&&d.stage) pushTx('<b>Kiryat Ident</b> '+short(mint)+' · '+(LABEL[d.stage]||d.stage));
+  }catch(_){ /* o registro segue no backend; nada a fazer na página */ }
 }
 async function doPause(paused){
   try{ if(mainnetBlocked()) return; const m=($('a-mint').value||'').trim(); if(!m) throw new Error('Informe o mint'); const r=await apiPost('/api/factory/paused',{tokenMint:m,paused}); gmsg((paused?'Pausado':'Retomado')+' · tx '+short(r.signature),true); await reload(); }

@@ -350,7 +350,7 @@ describe('Kiryat Bit → Kiryat Ident (Ident real, OAuth real)', () => {
     const input = createdToken();
     const off = outbox(null);
     const q = await off.enqueueTokenIssued({ issuer: ISSUER, event: buildTokenIssuedEvent(input) });
-    expect(await off.processDue()).toEqual({ enabled: false, processed: 0, sent: 0, retried: 0, rejected: 0, dead: 0 });
+    expect(await off.processDue()).toEqual({ enabled: false, processed: 0, sent: 0, retried: 0, rejected: 0, dead: 0, waiting: 0 });
     expect((await off.get(q.row.eventId)).status).toBe('pending');
     expect(await client().getAsset('solana', input.mintAddress)).toBeNull();
   });

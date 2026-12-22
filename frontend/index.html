@@ -160,6 +160,8 @@
     .swp-search{ width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; color:#fff; background:rgba(255,255,255,.08); outline:0; }
     .swp-search::placeholder{ color:rgba(255,255,255,.45); }
     .swp-search:focus{ border-color:var(--gold); }
+    /* Lista aberta do <select>: o navegador pinta o fundo claro, então o texto precisa ser escuro. */
+    select.swp-search option{ color:#0b1b3a; background:#fff; }
     .swp-group{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:14px 4px 6px; }
     .swp-item{ width:100%; text-align:left; display:flex; align-items:center; gap:11px; border:1px solid transparent; background:rgba(255,255,255,.05); border-radius:13px; padding:10px 11px; margin-top:6px; cursor:pointer; }
     .swp-item:hover{ border-color:var(--line); background:rgba(255,255,255,.1); }
@@ -498,8 +500,8 @@
       <div class="swp-head"><span class="swp-title">Comprar / Vender (pool)</span><span class="swp-sim"><span data-net="cap">Devnet</span> · atômico · você assina</span></div>
       <div style="display:grid;gap:10px;margin-top:10px">
         <button class="swp-cta" id="bcConnect" type="button" style="background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);box-shadow:none">🔗 Conectar carteira</button>
-        <select id="bcPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select>
-        <input id="bcWant" class="swp-search" placeholder="Ou cole o mint do token do pool" autocomplete="off">
+        <div style="position:relative"><img id="bcPoolImg" alt="" style="display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;object-fit:cover;pointer-events:none"><select id="bcPoolList" class="swp-search" style="cursor:pointer"><option value="">— moedas disponíveis (pools da plataforma) —</option></select></div>
+        <div style="position:relative"><img id="bcWantImg" alt="" style="display:none;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;object-fit:cover;pointer-events:none"><input id="bcWant" class="swp-search" placeholder="Ou cole o mint do token do pool" autocomplete="off"></div>
         <input id="bcAmount" class="swp-search" placeholder="Comprar: valor em USDC · Vender: qtd. de tokens" inputmode="decimal" autocomplete="off">
         <div style="display:flex;gap:10px">
           <button class="swp-cta" id="bcBuy" type="button" style="flex:1">Comprar</button>

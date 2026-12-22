@@ -403,7 +403,7 @@ svg{max-width:100%;height:auto}
     <div class="card" id="tradeCard">
       <h2>Comprar / Vender <span class="sellopen">Venda sempre aberta</span></h2>
       <div class="inrow">
-        <div class="field"><label for="tvMint">Mint do token</label><input id="tvMint" class="mono" placeholder="cole o mint (ou use o carregado acima)"></div>
+        <div class="field"><label for="tvMint">Mint do token <b id="tvIdentSym" class="num" style="display:none;margin-left:6px"></b></label><div style="position:relative"><input id="tvMint" class="mono" placeholder="cole o mint (ou use o carregado acima)"><img id="tvIdentImg" alt="" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;object-fit:cover;pointer-events:none"></div></div>
         <div class="field" style="max-width:150px"><label for="tvSlip">Slippage (%)</label><input id="tvSlip" inputmode="decimal" value="0.5"></div>
       </div>
       <div class="inrow">
@@ -1208,6 +1208,26 @@ function showPoolIdentity(id){
   $('poolIdentDesc').textContent=id.description||'';
   box.style.display='flex';
 }
+// Comprar/Vender: ao informar o mint, mostra o símbolo (ao lado do rótulo) e o logo
+// (dentro do campo) lidos do md/<mint>.json. Sem metadados → não mostra nada.
+(function(){
+  var inp=$('tvMint'), sym=$('tvIdentSym'), img=$('tvIdentImg'); if(!inp||!sym||!img) return;
+  var seq=0, timer=null;
+  function clear(){ sym.textContent=''; sym.style.display='none'; img.removeAttribute('src'); img.style.display='none'; inp.style.paddingRight=''; }
+  img.addEventListener('error', function(){ img.style.display='none'; inp.style.paddingRight=''; });
+  async function refresh(){
+    var m=(inp.value||'').trim(), my=++seq;
+    if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)){ clear(); return; }
+    var id=await loadPoolIdentity(m);
+    if(my!==seq) return; // o campo mudou enquanto carregava
+    clear();
+    if(!id) return;
+    if(id.symbol){ sym.textContent=String(id.symbol); sym.style.display=''; }
+    if(id.image && /^https?:/i.test(String(id.image))){ img.src=id.image; img.style.display=''; inp.style.paddingRight='46px'; }
+  }
+  inp.addEventListener('input', function(){ clearTimeout(timer); timer=setTimeout(refresh, 300); });
+  inp.addEventListener('change', refresh);
+})();
 // Apaga um upload anterior desta sessão ao trocar o arquivo (policy do bucket permite
 // delete só nos primeiros 30 min — depois vira permanente, sem problema).
 var _poolLastUpload=null;

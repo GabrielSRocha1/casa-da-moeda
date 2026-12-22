@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-22 — Home: seletor de moedas legível e logo do token no Comprar / Vender (pool)
+No painel "Comprar / Vender (pool)" da home, as opções do `<select id="bcPoolList">` herdavam `color:#fff` de `.swp-search` e ficavam invisíveis na lista aberta (fundo branco do navegador); entrou a regra `select.swp-search option{color:#0b1b3a;background:#fff}` em `frontend/index.html`. Em `frontend/assets/otc-panels.js`, os metadados já buscados por `loadPools()` ficam num cache `IDENT` e o logo do token aparece à esquerda dentro do seletor (`#bcPoolImg`, moeda escolhida) e do campo de mint (`#bcWantImg`; mint colado à mão busca `md/<mint>.json`). Um `<select>` nativo não aceita imagem em cada opção, então a lista aberta continua só com texto. Só HTML/CSS/JS; `node --check` OK; sem teste automatizado (não conferido no navegador).
+
+## 2026-12-22 — Contrato: símbolo e logo no campo de mint do Comprar / Vender
+Em `frontend/contrato.html`, o campo `#tvMint` (card "Comprar / Vender") passou a mostrar o símbolo do token ao lado do rótulo (`#tvIdentSym`) e o logo dentro do campo, à direita (`#tvIdentImg`). Ao digitar/colar um mint base58 válido (debounce de 300 ms), reusa `loadPoolIdentity(mint)`, que lê `md/<mint>.json` do bucket `token-assets`. Só há identidade para tokens criados pela aba Cunhagem (que grava esse JSON); para os demais, nada aparece. Não consulta o Metaplex on-chain. Só HTML/JS da página; sem teste automatizado (não conferido no navegador).
+
 ## 2026-12-21 — Título da aba "Kiryat.bit" em todas as páginas
 O `<title>` de `index`, `login`, `termos`, `privacidade`, `seguranca`, `admin-pix`, `admin-kyc` e `contrato` (em `frontend/`) passou a ser só "Kiryat.bit" — saíram "Casa da Moeda Master Digital" e o nome da página (ex.: "Entrar —"), então as abas ficam com o mesmo título. `kusp.html` e `transparencia.html` não mudaram (já traziam "Kiryat Bit"). Só HTML; sem teste automatizado.
 

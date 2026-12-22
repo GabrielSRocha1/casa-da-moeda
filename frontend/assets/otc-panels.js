@@ -18,6 +18,7 @@
         var ENV = window.CMMD_ENV || {};
         var API_BASE = (ENV.API_URL || '').replace(/\/+$/, '');
         var SUPA_BASE = (ENV.SUPABASE_URL || '').replace(/\/+$/, '');
+        var IDENT = {}; // mint → metadados (md/<mint>.json) ou null
         function poolMetaUrl(mint) { return SUPA_BASE ? (SUPA_BASE + '/storage/v1/object/public/token-assets/md/' + mint + '.json') : ''; }
         async function loadPools() {
           var sel = $('bcPoolList'); if (!sel) return;
@@ -31,6 +32,7 @@
             sel.length = 1;
             withId.forEach(function (x) {
               var m = x.p.tokenMint;
+              IDENT[m] = x.id || null;
               var nm = (x.id && (x.id.name || x.id.symbol)) ? ((x.id.name || '') + (x.id.symbol ? (' (' + x.id.symbol + ')') : '')) : ('Token');
               var opt = document.createElement('option'); opt.value = m;
               opt.textContent = nm + ' · ' + m.slice(0, 4) + '…' + m.slice(-4);
@@ -39,8 +41,35 @@
             if (withId.length === 0) sel.options[0].textContent = '— nenhum pool encontrado —';
           } catch (e) { sel.options[0].textContent = '— não foi possível carregar os pools —'; }
         }
-        $('bcPoolList').addEventListener('change', function () { if (this.value) $('bcWant').value = this.value; });
-        loadPools();
+        // Logo do token: dentro do seletor (moeda escolhida) e dentro do campo de mint.
+        function setImg(img, field, url) {
+          if (!img || !field) return;
+          if (url && /^https?:/i.test(String(url))) { img.src = url; img.style.display = ''; field.style.paddingLeft = '42px'; }
+          else { img.removeAttribute('src'); img.style.display = 'none'; field.style.paddingLeft = ''; }
+        }
+        ['bcPoolImg', 'bcWantImg'].forEach(function (id) {
+          var im = $(id); if (im) im.addEventListener('error', function () { setImg(im, im.parentNode.querySelector('.swp-search'), ''); });
+        });
+        var identSeq = 0, identTimer = null;
+        async function refreshIdent() {
+          var sel = $('bcPoolList'), want = $('bcWant'), my = ++identSeq;
+          var m = (want.value || '').trim();
+          setImg($('bcPoolImg'), sel, sel.value && IDENT[sel.value] ? IDENT[sel.value].image : '');
+          if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m)) { setImg($('bcWantImg'), want, ''); return; }
+          if (!(m in IDENT) && SUPA_BASE) {
+            var id = null; try { var r = await fetch(poolMetaUrl(m) + '?cb=' + Date.now()); if (r.ok) id = await r.json(); } catch (_) {}
+            IDENT[m] = id;
+            if (my !== identSeq) return; // o campo mudou enquanto carregava
+          }
+          setImg($('bcWantImg'), want, IDENT[m] ? IDENT[m].image : '');
+        }
+        $('bcPoolList').addEventListener('change', function () { if (this.value) $('bcWant').value = this.value; refreshIdent(); });
+        $('bcWant').addEventListener('input', function () {
+          var sel = $('bcPoolList'), m = this.value.trim();
+          sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === m; }) ? m : '';
+          clearTimeout(identTimer); identTimer = setTimeout(refreshIdent, 300);
+        });
+        loadPools().then(refreshIdent);
         $('bcConnect').addEventListener('click', async function () { try { var a = await WA.connect(); $('bcConnect').textContent = '🟢 ' + short(a); bcMsg('Carteira conectada.', true); } catch (e) { bcMsg((e && e.message) || e, false); } });
         async function trade(kind) {
           try {

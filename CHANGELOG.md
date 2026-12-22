@@ -4,6 +4,10 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 [docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
 Projeto sem tags/versões git — referência é **data + commit**.
 
+## 2026-12-22
+- **Home (Comprar / Vender pool)**: corrigido o texto invisível (branco sobre branco) na lista aberta do seletor de moedas; o logo do token agora aparece dentro do seletor e do campo de mint.
+- **Contrato (Comprar / Vender)**: ao informar o mint, o símbolo aparece ao lado do rótulo "Mint do token" e o logo dentro do campo (lidos do `md/<mint>.json` no Supabase).
+
 ## 2026-12-21
 - **Título da aba**: home, login, termos, privacidade, segurança, admin Pix, admin KYC e contrato passaram a mostrar só "Kiryat.bit" (antes "… Casa da Moeda Master Digital" / "Mastter.Digital — Terminal do Contrato").
 - **Contrato (criar token)**: novo campo "Banner do token (upload)" — envia a imagem ao Supabase Storage e preenche sozinho o "Banner (URL)".

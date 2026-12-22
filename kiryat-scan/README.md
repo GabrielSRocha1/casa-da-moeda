@@ -112,6 +112,13 @@ Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `
 
 Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.
 
+## Provedores externos (Helius, Raydium, Jupiter, Birdeye, DexScreener)
+
+Cada provedor tem um adaptador próprio: chave só em cabeçalho, timeout, repetição limitada, limite de taxa, cota do
+plano, cache, disjuntor e log. Se um cai, os outros seguem; valor que um provedor não informa não é inventado.
+Estado em `GET /api/v1/providers/external`. Chaves: `KIRYAT_HELIUS_KEY_FILE`, `KIRYAT_JUPITER_KEY_FILE`,
+`KIRYAT_BIRDEYE_KEY_FILE`. Endpoints, limites, termos de uso e custos: [docs/EXTERNAL-PROVIDERS.md](docs/EXTERNAL-PROVIDERS.md).
+
 ## Motor de preço (referência, mercado, reservas, liquidez, circulação)
 
 Com `KIRYAT_PRICE=jupiter,raydium,dexscreener` (e `KIRYAT_POOLS` ligado), `GET /api/v1/price/tokens/{mint}` devolve cinco

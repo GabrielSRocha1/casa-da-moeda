@@ -133,5 +133,6 @@ de mercado no Ident.
   preço da própria Raydium foi de cerca de 0,1%.
 - O preço de referência cobre o cofre `Pool` do `verum_protocol`. Outros modelos de emissão não têm referência on-chain aqui.
 - A fonte Birdeye foi testada só com respostas simuladas (não há chave neste ambiente).
+- As chamadas aos provedores passam pelos adaptadores da Fase 11 ([EXTERNAL-PROVIDERS.md](EXTERNAL-PROVIDERS.md)); o relatório traz também `externalListing` (ficha do token na Jupiter, informação declarada) e `attribution`.
 - "Helius RPC": o motor usa o RPC da rede `solana` configurado em `KIRYAT_NETWORKS`; a demonstração usou o nó público.
 - Demonstração ao vivo: `node --disable-warning=ExperimentalWarning ../integracao/motor-de-preco.ts [--serve]`.

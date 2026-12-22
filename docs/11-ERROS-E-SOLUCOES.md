@@ -178,3 +178,11 @@
 - **Prevenção:** <como não volta>
 - **Soluções tentadas e DESCARTADAS:** <se houver — para ninguém repetir>
 ```
+
+## ERR-022 — Página `seguranca` oscila entre "Carregando…" e o login (laço de redirecionamento)
+
+- **Sintoma:** `kiryatbit.com/seguranca` pisca em "Carregando…" sem parar.
+- **Causa:** a sessão guardada no navegador foi recusada pelo servidor (401: token vencido ou invalidado). `seguranca` mandava para `login?next=seguranca` **sem apagar a sessão local**; o `login` via a sessão antiga e devolvia para `seguranca`, que recebia 401 de novo.
+- **Correção (2026-12-22):** `CMMDAuth.mfaStatus()` em `frontend/assets/auth.js` apaga a sessão local ao receber 401, como `refreshUser()` já fazia. O login então abre normalmente.
+- **Contorno sem deploy:** sair da conta ou limpar os dados do site no navegador e entrar de novo.
+- **Verificação:** causa confirmada em produção por leitura (`/api/auth/mfa/status` responde 401 para token inválido). A correção **não foi testada em navegador** e só vale em produção após deploy autorizado.

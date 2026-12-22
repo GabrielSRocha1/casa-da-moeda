@@ -395,3 +395,8 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Testes executados:** Rust 13/13; build SBF v3 ok; ensaio devnet 33 verificações ok (29 transações reais na última execução); backend typecheck sem erros, `npm test` 306/306, build ok; SDK 8/8; Scan tsc sem erros e 650/650. Um teste existente ajustado (lista de rotas do OpenAPI ganhou a rota nova).
 - **Não feito:** Verum Wallet (sem código-fonte); resgate 1:1; mainnet; revisão de segurança independente. Limitações completas em `docs/KIRYAT_GLOBAL_PRICE.md` §5.
 - **Impacto no que existia:** nenhum com as variáveis novas ausentes (padrão).
+
+## 2026-12-22 — Correção ERR-022 (laço seguranca ↔ login)
+- **Alterado:** `frontend/assets/auth.js` (`mfaStatus` apaga a sessão local em 401). Detalhes em docs/11 ERR-022.
+- **Testes executados:** `node --check` do arquivo; causa confirmada por leitura da API de produção. Não testado em navegador; testes Python do frontend não executados (sem Python).
+- **Produção:** não publicado.

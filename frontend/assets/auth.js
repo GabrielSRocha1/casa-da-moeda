@@ -186,6 +186,9 @@
       const s = loadSession();
       if (!s || !s.token) return { ok: false, message: 'Faça login.' };
       const res = await callApi('/api/auth/mfa/status', undefined, { method: 'GET', token: s.token });
+      // Sessão recusada pelo servidor: apaga a cópia local. Sem isso, o login vê a sessão antiga e devolve
+      // o usuário para a página de segurança, que volta ao login, em laço (ERR-022).
+      if (res.status === 401) { localStorage.removeItem(SESSION_KEY); }
       return res.ok ? { ok: true, enabled: !!res.data.enabled } : res;
     },
 

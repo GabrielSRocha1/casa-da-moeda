@@ -329,8 +329,9 @@ export function buildRoutes(k, options = {}) {
     ownIssuer(k, user, body.issuerId);
     // A plataforma de origem é quem está autenticado — o corpo não escolhe outra. A idempotência é por cliente.
     const event = { ...body, eventId: `${user.clientId}:${body.eventId}`, ...(body.provenance ? { provenance: { ...body.provenance, platform: user.clientId } } : {}) };
-    const out = await handleTokenIssued(event, k, user.id, { allowPromote: false });
-    return { status: out.idempotent ? 200 : 201, body: { ...out, eventId: body.eventId } };
+    const out = await handleTokenIssued(event, k, user.id, { allowPromote: false, publishMetadata: false });
+    // Cadastro recusado → 422 com o motivo; nada fica gravado e o mesmo eventId pode ser reenviado depois de corrigido.
+    return { status: out.registered === false ? 422 : out.idempotent ? 200 : 201, body: { ...out, eventId: body.eventId } };
   });
   const ownToken = (k, user, params) => { const t = resolveToken(k, params); ownIssuer(k, user, t.issuerId); return t; };
   S('POST', '/tokens/:network/:address/verify-contract', 'tokens:register', 'Refazer a conferência on-chain de um token cadastrado por este cliente (ex.: após o emissor assinar a carteira)', async ({ k, params, user }) => {

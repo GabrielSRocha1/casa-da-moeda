@@ -41,7 +41,7 @@ export function integrationStatus(integrations) {
  * Cria registro, publica metadados e tenta verificar — SEM conceder selos e sem inventar dados.
  * Idempotente por eventId.
  */
-export async function handleTokenIssued(event, kiryat, actor = 'integration:casa-da-moeda', { allowPromote = false } = {}) {
+export async function handleTokenIssued(event, kiryat, actor = 'integration:casa-da-moeda', { allowPromote = false, publishMetadata = true } = {}) {
   const { store } = kiryat;
   if (!event?.eventId || !event.issuerId || !event.token) throw err('INVALID_EVENT', 'Evento exige eventId, issuerId e token.');
   const prev = store.get('integrationEvents', event.eventId);
@@ -55,11 +55,14 @@ export async function handleTokenIssued(event, kiryat, actor = 'integration:casa
 
   const tok = event.token;
   const reg = await step('register', () => kiryat.tokens.register({ ...tok, issuerId: event.issuerId, ...(event.provenance ? { provenance: event.provenance } : {}) }, actor));
-  if (!reg) { const out = { eventId: event.eventId, tokenKey: null, steps }; store.put('integrationEvents', event.eventId, out); return out; }
+  // Cadastro recusado NÃO é gravado como evento processado: quem enviou pode corrigir e reenviar com o mesmo eventId.
+  if (!reg) return { eventId: event.eventId, tokenKey: null, steps, status: null, registered: false };
   const key = reg.key;
   for (const a of event.reserveAddresses ?? []) await step(`address:${a.role ?? 'reserve'}`, () => kiryat.tokens.addAddress(key, a.role ?? 'reserve', a, actor));
   for (const p of event.pools ?? []) await step('pool', () => kiryat.liquidity.addPool(key, p, actor));
-  if (kiryat.storages.length) await step('metadata', () => kiryat.metadata.publish(key, actor)); else steps.push({ step: 'metadata', status: 'skipped', reason: 'STORAGE_NOT_CONFIGURED' });
+  // Publicar metadados é ato de operador (permissão metadata.publish); credencial de serviço não publica nada.
+  if (!publishMetadata) steps.push({ step: 'metadata', status: 'skipped', reason: 'REQUIRES_METADATA_PUBLISH_PERMISSION' });
+  else if (kiryat.storages.length) await step('metadata', () => kiryat.metadata.publish(key, actor)); else steps.push({ step: 'metadata', status: 'skipped', reason: 'STORAGE_NOT_CONFIGURED' });
   if (kiryat.chainReaders[kiryat.networks.get(tok.network).family]) await step('verify_contract', () => kiryat.tokens.verifyContract(key, actor)); else steps.push({ step: 'verify_contract', status: 'skipped', reason: 'READER_NOT_AVAILABLE' });
   // Promoção só quando quem chamou tem a permissão de verificar tokens; o manifesto assinado NUNCA é publicado por este
   // evento: exige a rota própria (permissão manifest.publish + OTP de confirmação).

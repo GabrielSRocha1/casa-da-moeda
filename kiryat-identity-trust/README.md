@@ -64,7 +64,7 @@ Rotas de serviço (`/api/v1/service`):
 | `POST /issuers/:id/wallets/challenge` | `issuers:register` | desafio que a carteira deve assinar |
 | `POST /issuers/:id/wallets/verify` | `issuers:register` | entrega a assinatura feita pela carteira |
 | `POST /issuers/:id/attestations` | `issuers:register` | atestado de identidade sem dado pessoal; fica pendente até operador decidir |
-| `POST /tokens/issued` | `tokens:register` | evento `kiryat.token.issued/2`; idempotente; tudo reconferido na rede; nunca promove |
+| `POST /tokens/issued` | `tokens:register` | evento `kiryat.token.issued/2`; idempotente; tudo reconferido na rede; nunca promove nem publica metadados; cadastro recusado responde 422 e pode ser reenviado |
 | `POST /tokens/:rede/:endereço/verify-contract` | `tokens:register` | refaz a conferência on-chain |
 | `GET /tokens/:rede/:endereço` | `tokens:read` | identidade, papéis e status |
 | `GET /tokens/:rede/:endereço/control` | `verification:read` | prova de controle, histórico de autoridades e proveniência |

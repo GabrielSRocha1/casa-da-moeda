@@ -374,3 +374,6 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Proposta:** usar o módulo `pool` (venda sem taxa) para tokens de 1 dólar e/ou publicar os cofres atuais sem valor de resgate. Aguardando decisão.
 - **Faltando:** anexos `kiryat-supply.js`, "Regras Permanentes de Desenvolvimento Kiryat" e "processo A–H".
 - **Nada implementado; nenhum contrato alterado.** Detalhe em `docs/KIRYAT_GLOBAL_PRICE_ANALISE.md`.
+
+## 2026-12-22 — Kiryat Global Data API: bloqueio registrado
+- O prompt condiciona a API ao Kiryat Global Price pronto. O programa `kiryat-price` não existe no repositório nem na rede. **Nada implementado.** Mapa de reaproveitamento do Scan e ordem de dependência em `docs/KIRYAT_GLOBAL_PRICE_ANALISE.md` §8.

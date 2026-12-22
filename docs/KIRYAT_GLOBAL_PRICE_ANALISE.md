@@ -93,3 +93,33 @@ As opções A e B se combinam: B para os cofres existentes, A para os tokens nov
 - Quem é a autoridade atual de cada cofre da mainnet e se alguma é multisig.
 - Se as contas de tokens dos cofres podem ser congeladas (autoridade de congelamento dos mints).
 - O resgate 1:1 do módulo `pool` em execução real: nesta análise só li o código.
+
+## 8. Kiryat Global Data API — também bloqueada (22/12/2026)
+
+O prompt mestre da **Kiryat Global Data API** foi recebido depois desta análise, com a condição: "se o Global Price não estiver pronto, pare e informe o bloqueio".
+
+- **Situação: BLOQUEADA.** A API deve entregar os dados das PDAs do programa `kiryat-price`, e esse programa **não existe**: não há código dele no repositório (`backed-token-factory/programs` só tem `verum_protocol` e os legados) nem contas dele na rede. Ele próprio está bloqueado (seção 3).
+- **Nada foi implementado.**
+
+Montar a API agora exigiria uma de duas coisas, ambas proibidas pelos prompts: inventar os dados, ou buscá-los em terceiros.
+
+### O que já existe e seria reaproveitado
+
+| Pedido | Já existe no Kiryat Scan | Falta |
+|---|---|---|
+| `GET /tokens`, `/tokens/{mint}`, `/price`, `/supply`, `/reserves`, `/identity` | sim, em `/api/v1` (Fase 12), com outros campos | trocar a fonte para a PDA; campos `redemptionValueUsd`, `lockedInPool`, `availableForSale`, `coveragePercent`, `proofAccounts`; o preço de mercado atual usa Jupiter, Raydium e DexScreener, que a regra de soberania proíbe aqui |
+| `/health`, OpenAPI 3.1, `ETag`, `Cache-Control`, `X-Request-Id`, limite de uso | sim | `/status`, cabeçalhos `X-RateLimit-*` |
+| Chave por parceiro guardada como hash, escopos, log de acesso | sim (`x-api-key`) | cabeçalho `Authorization`, revogação sem reinício |
+| CORS aberto só em leituras | sim | — |
+| `/tokens/{mint}/history` | não | histórico das atualizações da PDA, que exige banco |
+| `/supply/{mint}/total` e `/circulating` em texto puro, `/tokenlist.json` | não | tudo |
+| Webhooks (`POST`, `DELETE`, HMAC, novas tentativas, idempotência) | não (o Scan é somente leitura e sem banco) | tudo; exige PostgreSQL e um serviço que escreve |
+| Redirecionamento 308 e HSTS | não no código | depende também do proxy |
+| SDK TypeScript, portal do desenvolvedor, sandbox em devnet | não | tudo |
+| Saldo em US$ e confirmação de recebimento para comerciantes | não | tudo; depende do indexador |
+
+### Ordem de dependência
+
+1. Decidir o caminho do Kiryat Global Price (seção 4).
+2. Programa `kiryat-price` na devnet, com as PDAs publicadas.
+3. Só então a Global Data API, lendo essas PDAs.

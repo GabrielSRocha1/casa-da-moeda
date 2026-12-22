@@ -80,6 +80,8 @@ export interface PoolRecord {
   operations: PoolOperation[];
   lastSignature: string | null;
   firstSeenAt: string;
+  /** Taxa de negociação informada por fonte externa (pontos-base). Ausente = nenhuma fonte informou. */
+  fee?: { bps: number; source: string } | null;
 }
 export interface RejectedPool { poolId: string; sources: string[]; reason: 'pool_account_not_found' | 'not_an_amm_program' | 'program_mismatch' | 'pair_does_not_include_token' | 'sources_disagree_on_pair' | 'mints_not_in_pool_state' | 'reserve_accounts_unresolved'; detail: string | null }
 export interface SourceRun { id: string; state: 'ok' | 'no_data' | 'error'; candidates: number; error: string | null }
@@ -148,6 +150,8 @@ export interface PoolDiscoveryOptions {
   maxAgeMs?: number;
   /** Quantas transações novas do pool ler por consulta (padrão 10). */
   maxOperationsPerSync?: number;
+  /** Teto de pools conferidos por token (padrão 25); as pistas de maior liquidez informada vêm primeiro. */
+  maxPoolsPerToken?: number;
 }
 const OFFICIAL = new Set(['IDENTIFIED', 'VERIFIED_BY_KIRYAT']);
 const MAX_HISTORY = 300, MAX_OPERATIONS = 200, MAX_POOLS_PER_TOKEN = 25;
@@ -160,7 +164,7 @@ class Reject extends Error { reason: RejectedPool['reason']; detail: string | nu
  * pelo estado do pool, e são contas de token de verdade. As reservas são os saldos desses cofres. Somente leitura.
  */
 export class PoolDiscovery {
-  private readonly o: Required<Pick<PoolDiscoveryOptions, 'minIntervalMs' | 'maxAgeMs' | 'maxOperationsPerSync'>>;
+  private readonly o: Required<Pick<PoolDiscoveryOptions, 'minIntervalMs' | 'maxAgeMs' | 'maxOperationsPerSync' | 'maxPoolsPerToken'>>;
   private readonly rpc: RpcManager;
   private readonly sources: PoolLeadSource[];
   private readonly store: PoolStore;
@@ -186,10 +190,12 @@ export class PoolDiscovery {
     this.catalog = o.catalog ?? DEFAULT_CATALOG;
     this.clock = o.clock ?? realClock;
     this.source = new SolanaSource(o.rpc, 'solana', this.catalog);
-    this.o = { minIntervalMs: o.minIntervalMs ?? 0, maxAgeMs: o.maxAgeMs ?? 120_000, maxOperationsPerSync: o.maxOperationsPerSync ?? 10 };
+    this.o = { minIntervalMs: o.minIntervalMs ?? 0, maxAgeMs: o.maxAgeMs ?? 120_000, maxOperationsPerSync: o.maxOperationsPerSync ?? 10, maxPoolsPerToken: Math.max(1, o.maxPoolsPerToken ?? MAX_POOLS_PER_TOKEN) };
     this.state = this.store.load() ?? { version: 1, tokens: {} };
   }
   private iso(): string { return new Date(this.clock.now()).toISOString(); }
+  /** Leitura da rede com o mesmo ritmo e as mesmas repetições da descoberta (usada também pelo motor de preço). */
+  read<T = any>(method: string, params: unknown[]): Promise<T> { return this.call<T>(method, params); }
   private async call<T = any>(method: string, params: unknown[]): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       const wait = this.nextAt - this.clock.now();
@@ -250,7 +256,8 @@ export class PoolDiscovery {
         const list = await s.find(mint);
         runs.push({ id: s.id, state: list.length ? 'ok' : 'no_data', candidates: list.length, error: null });
         // teto de pools por token: uma fonte não consegue fazer o servidor conferir uma lista sem fim
-        for (const c of list) { const cur = byPool.get(c.poolId); if (cur) cur.push(c); else if (byPool.size < MAX_POOLS_PER_TOKEN) byPool.set(c.poolId, [c]); }
+        const liq = (c: PoolCandidate): number => Number(c.external.liquidityUsd ?? -1);
+        for (const c of [...list].sort((x, y) => liq(y) - liq(x))) { const cur = byPool.get(c.poolId); if (cur) cur.push(c); else if (byPool.size < this.o.maxPoolsPerToken) byPool.set(c.poolId, [c]); }
       } catch (e) {
         runs.push({ id: s.id, state: 'error', candidates: 0, error: (isChainError(e) ? `${e.code}: ${e.message}` : 'error').slice(0, 200) });
       }
@@ -372,6 +379,7 @@ export class PoolDiscovery {
       // um pool conhecido que nenhuma fonte lista agora mantém a memória de quem o indicou
       sources: cands.length ? [...new Set(cands.map((c) => c.source))] : (known?.sources ?? []),
       history: history.slice(-MAX_HISTORY), operations: known?.operations ?? [], lastSignature: known?.lastSignature ?? null, firstSeenAt: known?.firstSeenAt ?? at,
+      fee: (() => { const c = cands.find((x) => typeof x.feeBps === 'number'); return c ? { bps: c.feeBps!, source: c.source } : (known?.fee ?? null); })(),
     };
     // operações recentes: falha aqui não invalida o pool (as reservas já foram conferidas)
     try { await this.readOperations(rec); } catch (e) { if (!(e instanceof RpcError) && !isChainError(e)) throw e; }

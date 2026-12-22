@@ -56,3 +56,6 @@ export * from './registry/index.ts';
 
 // ── Pools AMM (descoberta + conferência on-chain) ──
 export * from './pools/index.ts';
+
+// ── Motor de preço (referência, mercado, reservas, liquidez, circulação) ──
+export * from './price/index.ts';

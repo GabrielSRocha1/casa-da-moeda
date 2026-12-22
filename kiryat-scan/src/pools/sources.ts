@@ -22,10 +22,12 @@ export interface PoolCandidate {
   /** Nome do DEX segundo a fonte (ex.: "raydium", "orca"). */
   dex: string | null;
   external: { priceCounterPerToken: string | null; priceUsd: string | null; liquidityUsd: string | null; volume24hUsd: string | null };
+  /** Taxa de negociação do pool em pontos-base, quando a fonte informa. */
+  feeBps?: number | null;
 }
 export interface PoolLeadSource { readonly id: string; find(mint: string): Promise<PoolCandidate[]> }
 
-const num = (x: unknown): string | null => {
+export const num = (x: unknown): string | null => {
   const s = typeof x === 'number' && Number.isFinite(x) ? String(x) : typeof x === 'string' ? x : null;
   if (s === null) return null;
   const plain = /e/i.test(s) ? Number(s).toFixed(18).replace(/0+$/, '').replace(/\.$/, '') : s;
@@ -41,9 +43,9 @@ export const invert = (x: string | null): string | null => {
   return r ? trim(fmt(r, 18)) : null;
 };
 
-async function getJson(transport: Transport, url: string, timeoutMs: number): Promise<{ status: number; json: unknown }> {
+export async function getJson(transport: Transport, url: string, timeoutMs: number, headers: Record<string, string> = {}): Promise<{ status: number; json: unknown }> {
   let res;
-  try { res = await transport.send({ method: 'GET', url, headers: { accept: 'application/json' }, timeoutMs, maxBytes: 2_000_000 }); } catch { throw new ChainIntelError('upstream_unavailable', 'pool source unreachable', { retriable: true }); }
+  try { res = await transport.send({ method: 'GET', url, headers: { accept: 'application/json', ...headers }, timeoutMs, maxBytes: 2_000_000 }); } catch { throw new ChainIntelError('upstream_unavailable', 'pool source unreachable', { retriable: true }); }
   if (res.status === 429) throw new ChainIntelError('rate_limited', 'pool source rate limit reached', { retriable: true });
   if (res.status >= 500) throw new ChainIntelError('upstream_unavailable', `pool source error (HTTP ${res.status})`, { retriable: true });
   let json: unknown = null;
@@ -71,7 +73,8 @@ export class RaydiumPoolSource implements PoolLeadSource {
       if (typeof p.id !== 'string' || !B58.test(p.id) || typeof a !== 'string' || typeof b !== 'string' || !B58.test(a) || !B58.test(b)) throw bad('malformed Raydium pool entry');
       if (a !== mint && b !== mint) continue;
       const price = num(p.price); // unidades de mintB por 1 mintA
-      out.push({ poolId: p.id, source: this.id, mints: [a, b], claimedProgram: typeof p.programId === 'string' && B58.test(p.programId) ? p.programId : null, dex: 'raydium',
+      const fee = typeof p.feeRate === 'number' && p.feeRate >= 0 && p.feeRate < 0.1 ? Math.round(p.feeRate * 10000) : null;
+      out.push({ poolId: p.id, source: this.id, mints: [a, b], claimedProgram: typeof p.programId === 'string' && B58.test(p.programId) ? p.programId : null, dex: 'raydium', feeBps: fee,
         external: { priceCounterPerToken: a === mint ? price : invert(price), priceUsd: null, liquidityUsd: num(p.tvl), volume24hUsd: num(obj(p.day).volume) } });
     }
     return out;

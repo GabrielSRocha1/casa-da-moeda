@@ -32,12 +32,18 @@
  *                         As fontes só dão pistas; cada pool é conferido na rede (endpoints da rede "solana"). Só leitura.
  *   KIRYAT_POOL_TOKENS    mints extras a acompanhar (separados por vírgula), além dos registrados no Ident
  *   KIRYAT_POOL_SYNC_SECONDS  intervalo da descoberta (padrão 300, mínimo 60). Estado em <KIRYAT_DATA_DIR>/pools/pools.json
+ *   KIRYAT_POOL_MAX_PER_TOKEN  teto de pools conferidos por token (padrão 25; os de maior liquidez informada primeiro)
+ *   KIRYAT_PRICE          jupiter,raydium,dexscreener,birdeye — liga o motor de preço (exige KIRYAT_POOLS). São os provedores
+ *                         da cotação em dólar; o preço de mercado em si sai dos pools conferidos na rede.
+ *   KIRYAT_BIRDEYE_KEY_FILE / KIRYAT_BIRDEYE_KEY  chave da Birdeye (só se "birdeye" estiver em KIRYAT_PRICE)
+ *   KIRYAT_PRICE_MIN_LIQUIDITY_USD  liquidez mínima para um pool valer como referência de mercado (padrão 1000)
  *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PriceEngine, JupiterPriceSource, RaydiumPriceSource, DexScreenerPriceSource, BirdeyePriceSource, type UsdQuoteSource } from '../src/price/index.ts';
 import { FilePoolStore, PoolDiscovery, PoolsView, RaydiumPoolSource, DexScreenerPoolSource, JupiterRouteSource, type PoolLeadSource } from '../src/pools/index.ts';
 import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
@@ -130,9 +136,22 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     poolDiscovery = new PoolDiscovery({
       rpc: solRpc(), sources: poolSourceIds.map((id) => mk[id]!()), minIntervalMs: Math.ceil(1000 / Math.max(0.2, rps)),
       extraMints: (env.KIRYAT_POOL_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+      ...(env.KIRYAT_POOL_MAX_PER_TOKEN ? { maxPoolsPerToken: Number(env.KIRYAT_POOL_MAX_PER_TOKEN) || 25 } : {}),
       ...(registrySync ? { identity: registrySync } : {}),
       ...(env.KIRYAT_DATA_DIR ? { store: new FilePoolStore(join(env.KIRYAT_DATA_DIR, 'pools', 'pools.json')) } : {}),
     });
+  }
+  // Motor de preço: usa os pools conferidos; os provedores só dão a cotação em dólar e a comparação.
+  let priceEngine: PriceEngine | undefined;
+  const priceIds = (env.KIRYAT_PRICE ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (priceIds.length) {
+    if (!poolDiscovery) throw new Error('KIRYAT_PRICE exige KIRYAT_POOLS (o preço de mercado sai dos pools conferidos na rede)');
+    const t = new FetchTransport();
+    const birdeyeKey = (env.KIRYAT_BIRDEYE_KEY_FILE ? readFileSync(env.KIRYAT_BIRDEYE_KEY_FILE, 'utf8') : env.KIRYAT_BIRDEYE_KEY ?? '').trim();
+    const mk: Record<string, () => UsdQuoteSource> = { jupiter: () => new JupiterPriceSource({ transport: t }), raydium: () => new RaydiumPriceSource({ transport: t }), dexscreener: () => new DexScreenerPriceSource({ transport: t }), birdeye: () => { if (!birdeyeKey) throw new Error('KIRYAT_PRICE inclui "birdeye" mas falta KIRYAT_BIRDEYE_KEY_FILE (ou KIRYAT_BIRDEYE_KEY)'); return new BirdeyePriceSource({ transport: t, apiKey: birdeyeKey }); } };
+    for (const id of priceIds) if (!mk[id]) throw new Error(`KIRYAT_PRICE: fonte desconhecida "${id}" (use jupiter, raydium, dexscreener, birdeye)`);
+    const minLiq = Number(env.KIRYAT_PRICE_MIN_LIQUIDITY_USD);
+    priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), ...(Number.isFinite(minLiq) && minLiq > 0 ? { config: { minLiquidityUsd: minLiq } } : {}) });
   }
   const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);
 
@@ -143,6 +162,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(market ? { market } : {}),
     registry,
     ...(poolDiscovery ? { pools: new PoolsView(poolDiscovery) } : {}),
+    ...(priceEngine ? { price: priceEngine } : {}),
     ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),

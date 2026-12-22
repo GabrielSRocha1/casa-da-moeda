@@ -7,4 +7,6 @@ export const MARKET_ENDPOINTS = {
   coingecko: 'https://api.coingecko.com/api/v3',
   raydium: 'https://api-v3.raydium.io',
   dexscreener: 'https://api.dexscreener.com',
+  jupiterPrice: 'https://lite-api.jup.ag/price/v3',
+  birdeye: 'https://public-api.birdeye.so',
 } as const;

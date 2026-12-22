@@ -2,6 +2,7 @@
 // Servidor de produção/staging. Toda configuração vem do ambiente; nenhum segredo é logado.
 import fs from 'node:fs';
 import { createScanPoolFeed } from './integrations/scan-pools.js';
+import { kiryatScanSource } from './integrations/scan-price.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Store } from './core/store.js';
@@ -51,7 +52,7 @@ export function buildFromEnv() {
   if (env.KIRYAT_IPFS_API) storages.push(new KuboIpfsStorage({ apiUrl: env.KIRYAT_IPFS_API, gatewayUrl: env.KIRYAT_IPFS_GATEWAY, headers: env.KIRYAT_IPFS_AUTH ? { authorization: env.KIRYAT_IPFS_AUTH } : {} }));
   if (env.KIRYAT_HTTP_PUT_URL && env.KIRYAT_HTTP_PUBLIC_URL) storages.push(new HttpPutStorage({ putBaseUrl: env.KIRYAT_HTTP_PUT_URL, publicBaseUrl: env.KIRYAT_HTTP_PUBLIC_URL, headers: env.KIRYAT_HTTP_PUT_AUTH ? { authorization: env.KIRYAT_HTTP_PUT_AUTH } : {}, name: 'http' }));
   const wanted = (env.KIRYAT_PRICE_SOURCES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const priceSources = wanted.map((s) => ({ geckoterminal: geckoTerminalSource, dexscreener: dexScreenerSource, coingecko: () => coinGeckoSource({ apiKey: env.KIRYAT_COINGECKO_KEY, pro: env.KIRYAT_COINGECKO_PRO === '1' }) }[s]?.())).filter(Boolean);
+  const priceSources = wanted.map((s) => ({ geckoterminal: geckoTerminalSource, dexscreener: dexScreenerSource, coingecko: () => coinGeckoSource({ apiKey: env.KIRYAT_COINGECKO_KEY, pro: env.KIRYAT_COINGECKO_PRO === '1' }), 'kiryat-scan': () => (env.KIRYAT_SCAN_URL ? kiryatScanSource({ baseUrl: env.KIRYAT_SCAN_URL }) : null) }[s]?.())).filter(Boolean);
   const k = createKiryat({
     store: new Store({ file: env.KIRYAT_DATA_FILE ?? null }),
     signer: loadSigner(), storages, priceSources, dataKey: env.KIRYAT_DATA_KEY ?? null,

@@ -83,6 +83,34 @@
     return card;
   };
 
+  /** Cartão "Preço" da página do token: os cinco indicadores, lado a lado e sem misturar. Aparece só com o motor ligado e mint acompanhado. */
+  var PRSTATE = { PRICE_AVAILABLE: ['Preço disponível', 'ok'], PRICE_UNAVAILABLE: ['Preço indisponível', 'na'], STALE_PRICE: ['Preço desatualizado', 'bad'], LOW_LIQUIDITY: ['Liquidez baixa', 'bad'], PRICE_DISPUTED: ['Preço em disputa', 'bad'] };
+  var REL = { high: 'alta', medium: 'média', low: 'baixa', none: 'sem dado' };
+  window.KIRYAT_PAGES.priceCard = function (ui, sig, network, mint) {
+    if (network !== 'solana') return null;
+    var h = ui.h, card = h('section', { class: 'card', hidden: true }, h('div', { class: 'hd' }, h('h2', {}, 'Preço')));
+    var usd = function (x) { return x && x.usd !== null && x.usd !== undefined ? 'US$ ' + ui.group(x.usd) : null; };
+    var line = function (x, empty) { return x ? h('span', {}, usd(x) || 'sem valor em dólar', ' ', ui.pill('confiabilidade ' + (REL[x.reliability] || x.reliability), x.reliability === 'high' ? 'ok' : x.reliability === 'none' ? 'na' : 'na', (x.reasons || []).join(' · ')), h('small', { class: 'muted' }, ' ' + x.method + ' · ' + x.source + (x.timestamp ? ' · ' + ui.when(x.timestamp) : ''))) : h('span', { class: 'muted' }, empty); };
+    ui.api('/price/tokens/' + ui.enc(mint), {}, sig).then(function (d) {
+      if (!d || !d.state) return;
+      var st = PRSTATE[d.state] || [d.state, 'na'];
+      card.hidden = false;
+      card.querySelector('.hd').append(ui.pill(st[0], st[1], d.stateMeaning));
+      card.append(h('p', { class: 'muted' }, d.stateMeaning));
+      var m = d.marketPrice, c = d.circulatingSupply;
+      card.append(ui.kv([
+        ['Preço de referência (política do cofre)', line(d.referencePrice, 'Este token não tem política de preço gravada em contrato.')],
+        ['Preço de mercado (pools conferidos)', line(m, 'Sem preço de mercado: ' + (d.stateReasons || []).join(', '))],
+        ['Valor das reservas verificadas', line(d.reserveValue, 'Nenhuma reserva conferida na rede.')],
+        ['Liquidez de pool', line(d.poolLiquidity, ui.NA())],
+        ['Supply em circulação', c ? h('span', {}, ui.group(c.amount), c.complete ? '' : ' (incompleto)', h('small', { class: 'muted' }, ' ' + c.method)) : ui.NA()]
+      ]));
+      if (m) card.append(h('p', { class: 'muted' }, 'À vista US$ ' + m.spotUsd + (m.twapUsd ? ' · média no tempo US$ ' + m.twapUsd : ' · sem média no tempo (histórico insuficiente)') + (m.flags && m.flags.length ? ' · alertas: ' + m.flags.map(function (f) { return f.code; }).join(', ') : '')));
+      card.append(h('p', { class: 'muted' }, d.notice));
+    }).catch(function () { /* motor desligado ou mint não acompanhado */ });
+    return card;
+  };
+
   window.KIRYAT_PAGES.identityCard = async function (ui, sig, network, mint) {
     var h = ui.h, d;
     try { d = await ui.api('/registry/assets/' + ui.enc(network) + '/' + ui.enc(mint), {}, sig); } catch (e) { return null; }

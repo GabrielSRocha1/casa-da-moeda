@@ -367,3 +367,10 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Testes:** Scan tsc limpo, 645/645 (4 novos), build OK; Ident 177/177 (1 novo). Ao vivo: `integracao/motor-de-preco.ts` sem falha, o Ident recebeu o preço de mercado do BDC.
 - **Nenhum teste existente foi alterado.** Duas variantes da correção foram descartadas por quebrarem testes existentes (ver ERR-021).
 - **Limite que continua:** a primeira consulta de um mint após o início do Scan ainda espera o cálculo completo.
+
+## 2026-12-22 — Kiryat Global Price & Supply: análise inicial e bloqueio
+- **Feito:** leitura do contrato `verum_protocol` (módulos `vault` e `pool`) e contagem das contas na rede: mainnet 2 cofres `Pool`, 0 `PoolState`, 0 `GlobalConfig`; devnet 8, 1 e 1.
+- **Bloqueio:** a venda do cofre desconta 2% (taxa imutável) e não há resgate sem taxa; a regra "1,00 só com resgate 1:1 testado" não pode ser cumprida nos cofres da mainnet.
+- **Proposta:** usar o módulo `pool` (venda sem taxa) para tokens de 1 dólar e/ou publicar os cofres atuais sem valor de resgate. Aguardando decisão.
+- **Faltando:** anexos `kiryat-supply.js`, "Regras Permanentes de Desenvolvimento Kiryat" e "processo A–H".
+- **Nada implementado; nenhum contrato alterado.** Detalhe em `docs/KIRYAT_GLOBAL_PRICE_ANALISE.md`.

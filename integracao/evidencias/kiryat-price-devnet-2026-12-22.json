@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T21:36:05.446Z",
+  "generatedAt": "2026-12-22T21:46:05.476Z",
   "network": "solana-devnet",
   "program": "4eVCgnEpfYsoytgGocFpxYwG7NamcNP7HD7M2Bik63hc",
   "config": {
@@ -27,7 +27,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000531
+      "slot": 536002800
     },
     {
       "mint": "299jDuZRQymMbeTZNVdMZuoFDntNgN54oE8b6J8P5nvP",
@@ -41,7 +41,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000538
+      "slot": 536002807
     },
     {
       "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
@@ -55,7 +55,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000545
+      "slot": 536002813
     },
     {
       "mint": "7a9KDT6QeTK8ABCGLfgQ9edD15XbrQwyG2idvtNp21Md",
@@ -69,7 +69,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000552
+      "slot": 536002820
     },
     {
       "mint": "9YkE1kDgDW459TGb6sB7CqFiDmWto6rX4ooWLYMfC9T1",
@@ -83,7 +83,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000559
+      "slot": 536002827
     },
     {
       "mint": "ErfjqS7pEWsF8hJnJB3acqSvRVyQkdr5J8DtrGJZrCoh",
@@ -97,7 +97,7 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000566
+      "slot": 536002834
     },
     {
       "mint": "QuMYdYt8NR8ARRuequcN8QoJHN8Tv7uNZH2QXihdcWv",
@@ -111,42 +111,39 @@
       "reserveUsd": "0",
       "coverageBps": null,
       "redemptionValueUsdMicros": null,
-      "slot": 536000574
+      "slot": 536002841
     }
   ],
   "transactions": {
-    "fund_stranger": "59vvfjPohBd8LyLx3YZwb4T3wmPtqdZETnJ1xPniVuLw6tZzAC91NVMhS2pD9sR1iFk4p7nRsgpdAyAq8hGQDGb9",
-    "initialize_config": "5Vi1nzL6C8eJ86StsycMJTyuwj5NnetgczCAwSYcVdjicJz4hCzqerU34AhiuaTmpRijWpvmwHg5gAZ4SfAMsKpr",
-    "update_config_base": "4LnyMTcwHk612cS1jQrtwGGGcGjTyjThx1LRzMoxkRjCL3Xo2vymEZUYP3Y4HRMj2qcpj8iui2U9YBcRwAFwfhvP",
-    "register_21tVrz": "5PugWEVDSkT1YMvAFa3cRfnNkBPVqqj1c5eriXM3u3DeX6uV1jmeNfHWEsDAafSmDyxRwReTW5NWnTU9qqkgVDRx",
-    "register_299jDu": "7aCTAM53grGRTAyd2JbhjvDfMGLRZs7vQJbLo88gYExkRa77zgM65cPwvnJt7nka77YSh7Whsu1q291yf3NSM6b",
-    "register_3bE2RG": "5x8cJmTdPu5BR3AjyhZAgnHTTk6HqEDDihxQfFjSEuA2G7WDoEq93bzgwmFZRVYJ5bP3N9BYEfaGsek86YQwiiuU",
-    "register_7a9KDT": "2a6qgdRvxFT7FR1Rzimzj7gdnF63LJEH8hJGVJ3efoGsaEdWq7XbUUevEmCQYhqXMtxtNbuMK9kM5Xut4EbofjFY",
-    "register_9YkE1k": "266K1gA7dbuqPbR7XgjSsEuP7VLYhQXmhKNzPAFYRQFZZvedwNiU6yGC3zpgHuiE8QyjbrvGtqRtiiwNQkzjiX54",
-    "register_ErfjqS": "2moWefHfmfMPAcETeGXDZc7Kd1dGFBBKdJgiCFPLmqzefbwW22ZrASDuhaCUwgaWscxBmCJ74Mp8zNmS2QKmTzWi",
-    "register_QuMYdY": "62i49WxQWhXmCg2Z7eu9C2eutv3FFHXo4fmT4MiNUav4NFRxomNJA3eeoBEihdfzPf1U3AqaZUfnN7EDa8QkXjPj",
-    "update_21tVrz": "24FF9GbBYrvuQ3S8s3DKJXk2zyxzNGMNVGCNW9CqEm5pY11eWUbXsdiJ7ZgFPMsMxSKtMLAu36ibLZQ67D4vdYpy",
-    "update_299jDu": "3ThVQiJg22a2p5JSiVq7YRsrBLJUVPS1KjJBDFM1fiPZ9L6jrERhWi1QMneobopeaXCLmr4qJV8AsittujMvvSXR",
-    "update_3bE2RG": "4qKGnoUVHFc6v9jaQ2NiigDXLEkgBy62HKa4w5gTCCfSYqngL8UrSfk2acTw2mWUpM5zhWm8ZPKUZx5aAt4G31Cf",
-    "update_7a9KDT": "36w26oWEpwpZ5a6PwpyX11KEJuSCuQH5VRpGbe7GrY3PHauoSDnni9YTNBPzCcxxppgN24Mn7cz4FDrvniqmHbvy",
-    "update_9YkE1k": "2aoPVxPPzQNgppREKg4DELFHDsabktobTQ4EwUcoWpYkDvQj8nWyUA4sWHcRWn4EDRry53Q8vg8GjW1nozFb22MK",
-    "update_ErfjqS": "2QioVsL8pt6GroH1WSJeoFpkwhT2MG3x2bsdXS4wsSNLjuGhGpZNobWAnNTV6d8HPToYxrD8kb59BwTrjhPRAb3i",
-    "update_QuMYdY": "FfqkykLUcuQRBierCpbP8CkxZq8MhYukDAS1WQVz3ZCeLqGVowoi2DhwqyAyiziEXT8BQFgzDKWPhyZEj1KFb57",
-    "close_updates": "bbXRFtEG7ouMArY8vdxLpdqkJruwH7ySoxJgwEoeJKmGsukkqwNFvfBUVwrHbwH8HJSCSxWrS1VgoMPXVdmTaK7",
-    "update_by_authority": "2xK9quDHuy3VSkPZUwEhLDWQgNnUVXCJwh5X76HeQKqMbSUuyqLRR2bcRi5Fby1VRSZxdVppHHRX4mEg8bjCVpAK",
-    "reopen_updates": "5QKfMvtnjWCUZwRRb6wQVPGHkGYuWNdDtcyVAHAadQYtf5umBDEZNNh85Hck9Wy2Q3Wqh8dYnPUdG6ip1XK9ujtk",
-    "deactivate": "5WX1EHv5sa6EcE9s3eEVG5pTj26JV35bH6vYnezBubxFdq14vQoPQgp8n6rKm87b3Z6EJUxVv2wAiswkVsZ842GU",
-    "reactivate": "5j5vtizCL2YUtMpbmDwwrMmESXidwypmKUA3h6P3jCqWMqMJopW1q6Mq1zHxnEY1Yh3UgKHS5me9sgB7iYHHGU8L",
-    "update_after_reactivate": "56eQywWQiYLeYAjKqUWCYiTitJeKBfa6wzjriNd735x7M2oZLa6ZtrkyFmv1Y9dnFgAPDvqfT4tWCk94RKP6geUF",
-    "short_max_age": "3m3ZB2SBW42UFtvTB9DJvi4R9pgXBTwhthkxsWpkJgormqjibXVCRL7DBKt8eYFp7NwR41zPCF1i9g8sByVtYgTc",
-    "update_short_age": "3SsqqrxCdvXnW3RoHErN9stg3AKPWsoATNatL2MwpfsfxJGJDBnnsU8hmkRAkT59B2Na3DQztajx2uFmpNa8EqBf",
-    "restore_max_age": "5gUFEgrHweQzP2sL3P4XWLxLZF3Aedkcaf9RV8QwcNs4iM9k3QjgVTa43SeWx87BP4V8kDrPPBSeMEUHgBps7oKF",
-    "update_restore": "rER68UoNWZX7PSB7P8U6ud2JP4Xh3oNXVZuC7DbVunH1Gi1b5z3ngZZGS8FW1xjvhYZVAoNtrzfE8M8ABFBqg8G",
-    "propose": "FXydCLei85ruz5CrsLei2gNj1X9sdmsiqusq2Z2MHkCY4nrcNPsUSq6se66ZztuKYajV4uswu2JS1rB8XbWWbjc",
-    "fund_third": "2dhpfBT2i4LRGgdAMytFrE3jbhxgs3G1QJGJuCMPn7Mrh2kcPwUmiQC5oVrk5qCykB1JbGXmWNQznmCaR4uS7Rkp",
-    "accept": "5wXjnd9iqfkGcymKCUgbGsR8tsPxNYFa7TfKYQLNYnxhsbF9bRNWHhm9oVatEVqxSrxbo7nUBAKMjFC6XV85z45p",
-    "propose_back": "2NhwuiCDyxjkFkF2wwz1DG63LDsn7zhv3RcjER2rgTteoFeCv5q66PBQSiVsB7vTkeq4TSn8Z2kW5X626fsqfr5H",
-    "accept_back": "3QaJQnqi6zjSAc4FvCN854sNvEVsSohMRTuNSyEn4ZiyrgADRKVeewzTsRzyGk9HPA57ccCYc5jgo9Zv3Tt5AFTd"
+    "fund_stranger": "25t5gjV8ejjy4MvBmnW2vwsf8nFMazRvU4rEficD9Lba4dtUwg9JpqEgAEn6sGFDMYU2Qd1p4xN34LxUEx2EdGtD",
+    "update_config_base": "4s8kwdhkBrDEkkFf52BbNwWnWpCSwj2uz1DbSgbp4pPNKWp6NmiUB24evCuFnZ3aiq32zqgKNq8vbvfJeNWEmBPU",
+    "update_21tVrz": "mBa9RAXXWpJnmqxoUWN3nvRkqgEshxZwCs8FcJLsTsw7EhkYc9GxryEDpG7nYSkpdByzQGjRDaSWofhN9zbwWUX",
+    "update_299jDu": "3weaDqnWSLwRKCiF3QnsCNN7Ap9dj6PmV3B7CaGKLFtZJQ1cat9hXzQmPHK8SeCYnGn6AVkcrVawhzSgtYSEQ5d7",
+    "update_3bE2RG": "yn1nRPj8F6n4281XcrUsc3x8U4fLeDyWzyCFg3dL2dPfzyqpF7tLJ9WfwckMegejDynMDNKPURA9Bfbp2267BTQ",
+    "update_7a9KDT": "2TEsSt24E5tdieoango1RZ97gmMsfmy2sdtsRDy31oRnAqBokaZ2E3nLjNG9X34L6BHdSadT1J9j82oNEBv9fzLh",
+    "update_9YkE1k": "2LxnU2dtvVm872YbUhcmfPbGkFsSih8JmXQ3X5sZaPWpU14byTG8SeHr7tkfn98ts8suiPH6SmNHHzd5vYBXbQva",
+    "update_ErfjqS": "52k3HJmczpMrwMrXNMvgixpqxFLRwvrSrQQgfRjc3patkBz1Cftewk7zDf3e7v1RHJE9RFnndA1S356PDBQVCND1",
+    "update_QuMYdY": "3jLrR3wKHumWZi3okaohRSF39QoJs94KpF5ZD7PCJZ236J5FUh89CjJf5FMgAi7bhjMrvRNzNoXEnc54ePhYeiem",
+    "close_updates": "UcMMMuHHd8fU3iqLT5uG3vgLrowwZb7rKfGWAQkSWFwHFWvxajE4ZbNzVFK5DWFKymwnne1En4gec8QyWM2amuY",
+    "update_by_authority": "4wfCvtUByuf8dENdaPUWfhmX6fBqFRNjZJ32rK1uXvXepuBnaDZo2KAch48gkvwpyy2T62TDkFNtfSwRAj1MPExJ",
+    "reopen_updates": "5ABb1LrAeienqF4pgkFjKaB4xuhm9gaQ7VDUnd4GeUzNnbWVVQCGDuE6qAkPjfH6b9uKk3AwK6vT6NmoPc13TuDA",
+    "deactivate": "2TqTcqQSbne6YHaf7P6aZu5bkVysR7MfD2gb2p6pkH6tERde3k8TP6VyPXUXDXXUx17HWp2GKg8yVMsjrwGUUfsQ",
+    "reactivate": "5YYPppo2TdWMSyyoaRLDxYFx7wXJxucXcCg4TgPfwnHtE3eoJrdMASXC83jKSSMHhUdPPQ5xzR558nXr2u5BG7FE",
+    "update_after_reactivate": "3MWbgYwA6iQ7fwJwryEuT7L2uTE34716oMbYpkHTpTGYkpn9HHGWcenLE13GHatLNAc8yYghQeWe8SwzgTiKVDYy",
+    "short_max_age": "4Boro4LNzqeD35N8JBagw6cbca2r1jMwf6wf1EW9mx6B6KzEyWA3vhswf4tqaydmtnPSm5K4edyeWnEBqzAD6q9K",
+    "update_short_age": "2TfdUYgHuqqhGJM8UADQFe37xQQwPSevzfGbrWNXmdjjKq3Q3RujgFf3HxpwV61sa43Pv1zMAyA3QmFqxTkGC1a1",
+    "restore_max_age": "2ZhHztUNufhvXeViEFmvQM9PL8aXWyswRw6gM3fMKJz9nDU7yTWZMTjtsJM1pV84eY33pYhZiSmwmD17ES1g3PeC",
+    "update_restore": "4rDPJqstjRT6jW6x6Q9akbqDWuRDBG8pQhJ8upBwqRpubpw3d2kAXhUeXsKLayjZkkJTLgbVMwodTQ8cnkTY2Z9T",
+    "short_max_age_2": "5yrqHmfL1jaQ9djuGtVDFDt7ovHeXAY266VJWD4oAhZUVKDvHH6VDzm7nbCdjh8R86A4UodC5cawSgsNT24y9BDA",
+    "update_short_age_2": "4QCbv62LCVDxiqFghVvTJZKGA6eCgxEGwiNPwBWA9ZqE9ezciUULkRt81A5YRnY2P85hsnYTGJKPMdseQTNyvGA1",
+    "updater_tick": "5aSNhyzwT6HsXXcKkxiX3yqzZUDcFWtwsvviiPY1to24NYNfgGJhgbsQMU8WfbJwk3rtUcqbjEgyXoMiok5eGhLr",
+    "restore_max_age_2": "5gbNZ59iuoEYWZ3Qve6aAFNBkpia4ng3Mf8FCiiWjVPZytLcry8fWijirL6FjzJwDUGod5SWUT3MHQrM2ZzLnbXb",
+    "update_restore_2": "Gb6QcBd8iNqNVjJao3uYYnCRHJMDvkZaCZAAVdyjXuNkCDSxLRzeN8gMLny3eiZKG4FdYvJcsUqeivnjAjJZSXh",
+    "propose": "5ZzdTJHWkvZFnjbHKi9QVC29E9gbQPvaWX5NhxCnzPiWXSLQ5NKPxoiuNacnugTepwGCN13s4J2oaDKK6jXsmugh",
+    "fund_third": "2NVb38p7ioHAWf3q729kDwdmYHp9jAC7Sj8Lw6UGzHfuwveJ5C4htfFT35UWASQw6BAJ5ZZqcJhX7s2iUQazPCop",
+    "accept": "hjSr6hnJ45wPP68PhyaWdsoqFvZMZ1tG3untREAbbY6PdxtMQCTvefgbZNwRCpHNpX3sQwmPWyEWe55JkyqsrPS",
+    "propose_back": "35cugKVvjE1eXsrH2bc8Y7ijtmpY8UR25acaNPuXDGfTrHXSf7SyKuerTgWuGG9yiF5YUUqxDeiBx2Fa49zzuA5K",
+    "accept_back": "3NohH3x5yjupirmxprh9A5VeoLnZuYpPuDZVixqPhe6uWZaMnBH8HnuVn1aHZT11y5Ei8GfpoJMa54ZxC8ynH6yP"
   },
   "checks": [
     {
@@ -158,11 +155,6 @@
       "check": "cofres do verum_protocol encontrados na devnet",
       "ok": true,
       "detail": "7"
-    },
-    {
-      "check": "quem não é o upgrade authority NÃO consegue criar a configuração",
-      "ok": true,
-      "detail": "Unauthorized"
     },
     {
       "check": "configuração gravada",
@@ -180,11 +172,6 @@
       "detail": ""
     },
     {
-      "check": "autoridade errada não registra mint",
-      "ok": true,
-      "detail": ""
-    },
-    {
       "check": "autoridade errada não propõe troca de autoridade",
       "ok": true,
       "detail": ""
@@ -195,29 +182,9 @@
       "detail": ""
     },
     {
-      "check": "registro com o cofre de OUTRO mint é recusado",
-      "ok": true,
-      "detail": "VaultMintMismatch"
-    },
-    {
-      "check": "registro com conta de tokens que não é a do cofre é recusado",
-      "ok": true,
-      "detail": "AddressNotDerived"
-    },
-    {
-      "check": "registro com conta que não é do programa da plataforma é recusado",
-      "ok": true,
-      "detail": "VaultWrongOwner"
-    },
-    {
-      "check": "registro com a conta de reserva trocada é recusado",
-      "ok": true,
-      "detail": "AddressNotDerived"
-    },
-    {
       "check": "todos os cofres da devnet têm feed registrado",
       "ok": true,
-      "detail": "7/7 (7 novos nesta execução)"
+      "detail": "7/7 (0 novos nesta execução)"
     },
     {
       "check": "registrar o mesmo mint de novo é recusado",
@@ -227,7 +194,7 @@
     {
       "check": "qualquer carteira atualiza (só paga a taxa; não informa número)",
       "ok": true,
-      "detail": "7 feeds atualizados por CocDaT…"
+      "detail": "7 feeds atualizados por 2zuH4z…"
     },
     {
       "check": "o que o programa gravou é igual ao cálculo feito fora dele sobre as mesmas contas",
@@ -303,6 +270,21 @@
       "check": "uma atualização devolve o dado ao estado atual",
       "ok": true,
       "detail": ""
+    },
+    {
+      "check": "o atualizador do backend percebe o feed envelhecendo e envia a atualização",
+      "ok": true,
+      "detail": "{\"mint\":\"21tVrzFjRwThL4oirGqTJrRr5FbFtXmL3QuptVVXu71K\",\"action\":\"updated\",\"signature\":\"5aSNhyzwT6HsXXcKkxiX3yqzZUDcFWtwsvviiPY1to24NYNfgGJhgbsQMU8WfbJwk3rtUcqbjEgyXoMiok5eGhLr\"}"
+    },
+    {
+      "check": "a transação do atualizador avançou o slot do feed",
+      "ok": true,
+      "detail": "536003099 → 536003214"
+    },
+    {
+      "check": "feed em dia e igual ao cofre não gera transação (não gasta taxa à toa)",
+      "ok": true,
+      "detail": "in_sync"
     },
     {
       "check": "proposta não muda a autoridade antes do aceite",

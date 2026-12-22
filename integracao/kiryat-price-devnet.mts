@@ -196,6 +196,31 @@ await send('update_restore', [updateInstruction(PRICE, s, vaultOf(target))], [st
 const back = await readFeed(target);
 check('uma atualização devolve o dado ao estado atual', !!back.feed && !isFeedStale(back.feed, back.slot) && back.feed.maxAgeSlots === MAX_AGE);
 
+// ───── 10b) serviço atualizador do backend, com transação de verdade ─────
+{
+  const { PriceFeedService, RpcFeedChain } = await import('../backend/src/modules/globaldata/price-feed.js');
+  const { createLogger } = await import('../backend/src/shared/logger.js');
+  // a carteira descartável é a "carteira de taxa": não é autoridade de nada
+  const svc = new PriceFeedService(createLogger('silent'), { priceProgram: PRICE, vaultProgram: VAULT_PROGRAM, cluster: 'devnet', chain: new RpcFeedChain(RPC, bs58.encode(stranger.secretKey)), cacheMs: 0 });
+  await send('short_max_age_2', [updateConfigInstruction(PRICE, a, { usdMints: [TEST_USDC], maxAgeSlots: 25, openUpdates: true })], [admin]);
+  await send('update_short_age_2', [updateInstruction(PRICE, s, vaultOf(target))], [stranger]);
+  console.log('     aguardando ~25 s para o feed passar de metade da validade (leitura finalizada)…');
+  await sleep(25_000);
+  const beforeSlot = (await readFeed(target)).feed!.slot;
+  const [res] = await svc.tick([target]);
+  if (res?.signature) sigs.updater_tick = res.signature;
+  check('o atualizador do backend percebe o feed envelhecendo e envia a atualização', res?.action === 'updated' && !!res.signature, JSON.stringify(res));
+  await sleep(1500);
+  const afterSlot = (await readFeed(target)).feed!.slot;
+  check('a transação do atualizador avançou o slot do feed', afterSlot > beforeSlot, `${beforeSlot} → ${afterSlot}`);
+  await send('restore_max_age_2', [updateConfigInstruction(PRICE, a, { usdMints: [TEST_USDC], maxAgeSlots: MAX_AGE, openUpdates: true })], [admin]);
+  await send('update_restore_2', [updateInstruction(PRICE, s, vaultOf(target))], [stranger]);
+  console.log('     aguardando ~20 s para a atualização finalizar…');
+  await sleep(20_000);
+  const [none] = await svc.tick([target]);
+  check('feed em dia e igual ao cofre não gera transação (não gasta taxa à toa)', none?.action === 'in_sync', String(none?.action));
+}
+
 // ───── 11) troca de autoridade em duas etapas (ida e volta) ─────
 await send('propose', [proposeAuthorityInstruction(PRICE, a, s)], [admin]);
 const third = Keypair.generate();

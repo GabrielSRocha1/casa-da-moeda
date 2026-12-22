@@ -5,6 +5,7 @@ import { units } from './core.js';
 import { buildOpenApi } from './openapi.js';
 import { EVENT_TYPES, WebhookError, type PartnerKey, type PartnerKeys, type Scope, type Webhooks } from './partners.js';
 import { portalHtml } from './portal.js';
+import type { PriceFeedService } from './price-feed.js';
 import type { GlobalDataService, Observation, TokenView } from './service.js';
 
 export interface GlobalDataHttpOptions {
@@ -12,6 +13,8 @@ export interface GlobalDataHttpOptions {
   keys: PartnerKeys;
   /** null = webhooks não configurados (falta GLOBAL_DATA_SECRET_KEY): as rotas respondem 503. */
   webhooks: Webhooks | null;
+  /** null = programa kiryat_price não configurado: /tokens/{mint}/feed responde 404. */
+  priceFeed?: PriceFeedService | null;
   logger: Logger;
   /** Recusa HTTP sem TLS (308 em leitura pública; recusa quando há chave). */
   requireTls: boolean;
@@ -34,7 +37,7 @@ const READ = ['GET', 'HEAD', 'OPTIONS'];
 /** Caminhos conhecidos e os métodos que cada um aceita. O que não casar é 404; método fora da lista é 405. */
 const ROUTES: { re: RegExp; methods: string[]; publicRead: boolean }[] = [
   { re: /^\/(tokens|tokenlist\.json|health|status|openapi\.json|docs)\/?$/, methods: READ, publicRead: true },
-  { re: /^\/tokens\/[^/]+(\/(price|supply|reserves|identity|history))?\/?$/, methods: READ, publicRead: true },
+  { re: /^\/tokens\/[^/]+(\/(price|supply|reserves|identity|history|feed))?\/?$/, methods: READ, publicRead: true },
   { re: /^\/supply\/[^/]+\/(total|circulating)\/?$/, methods: READ, publicRead: true },
   { re: /^\/webhooks\/?$/, methods: ['POST', 'OPTIONS'], publicRead: false },
   { re: /^\/webhooks\/[^/]+\/?$/, methods: ['DELETE', 'OPTIONS'], publicRead: false },
@@ -209,6 +212,17 @@ export function globalDataRouter(o: GlobalDataHttpOptions): Router {
     await o.service.token(mint);
     const items = await o.service.history(mint, { limit, ...(before ? { before } : {}) });
     json(req, res, { mint, count: items.length, items, nextBefore: items.length === limit ? items[items.length - 1]!.updatedAt : null, note: 'Uma entrada por mudança de valor ou de status observada, da mais recente para a mais antiga.' });
+  }));
+
+  // PDA do programa kiryat_price: o que está gravado on-chain para este mint, e se bate com o cofre
+  r.get('/tokens/:mint/feed', wrap(async (req, res) => {
+    const mint = mintOf(req);
+    if (!o.priceFeed) throw new HttpError(404, 'FEED_NOT_CONFIGURED', 'O programa Kiryat Global Price não está configurado neste ambiente.');
+    try { json(req, res, { ...(await o.priceFeed.view(mint)), network: `solana-${o.cluster}`, source: 'kiryat-price-onchain' }, 5); } catch (e) {
+      if (e instanceof HttpError) throw e;
+      o.logger.warn({ mint, err: String((e as Error)?.message ?? e).slice(0, 80) }, 'Global Data: leitura do feed on-chain falhou');
+      throw new HttpError(503, 'DATA_UNAVAILABLE', 'Não foi possível ler o feed on-chain agora.', { 'Retry-After': '15' });
+    }
   }));
 
   // texto puro, para agregadores que pedem só o número. Sem dado atual, 503 — nunca um número vencido.

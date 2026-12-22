@@ -104,7 +104,7 @@ export function programErrorName(message: string): string | null {
 
 // ───────────────────────── instruções ─────────────────────────
 const meta = (pubkey: string, isSigner: boolean, isWritable: boolean) => ({ pubkey: new PublicKey(pubkey), isSigner, isWritable });
-const ix = (program: string, keys: ReturnType<typeof meta>[], data: Uint8Array): TransactionInstruction => new TransactionInstruction({ programId: new PublicKey(program), keys, data: data as Buffer });
+const ix = (program: string, keys: ReturnType<typeof meta>[], data: Uint8Array): TransactionInstruction => new TransactionInstruction({ programId: new PublicKey(program), keys, data: data as unknown as TransactionInstruction['data'] });
 const vec = (keys: string[]): Uint8Array => cat(Uint8Array.of(keys.length, 0, 0, 0), ...keys.map((k) => new PublicKey(k).toBytes()));
 export interface VaultAccounts { mint: string; pool: string; tokenVault: string; quoteVault: string }
 

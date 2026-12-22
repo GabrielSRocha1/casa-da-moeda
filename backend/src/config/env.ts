@@ -213,6 +213,11 @@ const EnvSchema = z
     /** URL pública da API (sem /v1), usada na documentação e no OpenAPI. */
     GLOBAL_DATA_PUBLIC_URL: z.string().url().optional(),
 
+    /** Programa kiryat_price desta rede. Com ele, /v1/tokens/{mint}/feed lê a PDA on-chain. Ausente = rota responde 404. */
+    KIRYAT_PRICE_PROGRAM_ID: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).optional(),
+    /** Chave base58 de uma carteira que SÓ paga a taxa das transações `update` (não é autoridade de nada). Sem ela, a API só lê o feed. */
+    KIRYAT_PRICE_UPDATER_SECRET_KEY: z.string().optional(),
+
     // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
     /** Liga/desliga as rotas /api/kusp (módulos aditivos; não afeta nada existente). */
     KUSP_ENABLED: bool(true),

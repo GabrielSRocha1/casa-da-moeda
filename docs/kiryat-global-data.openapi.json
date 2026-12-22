@@ -995,6 +995,154 @@
         }
       }
     },
+    "/tokens/{mint}/feed": {
+      "get": {
+        "tags": [
+          "Dados"
+        ],
+        "summary": "Feed on-chain do programa kiryat_price",
+        "description": "O que está gravado na PDA [\"feed\", mint] e se bate com as contas do cofre lidas no mesmo slot. 404 `FEED_NOT_CONFIGURED` onde o programa não está configurado.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            },
+            "description": "Endereço do mint na Solana."
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer",
+                  "description": "segundos até a janela reiniciar"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feed"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "O cliente já tem esta versão (If-None-Match)."
+          },
+          "308": {
+            "description": "Requisição sem TLS: redirecionada para HTTPS."
+          },
+          "400": {
+            "description": "Mint inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave inválida ou revogada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Mint não acompanhado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Método não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requisições excedido (ver Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede falhou.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/supply/{mint}/total": {
       "get": {
         "tags": [
@@ -2378,6 +2526,140 @@
                 }
               }
             }
+          }
+        }
+      },
+      "Feed": {
+        "type": "object",
+        "required": [
+          "mint",
+          "program",
+          "feedAccount",
+          "registered",
+          "status",
+          "checkedAtSlot"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string"
+          },
+          "program": {
+            "type": "string"
+          },
+          "feedAccount": {
+            "type": "string"
+          },
+          "registered": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "COVERED",
+              "UNDERCOVERED",
+              "NO_CIRCULATION",
+              "UNVERIFIED",
+              "STALE",
+              "UNAVAILABLE",
+              null
+            ]
+          },
+          "statusReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalSupply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lockedInPool": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availableForSale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "circulating": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reserveUsd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coveragePercent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "redemptionValueUsd": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slot": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maxAgeSlots": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ageSlots": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stale": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "inSyncWithVault": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "O feed diz o mesmo que as contas do cofre no mesmo slot?"
+          },
+          "checkedAtSlot": {
+            "type": "integer"
+          },
+          "network": {
+            "type": "string"
+          },
+          "source": {
+            "const": "kiryat-price-onchain"
           }
         }
       },

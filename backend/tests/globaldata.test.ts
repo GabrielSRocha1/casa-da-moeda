@@ -260,7 +260,7 @@ describe('Global Data API — leituras', () => {
 
   it('o OpenAPI descreve todas as rotas servidas, e toda $ref existe', () => {
     const doc = buildOpenApi({ publicUrl: '' }) as { paths: Record<string, unknown>; components: { schemas: Record<string, unknown> } };
-    expect(Object.keys(doc.paths).sort()).toEqual(['/health', '/status', '/supply/{mint}/circulating', '/supply/{mint}/total', '/tokenlist.json', '/tokens', '/tokens/{mint}', '/tokens/{mint}/history', '/tokens/{mint}/identity', '/tokens/{mint}/price', '/tokens/{mint}/reserves', '/tokens/{mint}/supply', '/webhooks', '/webhooks/{id}']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/health', '/status', '/supply/{mint}/circulating', '/supply/{mint}/total', '/tokenlist.json', '/tokens', '/tokens/{mint}', '/tokens/{mint}/feed', '/tokens/{mint}/history', '/tokens/{mint}/identity', '/tokens/{mint}/price', '/tokens/{mint}/reserves', '/tokens/{mint}/supply', '/webhooks', '/webhooks/{id}']);
     const refs = [...JSON.stringify(doc).matchAll(/"#\/components\/schemas\/([^"]+)"/g)].map((m) => m[1]!);
     expect(refs.length).toBeGreaterThan(10);
     for (const r of refs) expect(doc.components.schemas[r], r).toBeDefined();

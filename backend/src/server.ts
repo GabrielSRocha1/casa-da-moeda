@@ -49,6 +49,7 @@ async function bootstrap() {
     ? setInterval(() => {
         void Promise.all(globalData.service.tracked().map((m) => globalData.service.observe(m)))
           .then(() => globalData.webhooks?.processDue())
+          .then(() => (globalData.priceFeed?.canUpdate ? globalData.priceFeed.tick(globalData.service.tracked()) : undefined))
           .catch((err) => logger.warn({ err: String(err?.message ?? err) }, 'Global Data: falha no ciclo em segundo plano'));
       }, env.GLOBAL_DATA_REFRESH_SECONDS * 1000)
     : null;

@@ -10,7 +10,10 @@
 import { Connection, PublicKey } from '@solana/web3.js';
 import { compute, deriveAddresses, percent, units, type ChainRead, type GlobalComputation } from './core.js';
 
+import { decodeFeed, effectiveFeedStatus, feedAddress, type FeedStatus, type PriceFeed } from './feed.js';
+
 export * from './core.js';
+export * from './feed.js';
 
 export type Status = 'COVERED' | 'UNDERCOVERED' | 'NO_CIRCULATION' | 'UNVERIFIED' | 'STALE' | 'UNAVAILABLE';
 export interface ProofAccountsView { program: string; mint: string; pool: string; tokenVault: string; quoteVault: string; metadata: string; reserveMint: string | null }
@@ -22,6 +25,8 @@ export interface Token {
 export type EventType = 'token.status_changed' | 'token.issuance_released' | 'token.redeemed' | 'token.reserve_changed';
 export interface WebhookCreated { id: string; url: string; events: EventType[]; secret: string; createdAt: string }
 export interface WebhookEvent { id: string; type: EventType; createdAt: string; data: { mint: string; current: Record<string, unknown>; previous: Record<string, unknown> } }
+
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export class KiryatApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly requestId: string | null, readonly retryAfterSeconds: number | null) { super(message); this.name = 'KiryatApiError'; }
@@ -53,7 +58,6 @@ export interface Verification {
   api: Token;
 }
 
-const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 /** Lê as contas do cofre de um mint (um único slot) e refaz o cálculo, sem passar pela API. */
 export async function readOnChain(mint: string, o: VerifyOptions): Promise<{ slot: number; computation: GlobalComputation }> {
@@ -63,6 +67,43 @@ export async function readOnChain(mint: string, o: VerifyOptions): Promise<{ slo
   const acc = (i: number) => { const x = res.value[i]; return x ? { owner: x.owner.toBase58(), data: new Uint8Array(x.data) } : null; };
   const read: ChainRead = { slot: res.context.slot, mint: acc(0), pool: acc(1), tokenVault: acc(2), quoteVault: acc(3), metadata: acc(4) };
   return { slot: read.slot, computation: compute(o.programId, mint, read, { cluster: o.cluster, ...(o.usdMints ? { usdMints: o.usdMints } : {}) }) };
+}
+
+export interface FeedReading {
+  /** Endereço da PDA ["feed", mint] do programa kiryat_price. */
+  address: string;
+  /** null = mint não registrado no programa (ou a conta naquele endereço não é um feed válido). */
+  feed: PriceFeed | null;
+  currentSlot: number;
+  /** Status para exibir: o gravado on-chain, ou STALE se passou da idade máxima. */
+  status: FeedStatus | 'STALE' | null;
+  /** "1.00" somente com COVERED e dado dentro da validade. */
+  redemptionValueUsd: string | null;
+  totalSupply: string | null; lockedInPool: string | null; availableForSale: string | null; circulating: string | null; reserveUsd: string | null; coveragePercent: string | null;
+}
+
+/**
+ * Lê o Kiryat Global Price DIRETO da Solana, sem passar por nenhuma API: uma conta, um pedido ao RPC.
+ * É o caminho indicado para carteiras (Verum Wallet) e parceiros que não querem depender de servidor.
+ */
+export async function readPriceFeed(mint: string, o: { rpcUrl?: string; connection?: Connection; priceProgramId: string }): Promise<FeedReading> {
+  if (!MINT.test(mint)) throw new Error('mint inválido.');
+  const conn = o.connection ?? new Connection(o.rpcUrl ?? '', 'finalized');
+  const address = feedAddress(o.priceProgramId, mint);
+  const r = await conn.getAccountInfoAndContext(new PublicKey(address), 'finalized');
+  const feed = decodeFeed(o.priceProgramId, address, r.value ? { owner: r.value.owner.toBase58(), data: new Uint8Array(r.value.data) } : null);
+  const empty = { totalSupply: null, lockedInPool: null, availableForSale: null, circulating: null, reserveUsd: null, coveragePercent: null, redemptionValueUsd: null };
+  if (!feed) return { address, feed: null, currentSlot: r.context.slot, status: null, ...empty };
+  const status = effectiveFeedStatus(feed, r.context.slot);
+  if (status === 'UNAVAILABLE') return { address, feed, currentSlot: r.context.slot, status, ...empty };
+  const t = (v: bigint): string => units(v, feed.tokenDecimals);
+  return {
+    address, feed, currentSlot: r.context.slot, status,
+    totalSupply: t(feed.totalSupply), lockedInPool: t(feed.lockedInPool), availableForSale: t(feed.availableForSale), circulating: t(feed.circulating),
+    reserveUsd: feed.statusReason === 'RESERVE_NOT_OFFICIAL_USD' ? null : units(feed.reserveUsd, feed.reserveDecimals),
+    coveragePercent: feed.coverageBps === null ? null : percent(feed.coverageBps),
+    redemptionValueUsd: status === 'COVERED' && feed.redemptionValueUsdMicros !== null ? units(feed.redemptionValueUsdMicros / 10_000n, 2) : null,
+  };
 }
 
 /** Compara um objeto devolvido pela API com uma leitura on-chain. Pura: útil para testar e para quem já tem a leitura. */

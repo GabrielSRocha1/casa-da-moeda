@@ -4,7 +4,8 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PROGRAM, chain, key } from '../../../backend/tests/globaldata-fixtures.js';
 import { buildTestApp } from '../../../backend/tests/helpers.js';
-import { KiryatApiError, KiryatGlobalData, compare, compute, verifyWebhookSignature, type Token } from '../src/index.js';
+import { readFileSync } from 'node:fs';
+import { KIRYAT_PRICE_DEVNET, KiryatApiError, KiryatGlobalData, compare, compute, readPriceFeed, verifyWebhookSignature, type Token } from '../src/index.js';
 
 /** O SDK fala com a API de verdade (app Express em porta local), não com respostas escritas à mão. */
 describe('SDK @kiryat/global-data contra a API', () => {
@@ -82,6 +83,22 @@ describe('SDK @kiryat/global-data contra a API', () => {
     // rede mudou depois da leitura da API (ex.: reserva drenada): a divergência aparece
     const drained = chain(mint, { name: 'Alfa', symbol: 'ALF', reserve: 1n }, 999);
     expect(compare(honest, 999, compute(PROGRAM, mint, drained, { cluster: 'devnet' })).differences.map((d) => d.field)).toEqual(['reserveUsd', 'coveragePercent', 'status']);
+  });
+
+  it('readPriceFeed lê a PDA direto da Solana (conta REAL capturada da devnet) e marca STALE quando vence', async () => {
+    const { PublicKey } = await import('@solana/web3.js');
+    const real = JSON.parse(readFileSync(new URL('../../../backend/tests/globaldata-feed-devnet.json', import.meta.url), 'utf8')) as { mint: string; feedAddress: string; feed: string };
+    const asked: string[] = [];
+    const conn = (slot: number, present = true, owner = KIRYAT_PRICE_DEVNET) => ({ getAccountInfoAndContext: async (k: InstanceType<typeof PublicKey>) => { asked.push(k.toBase58()); return { context: { slot }, value: present ? { owner: new PublicKey(owner), data: Buffer.from(real.feed, 'base64'), lamports: 1, executable: false } : null }; } }) as never;
+    const feedSlot = Number(Buffer.from(real.feed, 'base64').readBigUInt64LE(230));
+    const r = await readPriceFeed(real.mint, { connection: conn(feedSlot + 10), priceProgramId: KIRYAT_PRICE_DEVNET });
+    expect(asked).toEqual([real.feedAddress]);
+    expect(r).toMatchObject({ address: real.feedAddress, status: 'UNVERIFIED', totalSupply: '1000000.000000', circulating: '48000.000000', reserveUsd: null, coveragePercent: null, redemptionValueUsd: null });
+    expect((await readPriceFeed(real.mint, { connection: conn(feedSlot + 301), priceProgramId: KIRYAT_PRICE_DEVNET })).status).toBe('STALE');
+    // mint não registrado, e conta de outro programa no mesmo endereço
+    expect(await readPriceFeed(real.mint, { connection: conn(feedSlot, false), priceProgramId: KIRYAT_PRICE_DEVNET })).toMatchObject({ feed: null, status: null, totalSupply: null });
+    expect((await readPriceFeed(real.mint, { connection: conn(feedSlot, true, '11111111111111111111111111111111'), priceProgramId: KIRYAT_PRICE_DEVNET })).feed).toBeNull();
+    await expect(readPriceFeed('x', { connection: conn(1), priceProgramId: KIRYAT_PRICE_DEVNET })).rejects.toThrow('mint inválido');
   });
 
   it('verifyOnChain lê pelo RPC informado por quem chama, num único pedido', async () => {

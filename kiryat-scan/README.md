@@ -112,6 +112,14 @@ Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `
 
 Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.
 
+## Motor de preço (referência, mercado, reservas, liquidez, circulação)
+
+Com `KIRYAT_PRICE=jupiter,raydium,dexscreener` (e `KIRYAT_POOLS` ligado), `GET /api/v1/price/tokens/{mint}` devolve cinco
+indicadores independentes: preço de referência (política do contrato do cofre), preço de mercado (reservas de pools
+conferidos na rede; à vista e TWAP), valor das reservas verificadas, liquidez de pool e supply em circulação. Estados:
+`PRICE_AVAILABLE`, `PRICE_UNAVAILABLE`, `STALE_PRICE`, `LOW_LIQUIDITY`, `PRICE_DISPUTED`. Nenhum preço é inventado e
+nenhum ativo é presumido igual a US$ 1. Métodos, limites e alertas: [docs/PRICE.md](docs/PRICE.md).
+
 ## Pools AMM (Raydium, DexScreener, Jupiter + conferência on-chain)
 
 Com `KIRYAT_POOLS=raydium,dexscreener,jupiter`, o servidor localiza os pools AMM dos tokens registrados no Kiryat Ident

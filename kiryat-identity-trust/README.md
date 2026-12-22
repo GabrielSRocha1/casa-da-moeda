@@ -30,7 +30,7 @@ npm start                                            # http://127.0.0.1:8787 —
 | `KIRYAT_SIGNING_KEY_FILE` | Chave privada Ed25519 dos manifestos. Sem ela não há manifesto nem relatório assinado. |
 | `KIRYAT_SCAN_URL` | Endereço público do Kiryat Scan (https). Liga `POST /api/v1/admin/tokens/…/pools/discover`: o Ident lê os pools AMM que o Scan localizou e confere cada um de novo na rede antes de registrar. Vazio = desligado. |
 | `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
-| `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko`. Sem fonte não existe preço de mercado. |
+| `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko,kiryat-scan`. Sem fonte não existe preço de mercado. `kiryat-scan` (exige `KIRYAT_SCAN_URL`) lê o motor de preço do Scan — preço calculado em pool conferido na rede — e só o aceita no estado `PRICE_AVAILABLE`. |
 | `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |
 | `KIRYAT_SERVICE_JWT_KEY_FILE` + `KIRYAT_PUBLIC_URL` | Ligam a autenticação servidor-servidor (as duas juntas). A chave é Ed25519, **diferente** da de manifestos; a URL é o endereço público (https em produção). |
 | `KIRYAT_REQUIRE_TLS` | Em produção `/oauth/token` e `/api/v1/service/*` só aceitam HTTPS (padrão ligado; `0` desliga). Fora de produção, `1` liga. |

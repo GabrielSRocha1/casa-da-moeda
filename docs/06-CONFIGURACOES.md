@@ -117,6 +117,8 @@ assinado) · `KUSP_SUPERADMIN_EMAILS`(vazio → usa ADMIN_EMAILS) ·
 centavos) · `KUSP_REDEMPTION_MAX_PER_REQUEST_BASE`(0=∞) ·
 `KUSP_REDEMPTION_MAX_PER_USER_DAY_BASE`(0=∞)
 
+`KIRYAT_SCAN_URL` · `KIRYAT_IDENTITY_URL` (opcionais; endereço https do Kiryat Scan e do Identity & Trust — entregues só a `ADMIN_EMAILS` para a home mostrar os links "Scan"/"Identity"; vazio = link não aparece)
+
 ## Frontend (allowlist pública gerada em `assets/env.js` por `frontend/scripts/env.mjs`)
 
 `SUPABASE_URL` · `SUPABASE_ANON_KEY` (publishable — chave de CLIENTE, não é segredo de
@@ -144,3 +146,18 @@ Sensitive (não dá para ler de volta — use a API pública da aplicação ou o
 - Valores efetivos em produção (painel Vercel) de: `KYC_REQUIRED_FOR_P2P`,
   `SOLANA_RPC_URL`/`FACTORY_RPC_URL` (dedicadas?), `CORS_ORIGINS`, projeto Supabase do
   `DATABASE_URL` — **PENDENTE DE VALIDAÇÃO** (Sensitive/consulta ao painel).
+
+## Ambiente de integração local (Bit + Ident + Scan)
+
+Ver [integracao/README.md](../integracao/README.md). Usa arquivos próprios em `integracao/.local/` e **não** lê `backend/.env`. Atenção: o `backend/.env` de desenvolvimento pode apontar para o banco remoto — `npm run dev:api` grava onde ele apontar.
+
+## Integração com o Kiryat Ident (registro de tokens)
+
+| Variável | Uso |
+|---|---|
+| `IDENT_ENABLED` | liga o envio (padrão `false`) |
+| `IDENT_API_URL` | URL base do Ident; https obrigatório em produção |
+| `IDENT_CLIENT_ID` | identificador do cliente de serviço |
+| `IDENT_CLIENT_PRIVATE_KEY` | chave Ed25519 em PEM, só no servidor |
+
+Ligado sem as três últimas, o backend recusa iniciar. No Scan: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`), as três juntas ou nenhuma.

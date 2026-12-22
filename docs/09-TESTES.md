@@ -52,6 +52,23 @@ npm --prefix supabase test   # PGlite valida as migrations SQL 001/002 (RLS, pap
 
 Build on-chain exige WSL + toolchain correta — ver [07-DEPLOY §8](07-DEPLOY.md).
 
+## Kiryat Scan (`kiryat-scan/`, node:test — sem rede)
+
+```bash
+cd kiryat-scan && npm ci && npm test && npm run typecheck   # 490 testes offline
+KIRYAT_NETWORKS_FILE=config/networks.public.json npm run smoke   # AO VIVO, nós reais (não roda no CI)
+```
+Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
+
+## Kiryat Identity & Trust (`kiryat-identity-trust/`, node:test — sem rede)
+
+```bash
+cd kiryat-identity-trust && npm test   # 163 testes offline
+npm run e2e:service                    # 17 passos: OAuth servidor-servidor com processo real (sem rede externa)
+npm run smoke:proofs                   # ao vivo, só leitura: prova estrutural em cofres reais (mainnet + devnet)
+npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de preço reais (não rodam no CI)
+```
+
 ## Política de testes (obrigatória — ver CLAUDE.md)
 
 1. Toda correção de bug ganha **teste de regressão** (ex.: throttle, MFA, webhooks
@@ -63,3 +80,10 @@ Build on-chain exige WSL + toolchain correta — ver [07-DEPLOY §8](07-DEPLOY.m
 4. Mudou rota/contrato? Atualize o teste correspondente E o consumidor no frontend.
 5. Testes que precisariam de rede/chain real ficam em scripts separados (smoke`*.mjs`),
    nunca na suíte vitest.
+
+## Registro universal de tokens (Fase 05)
+
+- Backend: `tests/registry-ident.test.ts` (46 casos) sobe o Kiryat Ident **real** em HTTP local e exercita registro, reenvio, mint inválido, evento incompleto, falha de comunicação e recuperação.
+- Ident: `test/registry-contract.test.js`; Scan: `tests/registry.test.ts` (também com o Ident real).
+- Vetores compartilhados: `contratos/kutr/v1/vetores.json`.
+- Ao vivo (mainnet, só leitura): `cd backend && node --import tsx ../integracao/registro-ao-vivo.mts`.

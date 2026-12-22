@@ -57,6 +57,7 @@ Não-custodial (sem guard — monta tx p/ o USUÁRIO assinar): `POST /pool-tx | 
 
 ### Acesso restrito
 `GET /api/access/contrato` (B) — 200 se e-mail ∈ `CONTRATO_EMAILS`.
+`GET /api/access/ferramentas` (B) — 200 `{allowed, tools:{scan,identity}}` se e-mail ∈ `ADMIN_EMAILS`; 403 `ADMIN_FORBIDDEN` caso contrário. `tools` traz os endereços de `KIRYAT_SCAN_URL`/`KIRYAT_IDENTITY_URL` (só http/https; senão `null`).
 
 ### KUSP admin (`/api/kusp`, todos (B)+(R))
 `/dashboard` · `/roles` (+`grant|revoke` superadmin) · `/issuers` · `/assets` (+revisions)
@@ -118,3 +119,7 @@ factory e `POST /api/cofre-fees`), autenticados por `x-webhook-secret` (timing-s
 mín. 16 chars, obrigatório em produção). Não há assinatura HMAC por payload — ao
 integrar um PSP real, implementar verificação de assinatura do provedor
 ([03-FUNCIONALIDADES pendência 1](03-FUNCIONALIDADES.md)).
+
+## Kiryat Universal Token Registry (Bit ↔ Ident ↔ Scan)
+
+Contrato completo em [contratos/kutr/v1/README.md](../contratos/kutr/v1/README.md). No backend: `src/modules/registry/` — `IdentClient` (OAuth `private_key_jwt`), `RegistryOutbox` (fila com reenvio). Desligado por padrão (`IDENT_ENABLED`); **nenhuma rota do site chama isto ainda**.

@@ -122,3 +122,7 @@ Backups automáticos ficam a cargo do Supabase (plano do projeto). **Política d
 retenção e teste de restore: PENDENTE DE VALIDAÇÃO** com o responsável — recomendação em
 [14-RECUPERACAO-E-ROLLBACK](14-RECUPERACAO-E-ROLLBACK.md). A reconstrução completa de um
 banco vazio está documentada lá (procedimento já executado com sucesso em dez/2026).
+
+## Fila de integrações (`integration_outbox`, migration 0014)
+
+Tabela aditiva em `src/db/integration-schema.ts`. Guarda eventos do Kiryat Universal Token Registry a enviar ao Kiryat Ident: `event_id` (único por destino), `event_type`, `asset_id` (`rede:mint`), `payload`, `status` (`pending`/`sent`/`rejected`/`dead`), `attempts`, `next_attempt_at`, `last_error`, `result`. RLS ligado. Sem dado pessoal: o emissor aparece só como referência opaca e nome público.

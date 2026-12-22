@@ -42,7 +42,7 @@
 | Comprar/vender no cofre (2 fases; taxa 2% = 1% Casa + 1% split) | **Real (devnet)** | `buy-tx`/`sell-tx` não-custodial; `validate-2pct.mjs` 10/10 |
 | Histórico do pool / holders / distribuição | **Real** | `GET /api/factory/pool/:mint/history` (EventParser) e `GET /api/holders/:mint` |
 | Compra custodial (hot wallet compra p/ usuário) | **Real (gated)** | `POST /api/factory/buy` com webhook secret |
-| Operação em **mainnet** pela UI | **Real (2026-12-20)** | Site segue a rede do backend (`SOLANA_CLUSTER` no `env.js`): RPC, explorer, USDC e id do programa de mainnet em `wallet-actions.js`, `otc-panels.js` e `contrato.html`; o bloqueio de mainnet saiu. Nenhum pool criado em mainnet ainda |
+| Operação em **mainnet** pela UI | **Real (2026-12-20)** | Site segue a rede do backend (`SOLANA_CLUSTER` no `env.js`): RPC, explorer, USDC e id do programa de mainnet em `wallet-actions.js`, `otc-panels.js` e `contrato.html`; o bloqueio de mainnet saiu. Em 2026-12-22 há 2 pools na mainnet (TRC e USDV), lidos da rede, administrados pela carteira de deploy |
 | Taxas do cofre (config off/única/evolutiva por mint) | **Real** | `/api/cofre-fees` (write-once por mint) |
 
 ## Swap (painel da home)
@@ -83,6 +83,25 @@
 | i18n PT/ES/EN | **Real** | `i18n.js` |
 | Lastro bancário (release por saldo em conta, atestação M-de-N) | **Parcial (não wired)** | Código on-chain no `verum_protocol::pool`; **módulo backend `bank-reserve` NÃO está em `src/modules`** (o script de bootstrap da demo localnet, que dependia dele, foi removido em 2026-12-20). Não é funcionalidade de produção |
 | Cunhagem Token-2022 customizável (aba antiga) | **Removido** | Commit `bbb57c0` removeu as 3 camadas; tabelas `token_configs` órfãs no banco |
+
+## Kiryat Scan (explorador — pasta `kiryat-scan/`)
+
+| Item | Estado |
+|---|---|
+| Explorador somente leitura (bloco, transação, endereço, token, contrato) | **REAL** — lê nós reais; **opera só na Solana**; outras 13 redes validadas ao vivo em 2026-12-22 e desligadas (`kiryat-scan/docs/VERIFICACAO_AO_VIVO.md`) |
+| Preços em dólar, lista de detentores, código verificado de contratos | **indisponível** (sem fonte configurada; a interface declara) |
+| Publicação | **PENDENTE** — projeto Vercel separado ainda não criado |
+
+## Kiryat Identity & Trust (registro de tokens — pasta `kiryat-identity-trust/`)
+
+| Item | Estado |
+|---|---|
+| Registro, conferência do contrato na rede, anti-falsificação, API e página pública | **REAL** — conferido na Solana mainnet em 2026-12-22 |
+| Tokens BDC/VRC/ESCT "verificados" | **PENDENTE** — falta verificar domínio e assinar com as carteiras de controle |
+| Preço de mercado | **PARCIAL** — só BDC tem cotação utilizável (1 fonte, liquidez baixa) |
+| Prova de reservas, manifestos assinados, selos | implementados e testados offline; **sem dados reais publicados** |
+| Integrações com Casa da Moeda/Pool/Vault/Scan | **não conectadas** |
+| Publicação | **PENDENTE** — exige servidor com disco; não roda na Vercel como está |
 
 ## Pendências consolidadas (o que falta para "tudo real")
 

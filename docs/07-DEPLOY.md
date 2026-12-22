@@ -150,6 +150,14 @@ não expande de forma confiável em `wsl.exe bash -lc` — caminhos absolutos in
 - Webhook de entrada: `PATCH /api/p2p/orders/:id/status` com `x-webhook-secret`
   (liquidação P2P). Seeds KUSP rodam no boot em background (não derrubam o boot).
 
+## 9-A. Kiryat Scan (projeto Vercel separado)
+
+O Scan fica em `kiryat-scan/` e **não** entra no deploy do site (`.vercelignore` da raiz). Deploy próprio: novo projeto na Vercel com *Root Directory* `kiryat-scan`, domínio dedicado (ex.: `scan.kiryatbit.com`) e a variável `KIRYAT_NETWORKS` (Sensitive). Não usa banco. Passos, variáveis e limites: `kiryat-scan/README.md`. **PENDENTE DE VALIDAÇÃO**: nunca foi publicado; só exercitado localmente (função compilada por HTTP).
+
+## 9-B. Kiryat Identity & Trust (servidor residente)
+
+Fica em `kiryat-identity-trust/` e **não** entra no deploy do site (`.vercelignore`). Precisa de processo residente com disco persistente (arquivo de dados + chave de assinatura); **não** roda em serverless como está. Variáveis e passos: `kiryat-identity-trust/README.md`. **PENDENTE DE VALIDAÇÃO**: nunca publicado.
+
 ## 10. Rollback
 
 Resumo (procedimento completo em [14-RECUPERACAO-E-ROLLBACK](14-RECUPERACAO-E-ROLLBACK.md)):

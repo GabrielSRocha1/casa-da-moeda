@@ -46,6 +46,8 @@ docs/
   security/admin-auth-review.md  Relatório de segurança administrativa (achados A1–A10)
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)
 AUDIT.md / DECISIONS.md        Registros da fase inicial (contexto histórico)
+kiryat-identity-trust/README.md  Kiryat Identity & Trust (registro oficial de tokens; servidor residente)
+kiryat-scan/README.md          Kiryat Scan (explorador somente leitura; projeto Vercel separado)
 backend/README.md · mastter-factory/README.md · backed-token-factory/README.md
 ```
 

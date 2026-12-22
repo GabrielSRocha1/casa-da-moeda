@@ -8,6 +8,43 @@
 
 ---
 
+## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
+- **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
+- **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).
+- **3.1 (só `kiryat-identity-trust/`):** novo `src/service-auth.js` (clientes, emissão e validação de JWT); rotas `POST /oauth/token`, `GET /.well-known/jwks.json`, `GET /api/v1/service/whoami` e gestão em `/api/v1/admin/service-clients*`; `src/api/http.js` passa a aceitar corpo de formulário no endpoint de token, autenticar rotas de serviço por access token e exigir HTTPS nelas; variáveis `KIRYAT_SERVICE_JWT_KEY_FILE`, `KIRYAT_PUBLIC_URL`, `KIRYAT_REQUIRE_TLS`.
+- **Compatibilidade:** aditivo. Sem as variáveis novas o serviço responde 503 no endpoint de token e todo o resto funciona como antes; o login do painel não mudou.
+- **Testes:** `npm test` 129/129 (111 anteriores + 18); `npm run e2e:service` 17/17 com processo real. Bug achado e corrigido na própria etapa: token emitido no mesmo segundo de uma revogação sobrevivia (teste de regressão incluído).
+- **Não feito:** nenhuma mudança no backend do site, no Scan, no banco ou em contratos; nada publicado.
+- **Correções da revisão das etapas 3.0–3.4:** (1) evento de token recusado no cadastro ficava gravado como processado e o reenvio corrigido devolvia a falha antiga — agora responde 422 e não grava; (2) a rota de serviço do evento podia publicar metadados quando há armazenamento configurado, ato que no painel exige permissão própria — agora nunca publica. `npm test` 158/158.
+- **3.4 (só `kiryat-identity-trust/`):** rotas `/api/v1/service/*` em `routes.js`; `issuers.js` guarda `origin` (cliente + referência opaca) e expõe `registeredVia`; `products.js` repassa `provenance` ao cadastro. Regras: isolamento por cliente (`FORBIDDEN_ISSUER`), plataforma e provedor do atestado = cliente autenticado, idempotência do evento por cliente. `npm test` 156/156; `npm run e2e:service` 17/17. `docs/03` corrigido (há 2 pools na mainnet).
+- **3.3 (só `kiryat-identity-trust/`):** novo `src/chain/control-proofs.js` (`verifyVaultPda`, `readSplMultisig`, `verifyCreationTx`, `readProgramUpgradeAuthority`); `readers.js` ganhou `readAccountRaw` e `readTransaction` (nível *finalized*); `tokens.js` — `control.method` = `wallet_signature` | `pda` | `multisig`, proveniência conferida, histórico acompanha administrador do cofre e autoridade de atualização do programa. `npm test` 151/151; `npm run smoke:proofs` ao vivo em 4 cofres reais, saída 0. **Achado:** há 2 pools na mainnet (TRC, USDV) — `docs/03` dizia que não havia; corrigir a documentação.
+- **3.2 (só `kiryat-identity-trust/`):** `tokens.js` — campo `provenance` (declarado, validado), `authorityHistory` (linha de base + trocas/revogações, com auditoria `token.authority_changed` e revisão `authority_changed` em token verificado) e `roles()`; `issuers.js` — `addIdentityAttestation`/`reviewIdentityAttestation` e emissor verificado por domínio **ou** atestado aprovado, sempre com carteira assinada; `routes.js` — `roles`, `provenance`, `authorityHistory` no detalhe público e rota administrativa de revisão do atestado. Aditivo: registros antigos sem os campos novos continuam válidos. `npm test` 137/137; `npm run smoke` na mainnet saída 0.
+
+## 2026-12-22 — Home: links do Kiryat Scan e do Identity & Trust só para administradores
+- **Pedido do responsável:** colocar os dois caminhos na página inicial, visíveis só quando o admin entra, como Contrato e KUSP.
+- **Backend:** `GET /api/access/ferramentas` (`access.routes.ts`) — exige sessão e e-mail em `ADMIN_EMAILS`; devolve os endereços de `KIRYAT_SCAN_URL` e `KIRYAT_IDENTITY_URL` (novas, opcionais; só http/https, senão `null`). Conta comum recebe 403 sem os endereços.
+- **Frontend:** `index.html` — links "Scan" e "Identity" (`data-scan-link`, `data-identity-link`, classe `hidden`) no menu do topo e no menu móvel, abrindo em nova aba; `assets/auth.js` — `revealAdminToolLinks()` preenche o `href` com o endereço vindo do servidor e revela. Sem endereço configurado o link continua escondido.
+- **Testes:** typecheck limpo; `npm test` 186/186 (3 casos novos: admin/comum/sem login, sem endereço, validação de URL). **Não aberto no navegador com login real de administrador.**
+- **Produção:** os links só aparecem depois de publicar os dois serviços e gravar as duas variáveis na Vercel. Esconder o link não protege o serviço: o Scan é público por natureza e o Identity tem login próprio no painel.
+
+## 2026-12-22 — Kiryat Identity & Trust aplicado ao repositório (pasta `kiryat-identity-trust/`)
+- **Pedido do responsável:** aplicar o pacote `kiryat-identity-trust` e a página de demonstração, sem quebrar código e sem nada fictício.
+- **O que entrou:** o serviço completo (Node sem dependências, fora dos workspaces; não toca backend, banco nem frontend do site). A página de demonstração (dados inventados) NÃO entrou: virou página pública real em `src/public/`, alimentada pela API.
+- **Correções:** 10 falhas da versão original (vínculo token↔emissor, reserva fabricável, cobertura inflável, desvio de permissão, queda com URL malformada, não subia no Windows, IP forjável, veredito ignorava emissor, leitura Metaplex, aviso de memória). Lista em `kiryat-identity-trust/docs/VERIFICACAO_AO_VIVO.md`.
+- **Testes:** `npm test` 111/111; `npm run smoke` e `npm run e2e:live` contra Solana mainnet e fontes de preço reais (21/21 passos); página pública aberta em Chrome headless.
+- **Estado real:** BDC/VRC/ESCT conferem com a rede e seguem `pending_verification` — promoção depende de o responsável verificar o domínio e assinar com as carteiras que controlam os tokens.
+- **Pendente:** hospedagem com disco persistente (não roda na Vercel como está), verificação do emissor, fontes/RPC de produção. **Não publicado.**
+
+## 2026-12-22 — Kiryat Scan aplicado ao repositório (pasta `kiryat-scan/`)
+- **Pedido do responsável:** aplicar o Kiryat Scan (pacote `kiryat-chain-intel` v0.13.0) ao projeto, testando sem nada fictício.
+- **O que entrou:** só o recorte usado pelo Scan (adaptadores de 17 redes, Scan, análise de tokens, portfólio, mercado). Mint/Pool/Vault/Reserve/Admin do pacote **não** entraram. Pacote independente (sem dependências de execução, fora dos workspaces); não toca backend, banco nem frontend do site.
+- **Verificação ao vivo:** `npm run smoke` contra nós públicos reais — 14/14 redes ok nos essenciais; BDC/VRC/ESCT conferidos. Detalhe e limites em `kiryat-scan/docs/VERIFICACAO_AO_VIVO.md`.
+- **Defeitos achados só em rede real e corrigidos:** transações v1 da Solana, metadados Metaplex, transferências por token, 429 sem Retry-After, fsync no Windows.
+- **Só Solana (pedido do responsável no mesmo dia):** `config/networks.public.json` ficou só com Solana; a interface/busca/API passaram a mostrar apenas redes configuradas (`onlyConfigured`; `KIRYAT_SCAN_SHOW_ALL_NETWORKS=1` desfaz). As 14 redes validadas ficaram em `config/networks.multichain.json`, fora do deploy.
+- **Busca por mint:** colar o mint de um token na busca abria a página de endereço; agora, quando a conta lida da rede é um mint (SPL Token/Token-2022), a busca abre a página do token. Conferido no navegador com o mint do VRC.
+- **Testes:** `npm test` 490/490; `npm run typecheck` limpo; `npm run build` ok; função serverless exercitada por HTTP local; interface aberta em Chrome headless com dados reais.
+- **Pendente:** criar o projeto na Vercel (Root Directory `kiryat-scan`), domínio e `KIRYAT_NETWORKS` com RPC próprio da Solana; link no site. **Não publicado.**
+
 ## 2026-12-22 — Home: seletor de moedas legível e logo do token no Comprar / Vender (pool)
 No painel "Comprar / Vender (pool)" da home, as opções do `<select id="bcPoolList">` herdavam `color:#fff` de `.swp-search` e ficavam invisíveis na lista aberta (fundo branco do navegador); entrou a regra `select.swp-search option{color:#0b1b3a;background:#fff}` em `frontend/index.html`. Em `frontend/assets/otc-panels.js`, os metadados já buscados por `loadPools()` ficam num cache `IDENT` e o logo do token aparece à esquerda dentro do seletor (`#bcPoolImg`, moeda escolhida) e do campo de mint (`#bcWantImg`; mint colado à mão busca `md/<mint>.json`). Um `<select>` nativo não aceita imagem em cada opção, então a lista aberta continua só com texto. Só HTML/CSS/JS; `node --check` OK; sem teste automatizado (não conferido no navegador).
 
@@ -224,3 +261,23 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Testes executados:** comando + resultado REAL
 - **Impacto em outros módulos:** …
 ```
+
+## 2026-12-22 — Fase 04: preparação do ambiente de integração
+
+- **Backup** fora do repositório (bundle Git de todas as branches + patch das alterações não commitadas), em `Downloads/auditoria-kiryat/backups/2026-12-22-pre-fase-04/`.
+- **Branch** `feat/integracao-kiryat` criada a partir do estado atual; alterações não commitadas preservadas.
+- **Criado** `integracao/`: `ambiente.mjs` (check/start), modelos `*.env.example` (local e staging), `README.md`; `integracao` adicionado ao `.vercelignore`.
+- **Verificado:** `node integracao/ambiente.mjs check` — os três respondem (backend com driver pglite); travas contra banco remoto e mainnet recusam com saída 2; nenhum processo restante; nenhum segredo nos logs.
+- **Achados:** `backend/.env` local aponta para o banco Supabase remoto (`npm run dev` grava nele); não há staging provisionado; o Scan não tem rede devnet.
+- **Não feito:** nenhuma migration, deploy, alteração de contrato ou de código dos três sistemas.
+
+## 2026-12-22 — Fase 05: Kiryat Universal Token Registry
+
+- **Análise prévia:** o registro já existia no Ident (chave `rede:mint`); nenhum registro novo foi criado, só o contrato sobre ele.
+- **Contrato:** `contratos/kutr/v1/` (README, dois JSON Schemas, `vetores.json` com 31 casos inválidos rodados nas três suítes).
+- **Ident:** `src/registry.js` (`validateTokenIssuedV2`, `assetRecord`); rota de serviço `POST /tokens/issued` passou a exigir `/2` com validação completa, `eventId` canônico e mint existente na rede; nova `GET /service/registry/assets/:rede/:mint`.
+- **Bit (backend):** `src/modules/registry/` (`kutr.ts`, `ident-client.ts`, `outbox.service.ts`), `src/db/integration-schema.ts`, **migration 0014** (`integration_outbox`, só CREATE + RLS, gerada preservando as tabelas órfãs), variáveis `IDENT_ENABLED`/`IDENT_API_URL`/`IDENT_CLIENT_ID`/`IDENT_CLIENT_PRIVATE_KEY`. Nenhuma rota nova; nada chama a fila ainda.
+- **Scan:** `src/registry/`, rota `GET /api/v1/registry/assets/{network}/{mint}`, `scripts/ident-signer.ts`. A regra permanente 10 (sem chaves na biblioteca) barrou a primeira versão; a chave passou a ser carregada só em `scripts/`, sem alterar o teste da regra.
+- **Verificado:** Ident 163/163 · backend typecheck limpo e 232/232 · Scan 503/503 e tipos limpos · `integracao/registro-ao-vivo.mts` com a mainnet real, saída 0.
+- **Atenção:** a migration 0014 é aplicada no boot do backend; `npm run dev:api` com o `backend/.env` atual a aplicaria no banco remoto.
+- **Não feito:** ligação ao fluxo de criação (`contrato.html`/rota), processamento periódico da fila, deploy, alteração de contratos.

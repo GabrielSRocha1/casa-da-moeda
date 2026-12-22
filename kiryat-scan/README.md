@@ -112,6 +112,13 @@ Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `
 
 Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.
 
+## API por token (Kiryat Universal Token & Market API)
+
+`GET /api/v1/tokens`, `/tokens/{mint}` e `/tokens/{mint}/identity|price|market|liquidity|reserves|supply|holders|transactions|pools`,
+mais `/pools/{poolId}` e `/network/health`: a mesma informação do Scan num formato único por token. Valor sem
+informação confiável vem `null`. Especificação em `/api/v1/openapi.json` e `/docs`; chave opcional, métricas e log em
+[docs/API-UNIVERSAL.md](docs/API-UNIVERSAL.md).
+
 ## Provedores externos (Helius, Raydium, Jupiter, Birdeye, DexScreener)
 
 Cada provedor tem um adaptador próprio: chave só em cabeçalho, timeout, repetição limitada, limite de taxa, cota do

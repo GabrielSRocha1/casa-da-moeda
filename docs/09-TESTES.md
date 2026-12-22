@@ -55,7 +55,7 @@ Build on-chain exige WSL + toolchain correta — ver [07-DEPLOY §8](07-DEPLOY.m
 ## Kiryat Scan (`kiryat-scan/`, node:test — sem rede)
 
 ```bash
-cd kiryat-scan && npm ci && npm test && npm run typecheck   # 619 testes offline
+cd kiryat-scan && npm ci && npm test && npm run typecheck   # 641 testes offline
 KIRYAT_NETWORKS_FILE=config/networks.public.json npm run smoke   # AO VIVO, nós reais (não roda no CI)
 ```
 Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
@@ -89,6 +89,8 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Backend: `tests/registry-creation.test.ts` (Fase 06) — API real do Bit + Ident real: criar → confirmar → registrar, espera pela finalização, reenvio, falha de comunicação, recusas da conferência on-chain, acesso; e o leitor on-chain com contas no layout real do SPL Token/Metaplex.
 - Ao vivo (devnet): `cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts` — cria um token novo se a carteira de teste (`integracao/.local/`) tiver SOL de teste; sem saldo, usa um token real já existente do contrato e avisa.
 - Scan: `tests/registry-sync.test.ts` (Fase 07) — Ident real em HTTP local: token registrado aparece, mint inválido rejeitado, alteração de metadados detectada, recuperação após falhas, logo validado, status, tela.
+- Scan: `tests/universal-api.test.ts` (Fase 12) — todos os endpoints da API por token, resposta padrão, `null` no lugar de valor não confiável, validação, limite por cliente, simultâneas, cache/ETag, erros, chave de API, métricas, log sem dado pessoal, sigilo das respostas e OpenAPI (inclusive `docs/openapi.json` igual ao servido; regenerar com `node scripts/export-openapi.ts`).
+- Ao vivo (somente leitura, Fase 12): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/api-universal.ts`.
 - Scan: `tests/external-providers.test.ts` (Fase 11) — por provedor: disponível, indisponível, chave inválida, limite excedido, dados incompletos; e ainda preço divergente, pool não encontrada, fallback sem Birdeye, Jupiter sem preço, cota do plano, chave nunca exposta, rota de estado.
 - Ao vivo (somente leitura, Fase 11): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/provedores-externos.ts`.
 - Scan: `tests/price.test.ts` (Fase 10) — rede, pools e provedores simulados (`tests/pools-fixture.ts`): preço de mercado pelas reservas, nada publicado sem pool conferido, nenhum ativo presumido US$ 1, `LOW_LIQUIDITY`, `STALE_PRICE`, `PRICE_DISPUTED` (três causas), pool concentrado, TWAP e salto isolado, x·y=k, referência do cofre (fases 1 e 2) separada do mercado, cofre falso recusado, circulação, profundidade, aritmética sem ponto flutuante, formato de Jupiter/Raydium/DexScreener/Birdeye, API. Ident: `test/scan-price-source.test.js`.

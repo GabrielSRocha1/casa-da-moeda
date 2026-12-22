@@ -160,6 +160,8 @@ Ver [integracao/README.md](../integracao/README.md). Usa arquivos próprios em `
 | `IDENT_CLIENT_ID` | identificador do cliente de serviço |
 | `IDENT_CLIENT_PRIVATE_KEY` | chave Ed25519 em PEM, só no servidor |
 
+API por token (Fase 12), no Scan: `KIRYAT_API_KEYS_FILE` (JSON com `id`, `sha256`, `limit`, `scopes`; guarda só o SHA-256 da chave), `KIRYAT_ACCESS_LOG=1` (log por requisição, sem IP nem query), `KIRYAT_SCAN_RATE` (limite público, já existente).
+
 Provedores externos (Fase 11), no Scan: `KIRYAT_HELIUS_KEY_FILE`, `KIRYAT_JUPITER_KEY_FILE`, `KIRYAT_BIRDEYE_KEY_FILE` (segredos; só os NOMES aqui; a chave vai em cabeçalho, nunca em URL) e `KIRYAT_PROVIDER_LOG=1` (log por chamada).
 
 Motor de preço (Fase 10): no Scan `KIRYAT_PRICE` (provedores: `jupiter,raydium,dexscreener,birdeye`; exige `KIRYAT_POOLS`), `KIRYAT_BIRDEYE_KEY_FILE` (segredo; só o NOME aqui), `KIRYAT_PRICE_MIN_LIQUIDITY_USD`, `KIRYAT_POOL_MAX_PER_TOKEN`; no Ident, `kiryat-scan` em `KIRYAT_PRICE_SOURCES` (usa `KIRYAT_SCAN_URL`).

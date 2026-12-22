@@ -1,0 +1,4063 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kiryat Scan public API",
+    "version": "1",
+    "description": "Includes the Kiryat Universal Token & Market API (tag `tokens`: /tokens, /tokens/{mint}/…, /pools/{poolId}, /network/health). Versioned by path (/api/v1); additions are backwards compatible, breaking changes get a new version. Read-only blockchain explorer API. Every section of every response reports its availability (ok, partial, unverified, unsupported, unavailable, error); absent data is never invented."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health",
+        "description": "Liveness plus how many networks are enabled/verified and the state of local indexers.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks": {
+      "get": {
+        "summary": "List networks",
+        "description": "All known networks with enablement, verification level (fixture = tested only against simulated responses), finality model and which sections each network supports.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/home": {
+      "get": {
+        "summary": "Home dashboard",
+        "description": "Latest blocks/transactions, activity estimates and service status for one network (without `network`, only the network list).",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "description": "Network id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "Universal search",
+        "description": "Classifies the text as transaction hash, address/contract, block number/hash, token or network and lists interpretations. With resolve=true, a limited number of candidates are confirmed on-chain.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Text to search (1–256 chars).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "0x…"
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to one network.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resolve",
+            "in": "query",
+            "required": false,
+            "description": "true to check existence on the networks.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/blocks/{ref}": {
+      "get": {
+        "summary": "Block",
+        "description": "ref = block number, block hash, `latest` or `finalized`. Transactions are paginated.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "description": "Block number, hash, latest or finalized.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "latest"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/transactions/{hash}": {
+      "get": {
+        "summary": "Transaction",
+        "description": "Transaction with finality/confirmations, token transfers and events. Each part reports its own availability.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "description": "Transaction hash/signature/digest.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/addresses/{address}": {
+      "get": {
+        "summary": "Address / wallet",
+        "description": "Wallet, native balance, token balances and asset distribution (by value only when a price source is configured).",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Address in the network format.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/addresses/{address}/history": {
+      "get": {
+        "summary": "Address history",
+        "description": "Transaction history. Filters not supported by the network are applied to the loaded page and flagged in warnings.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "success | failed | pending | unknown",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start date (YYYY-MM-DD or ISO).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End date (inclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromBlock",
+            "in": "query",
+            "required": false,
+            "description": "Minimum block.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toBlock",
+            "in": "query",
+            "required": false,
+            "description": "Maximum block.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/addresses/{address}/transfers": {
+      "get": {
+        "summary": "Address transfers",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "asset",
+            "in": "query",
+            "required": false,
+            "description": "Token id/contract/mint.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromBlock",
+            "in": "query",
+            "required": false,
+            "description": "Minimum block.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toBlock",
+            "in": "query",
+            "required": false,
+            "description": "Maximum block.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "description": "in | out (applied to the loaded page).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/addresses/{address}/nfts": {
+      "get": {
+        "summary": "Address NFTs",
+        "description": "Only when the network adapter supports NFTs; otherwise the section reports unsupported.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/addresses/{address}/activity": {
+      "get": {
+        "summary": "Activity across networks",
+        "description": "Checks the same address on every enabled network that accepts its format (bounded number of lookups).",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/contracts/{address}": {
+      "get": {
+        "summary": "Contract",
+        "description": "Contract data, verified source (only if a verification source is configured), ABI (verified or labelled standard interface), events, transactions and token association.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Contract address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/contracts/{address}/events": {
+      "get": {
+        "summary": "Contract events",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Contract address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "fromBlock",
+            "in": "query",
+            "required": false,
+            "description": "Minimum block.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "toBlock",
+            "in": "query",
+            "required": false,
+            "description": "Maximum block.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/tokens/{id}": {
+      "get": {
+        "summary": "Token",
+        "description": "Token metadata and recent transfers. Holder lists are reported as unavailable unless a full-chain indexer exists.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Token contract / mint / coin type.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/networks/{network}/tokens/{id}/intelligence": {
+      "get": {
+        "summary": "Token intelligence",
+        "description": "Detailed token analysis. EVERY value carries origin = onchain | third-party | estimated | unavailable (+ source, basis, reason). Includes metadata, supply, holders and concentration, transfers, mint/burn, market data (only from configured sources), administrative permissions and technical risk indicators. It never states that a token is safe, legitimate or backed.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Network id (see /networks), e.g. ethereum, solana.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Token contract / mint.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priceDays",
+            "in": "query",
+            "required": false,
+            "description": "Price history window in days, 1–365 (default 30).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "holdersLimit",
+            "in": "query",
+            "required": false,
+            "description": "Holders listed, 1–200 (default 50).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/compare": {
+      "get": {
+        "summary": "Compare tokens",
+        "description": "Side-by-side comparison of 2–5 tokens. No ranking or scoring; each cell keeps its data origin. Failed tokens are reported per item.",
+        "parameters": [
+          {
+            "name": "items",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated network:id pairs (2–5).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ethereum:0x…,solana:<mint>"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/registry/assets/{network}/{mint}": {
+      "get": {
+        "summary": "Registry asset (identity + indexing)",
+        "description": "Kiryat Universal Token Registry view of one asset, identified by network + mint. Two independent parts: `identity` (read from Kiryat Ident; registered is NOT the same as verified, and neither is on-chain confirmation) and `indexing` (what this Scan instance can read of the asset right now). `asset` is the canonical record with indexing filled in, or null when no identity is registered. Read-only.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Registry network: solana | solana-devnet.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/registry/identified": {
+      "get": {
+        "summary": "Identified assets (synchronized from Kiryat Ident)",
+        "description": "Assets listed in the Kiryat Ident registry that this Scan synchronized and validated on-chain by itself (mint exists, token program, decimals, name/symbol, metadata). On-chain values and identity values are kept in separate fields, each with its origin; displayed name/symbol come from the chain. Status: IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED (INDEXED applies only to assets without a registered identity, see the per-asset route). VERIFIED_BY_KIRYAT is a verification by Kiryat itself, not a third-party certification. Read-only.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "IDENTIFIED | VERIFIED_BY_KIRYAT | UNVERIFIED | SUSPENDED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "description": "solana | solana-devnet",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/registry/sync": {
+      "get": {
+        "summary": "Identity synchronization status",
+        "description": "When the registry was last synchronized from Kiryat Ident, whether the stored data is current or stale (source unreachable), how many items were rejected for being outside the contract, and counts per status.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/registry/assets/{network}/{mint}/history": {
+      "get": {
+        "summary": "Identified asset change history",
+        "description": "Changes detected between synchronizations, newest first. Each entry says where the change came from: onchain (read by this Scan), kiryat-ident (identity record) or kiryat-scan (status/validation computed here).",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "description": "Registry network: solana | solana-devnet.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens": {
+      "get": {
+        "summary": "Tokens tracked by this server (standard summary)",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Every token registered in Kiryat Ident (or listed by the operator), in the standard format, from the last pool lookup stored by the server (the list never triggers a new discovery). A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Mint returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–50 (default 20).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TokenList"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}": {
+      "get": {
+        "summary": "Token: standard summary",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Network, mint, name, symbol, identity status, reference price, market price, reserve value, pool liquidity, circulating and total supply, 24h volume, price source, pool id, timestamp, data confidence and market status. marketPriceUsd is filled only when marketStatus is PRICE_AVAILABLE. A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TokenSummary"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/identity": {
+      "get": {
+        "summary": "Token: identity",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Identity of the token: what is registered in Kiryat Ident and what this server read on-chain, kept apart. Registered is not the same as verified.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/price": {
+      "get": {
+        "summary": "Token: reference price and market price (separate)",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Reference price (policy stored in the vault contract) and market price (reserves of AMM pools verified on-chain), each with source, pool, timestamp, method and reliability, plus the USD quotes used. A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/market": {
+      "get": {
+        "summary": "Token: market status, volume and comparison",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Market status (PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED), spot and TWAP, manipulation/divergence flags, 24h volume (declared by an external source, labelled as such), and what external providers report for the token. A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/liquidity": {
+      "get": {
+        "summary": "Token: pool liquidity",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Liquidity available for trading: vault balances of verified AMM pools, per pool, with depth and fee. Vault reserves of the platform are NOT liquidity and are not included.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/reserves": {
+      "get": {
+        "summary": "Token: verified reserves",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Reserves verified on-chain (balance of the platform vault in the quote asset) and the reference price they support. null when the token has no vault. Having reserves does not make a token worth US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/supply": {
+      "get": {
+        "summary": "Token: circulating and total supply",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Circulating supply (total minus platform vault stock minus burn addresses) with the criteria used, and total supply.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/holders": {
+      "get": {
+        "summary": "Token: holders",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Balance per owner, largest first, when this server indexes the token. Otherwise available=false and items=null (nothing is estimated).",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Items, 1–100.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/transactions": {
+      "get": {
+        "summary": "Token: transactions",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Indexed transactions that touched the mint, newest first, when this server indexes the token. Otherwise available=false and items=null.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/tokens/{mint}/pools": {
+      "get": {
+        "summary": "Token: AMM pools",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Pools of the token verified on-chain, with reserves, price and the split of the supply between pools, platform vault and wallets. The pool detail is at /pools/{poolId}.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/network/health": {
+      "get": {
+        "summary": "Network and data sources health",
+        "tags": [
+          "network"
+        ],
+        "description": "Whether the Solana node answers (finalized slot), when pools were last synchronized, the token index state and the health of each external provider. No node address, key, quota or other administrative data.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/NetworkHealth"
+                    },
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/monitor/metrics": {
+      "get": {
+        "summary": "API metrics (restricted)",
+        "tags": [
+          "monitor"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "description": "Requests, status classes, latency and rate-limit hits per route since the server started. Requires an API key with the `monitor` scope (header x-api-key).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/providers/external": {
+      "get": {
+        "summary": "External data providers: health, limits and usage",
+        "description": "One independent adapter per provider (Helius RPC, Raydium API V3, Jupiter Token API, Jupiter Price API, Birdeye, DexScreener): health, circuit breaker, counters, rate limit, plan budget in use, the plan facts read from the official documentation and the required attribution. Never returns keys, headers or query strings.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/price/info": {
+      "get": {
+        "summary": "Price engine: states, sources, thresholds and criteria",
+        "description": "The five price states, the enabled USD quote providers, every threshold in use (liquidity, staleness, divergence, TWAP window) and the documented criteria for circulating supply.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/price/tokens/{mint}": {
+      "get": {
+        "summary": "Price report of a token (five independent indicators)",
+        "description": "For a tracked mint: referencePrice (the policy applied by the vault contract, read on-chain), marketPrice (computed from AMM pools validated on-chain; spot and TWAP), reserveValue (vault balance verified on-chain), poolLiquidity (tradable depth in validated pools) and circulatingSupply (documented criteria). They are never mixed. state is one of PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED. Every value carries usd, source, mint, pool, timestamp, method and reliability. External providers only convert the counter asset to USD and serve as comparison; no price is invented and no asset is assumed to be worth US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pools": {
+      "get": {
+        "summary": "AMM pools known to this server",
+        "description": "Tokens tracked for pool discovery with their status (POOLS_FOUND, POOL_NOT_FOUND, UNAVAILABLE) and validated pools. External sources (Raydium, DexScreener, Jupiter) only provide leads: a pool is listed after this server verified on-chain, at finalized, that the pool account exists, is owned by the expected AMM program, stores both mints, and references exactly one vault per mint. Reserves are the vault balances read on-chain. USD figures come from the named external source.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pools/sync": {
+      "get": {
+        "summary": "Pool discovery status",
+        "description": "Enabled sources, tracked tokens, last run and counts per status.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pools/tokens/{mint}": {
+      "get": {
+        "summary": "AMM pools of a token",
+        "description": "Pools of a tracked mint (registered in Kiryat Ident or listed by the operator): pool id, AMM protocol and program, both assets, vault reserves, price, buy/sell operations, liquidity history and price changes. status=POOL_NOT_FOUND means every source answered and no pool passed on-chain validation; UNAVAILABLE means the lookup could not be completed (it does NOT mean there is no pool). assets separates pool liquidity, platform vault reserves, wallet balances and total supply; each token account is counted once. No pool is ever created and no funds are moved. External sources (Raydium, DexScreener, Jupiter) only provide leads: a pool is listed after this server verified on-chain, at finalized, that the pool account exists, is owned by the expected AMM program, stores both mints, and references exactly one vault per mint. Reserves are the vault balances read on-chain. USD figures come from the named external source.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/pools/{poolId}": {
+      "get": {
+        "summary": "AMM pool detail",
+        "description": "A validated pool by its id, with the token it is associated to, operations, price changes and liquidity history. 404 POOL_NOT_FOUND when no validated pool has this id. External sources (Raydium, DexScreener, Jupiter) only provide leads: a pool is listed after this server verified on-chain, at finalized, that the pool account exists, is owned by the expected AMM program, stores both mints, and references exactly one vault per mint. Reserves are the vault balances read on-chain. USD figures come from the named external source.",
+        "parameters": [
+          {
+            "name": "poolId",
+            "in": "path",
+            "required": true,
+            "description": "Pool id (the AMM pool account address).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens": {
+      "get": {
+        "summary": "Token index status",
+        "description": "Tokens this server indexes transaction by transaction, with how far each one is (finalized slot, pending transactions, whether the history is complete) and the health of the RPC endpoints. Only finalized transactions are indexed.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}": {
+      "get": {
+        "summary": "Indexed token summary",
+        "description": "Coverage of the index for this mint, its creation (transaction, decimals, authorities), authority changes, current supply (derived from the index when the history starts at creation, otherwise from the last direct chain read), counters and the last reconciliation against the chain. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/transactions": {
+      "get": {
+        "summary": "Indexed transactions of a token",
+        "description": "Every indexed transaction that touched the mint, newest first, including FAILED ones (success=false; a failed transaction moves nothing). Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/transfers": {
+      "get": {
+        "summary": "Indexed transfers, mints and burns",
+        "description": "Token movements newest first. kind: spl-transfer | spl-mint | spl-burn. Amounts are raw integers as text. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "spl-transfer | spl-mint | spl-burn",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/accounts": {
+      "get": {
+        "summary": "Token accounts and balances",
+        "description": "Current balance of each token account of the mint, largest first. origin=index: from the last indexed transaction that touched the account; origin=snapshot: from the last direct chain read. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "closed",
+            "in": "query",
+            "required": false,
+            "description": "1 to include closed accounts.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/holders": {
+      "get": {
+        "summary": "Holders",
+        "description": "Balance per OWNER (sum of that owner's token accounts), largest first, with the share of supply. An owner can be a program-controlled address (pool, vault), not a person. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/supply": {
+      "get": {
+        "summary": "Supply and its changes",
+        "description": "Current supply and every mint/burn, newest first, with the running supply when the index has the creation of the mint. indexDerived and chain (last direct read) are reported separately. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/trades": {
+      "get": {
+        "summary": "Trade history",
+        "description": "Swaps involving the token, newest first. A trade is INFERRED from balance changes: an owner that did not sign received one token and paid another in a transaction that calls a program. venue is filled only when that program is a known AMM. price = units of the other token per 1 unit of this token. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/pools": {
+      "get": {
+        "summary": "Pools and reserves",
+        "description": "Pairs of vaults seen trading or receiving/returning liquidity of this token, with the program, the AMM name when known, and the reserves (last indexed balance of each vault). category tells an AMM pool from a platform vault (a vault is NOT trading liquidity) and from an unknown program. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/liquidity": {
+      "get": {
+        "summary": "Liquidity deposits and withdrawals",
+        "description": "Both vaults of a pool went up (deposit) or down (withdraw) in one transaction. Recorded only for known AMMs or when a share token was minted/burned in the same transaction. Only finalized transactions are indexed.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor returned as nextCursor by the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/programs": {
+      "get": {
+        "summary": "Programs called",
+        "description": "Programs (smart contracts) invoked by the indexed transactions of the token. name/kind come from a catalog of known programs and are informational.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/index/tokens/{mint}/reconciliation": {
+      "get": {
+        "summary": "Reconciliation against the chain",
+        "description": "Last comparisons between the index and a direct finalized read of the chain (supply and token account balances): consistent, mismatch (differences listed) or incomplete. gaps lists accounts whose indexed history has a hole (a movement whose starting balance is not the ending balance of the previous one).",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token this server indexes (see /index/tokens).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portfolio": {
+      "get": {
+        "summary": "Portfolio snapshot",
+        "description": "Balances of PUBLIC addresses across networks (up to 20), token list, estimated fiat valuation, distribution by network and by asset. Querying an address does not mean controlling it; the API never accepts seed phrases or private keys (inputs that look like one are rejected with 400 and not processed). Every value carries origin, source, read time and a confidence level; balances are point-in-time RPC reads, never \"real time\". Valuation exists only when the operator configured a price source (and an FX source for non-USD).",
+        "parameters": [
+          {
+            "name": "items",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated network:address[:token+token] (1–20). Public addresses only. On networks that cannot discover all tokens (e.g. EVM without indexer) list token contracts after the second colon.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ethereum:0x…:0xTOKEN,solana:<address>"
+          },
+          {
+            "name": "fiat",
+            "in": "query",
+            "required": false,
+            "description": "ISO-4217 code, e.g. USD, BRL (needs an FX source; otherwise USD is shown with a note).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USD"
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "description": "true to bypass the short read cache.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portfolio/movements": {
+      "get": {
+        "summary": "Portfolio movements",
+        "description": "Merged recent token/native transfers of the listed addresses with direction in/out/self. Each address reports whether its list is complete, partial or unavailable (networks without a transfer indexer return a bounded recent window or nothing).",
+        "parameters": [
+          {
+            "name": "items",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated network:address[:token+token] (1–20). Public addresses only. On networks that cannot discover all tokens (e.g. EVM without indexer) list token contracts after the second colon.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ethereum:0x…:0xTOKEN,solana:<address>"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portfolio/transactions": {
+      "get": {
+        "summary": "Portfolio transactions",
+        "description": "Merged recent transaction history of the listed addresses. Networks that cannot list history per address report it as unavailable with what is required.",
+        "parameters": [
+          {
+            "name": "items",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated network:address[:token+token] (1–20). Public addresses only. On networks that cannot discover all tokens (e.g. EVM without indexer) list token contracts after the second colon.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "ethereum:0x…:0xTOKEN,solana:<address>"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portfolio/info": {
+      "get": {
+        "summary": "Portfolio module info",
+        "description": "Which price/FX sources are configured and request limits.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/portfolio/watch": {
+      "get": {
+        "summary": "Operator watchlist status",
+        "description": "Favorites watched server-side by the operator: last run, last read, estimated total and recent alert events. 404 not_configured when no watchlist is configured.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/info": {
+      "get": {
+        "summary": "Market module info",
+        "description": "Enabled exchanges, aggregator, on-chain and reference sources, and the five data DOMAINS that are never mixed: exchange, onchain, aggregator, independent and account (account data is never exposed by this public API).",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/pairs": {
+      "get": {
+        "summary": "Trading pairs of an exchange",
+        "description": "Domain: exchange. Pairs listed by the venue, optionally filtered by base/quote.",
+        "parameters": [
+          {
+            "name": "venue",
+            "in": "query",
+            "required": true,
+            "description": "binance | kraken | okx (see /market/info).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "binance"
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "description": "Filter by base asset.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "required": false,
+            "description": "Filter by quote asset.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/compare": {
+      "get": {
+        "summary": "Compare providers for a pair",
+        "description": "Domain exchange (one entry per venue) + domain independent (reference, validation only). Returns every venue price with source, time and per-source checks, a cross-source validation (median, outliers, stale or crossed-book detection) and 24h change with its basis. An exchange price is the order-book price of that venue: it is NOT proof of reserves or of liquidity in any contract.",
+        "parameters": [
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "description": "Base asset, e.g. BTC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BTC"
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "required": true,
+            "description": "Quote asset, e.g. USDT, USD, USDC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USDT"
+          },
+          {
+            "name": "venues",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated subset of venues (default: all enabled).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "referenceId",
+            "in": "query",
+            "required": false,
+            "description": "Override the independent-source asset id (e.g. bitcoin).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/candles": {
+      "get": {
+        "summary": "Price history (candles)",
+        "description": "Domain: exchange. OHLCV candles with percent change over the window. The last candle may still be forming.",
+        "parameters": [
+          {
+            "name": "venue",
+            "in": "query",
+            "required": true,
+            "description": "binance | kraken | okx (see /market/info).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "binance"
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "description": "Base asset, e.g. BTC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BTC"
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "required": true,
+            "description": "Quote asset, e.g. USDT, USD, USDC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USDT"
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "description": "1m, 5m, 15m, 1h, 4h, 1d (default 1h).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "2–500 (default 100).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/book": {
+      "get": {
+        "summary": "Order book depth",
+        "description": "Domain: exchange. Order-book snapshot with spread, depth within ±0.5/1/2% of mid and estimated slippage for buy/sell notionals. A snapshot of one venue: not liquidity available in a contract and not proof of reserves.",
+        "parameters": [
+          {
+            "name": "venue",
+            "in": "query",
+            "required": true,
+            "description": "binance | kraken | okx (see /market/info).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "binance"
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": true,
+            "description": "Base asset, e.g. BTC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "BTC"
+          },
+          {
+            "name": "quote",
+            "in": "query",
+            "required": true,
+            "description": "Quote asset, e.g. USDT, USD, USDC.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USDT"
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "description": "Levels requested, 5–500 (default 100).",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/swap/quote": {
+      "get": {
+        "summary": "Swap quote and route (aggregator)",
+        "description": "Domain: aggregator (Jupiter). Three separate things: QUOTE (indicative amounts and price), ROUTE (legs/venues proposed) and EXECUTION (always \"not-executed\": Kiryat never builds, signs or sends swaps). amount is an integer in the smallest unit of the input token.",
+        "parameters": [
+          {
+            "name": "inputMint",
+            "in": "query",
+            "required": true,
+            "description": "Input token mint (Solana).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outputMint",
+            "in": "query",
+            "required": true,
+            "description": "Output token mint (Solana).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "required": true,
+            "description": "Integer, smallest unit of the input token.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1000000000"
+          },
+          {
+            "name": "slippageBps",
+            "in": "query",
+            "required": false,
+            "description": "0–5000 (default 50).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "inDecimals",
+            "in": "query",
+            "required": false,
+            "description": "Input token decimals (looked up when omitted and possible).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "outDecimals",
+            "in": "query",
+            "required": false,
+            "description": "Output token decimals.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/swap/execution": {
+      "get": {
+        "summary": "Effective execution of a swap (on-chain evidence)",
+        "description": "Reads the on-chain transfers of an ALREADY executed Solana transaction and reports what the wallet actually spent and received, optionally against a quoted output (units, not raw). Read-only evidence; it does not execute anything.",
+        "parameters": [
+          {
+            "name": "txHash",
+            "in": "query",
+            "required": true,
+            "description": "Solana transaction signature.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wallet",
+            "in": "query",
+            "required": true,
+            "description": "Wallet address that swapped.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "inputMint",
+            "in": "query",
+            "required": true,
+            "description": "Input mint.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outputMint",
+            "in": "query",
+            "required": true,
+            "description": "Output mint.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quotedOutUi",
+            "in": "query",
+            "required": false,
+            "description": "Quoted output in display units (optional).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minOutUi",
+            "in": "query",
+            "required": false,
+            "description": "Minimum output accepted in display units (optional).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/onchain": {
+      "get": {
+        "summary": "On-chain pools and liquidity",
+        "description": "Domain: onchain. Pools identified for a token by an operator-configured source, with reported liquidity and volume. Pool liquidity can be manipulated or withdrawn and is not comparable to exchange depth.",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "query",
+            "required": true,
+            "description": "Network id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "solana"
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "description": "Token contract/mint.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/market/watch": {
+      "get": {
+        "summary": "Operator market watchlist",
+        "description": "Pairs watched server-side by the operator, with recent alert events. 404 not_configured when absent.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Optional. Public endpoints need no key. A valid key gets its own rate limit; the `monitor` scope opens /monitor/metrics. An invalid key is rejected with 401."
+      }
+    },
+    "schemas": {
+      "TokenSummary": {
+        "type": "object",
+        "description": "Standard token response. A field without reliable information is null; a missing price is never returned as zero or as US$ 1. Decimal values are strings.",
+        "required": [
+          "network",
+          "mint",
+          "name",
+          "symbol",
+          "identityStatus",
+          "priceReferenceUsd",
+          "marketPriceUsd",
+          "reserveValueUsd",
+          "poolLiquidityUsd",
+          "circulatingSupply",
+          "totalSupply",
+          "volume24hUsd",
+          "priceSource",
+          "poolId",
+          "timestamp",
+          "dataConfidence",
+          "marketStatus",
+          "provenance"
+        ],
+        "properties": {
+          "network": {
+            "enum": [
+              "solana"
+            ]
+          },
+          "mint": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "identityStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED, or null when there is no identity record."
+          },
+          "priceReferenceUsd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Price practised by the vault contract (asset policy). Not a market price."
+          },
+          "marketPriceUsd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Price from verified AMM pools. Filled only when marketStatus = PRICE_AVAILABLE."
+          },
+          "reserveValueUsd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reserves verified on-chain. Not liquidity."
+          },
+          "poolLiquidityUsd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Liquidity of verified AMM pools. \"0\" means verified absence of pools."
+          },
+          "circulatingSupply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalSupply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "volume24hUsd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Declared by an external source (see provenance.volume24h); not verified on-chain."
+          },
+          "priceSource": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "poolId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "dataConfidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "none"
+            ]
+          },
+          "marketStatus": {
+            "enum": [
+              "PRICE_AVAILABLE",
+              "PRICE_UNAVAILABLE",
+              "STALE_PRICE",
+              "LOW_LIQUIDITY",
+              "PRICE_DISPUTED"
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "description": "Origin of each field, or the reason it is null."
+          }
+        }
+      },
+      "TokenList": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TokenSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "NetworkHealth": {
+        "type": "object",
+        "required": [
+          "network",
+          "status",
+          "timestamp",
+          "rpc",
+          "providers"
+        ],
+        "properties": {
+          "network": {
+            "enum": [
+              "solana"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rpc": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "enum": [
+                  "ok",
+                  "unavailable"
+                ]
+              },
+              "finalizedSlot": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "pools": {
+            "type": "object"
+          },
+          "index": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "health": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Section": {
+        "type": "object",
+        "required": [
+          "state",
+          "data",
+          "source"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "ok",
+              "partial",
+              "unverified",
+              "unsupported",
+              "unavailable",
+              "error"
+            ]
+          },
+          "data": {},
+          "reason": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "retriable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Fact": {
+        "type": "object",
+        "description": "Token Intelligence value with provenance.",
+        "required": [
+          "origin",
+          "value",
+          "source"
+        ],
+        "properties": {
+          "origin": {
+            "enum": [
+              "onchain",
+              "third-party",
+              "estimated",
+              "unavailable"
+            ],
+            "description": "onchain = read from the chain; third-party = reported by a configured external source (not verified); estimated = computed by Kiryat (see basis); unavailable = no data (see reason)."
+          },
+          "value": {},
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requires": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "retriable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {},
+          "meta": {
+            "type": "object",
+            "properties": {
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "availability": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "retriable": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

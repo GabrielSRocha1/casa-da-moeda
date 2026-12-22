@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kiryat.token.issued/2",
+  "title": "Evento de token criado",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "eventId",
+    "occurredAt",
+    "issuerId",
+    "token",
+    "provenance",
+    "confirmation"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kiryat.token.issued/2"
+    },
+    "eventId": {
+      "type": "string",
+      "description": "Canônico: kiryat.token.issued:<network>:<mintAddress>.",
+      "pattern": "^kiryat\\.token\\.issued:(solana|solana-devnet):[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "issuerId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Devolvido pelo Ident ao cadastrar o candidato a emissor."
+    },
+    "token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network",
+        "mintAddress",
+        "name",
+        "symbol",
+        "decimals",
+        "supplyRaw"
+      ],
+      "properties": {
+        "network": {
+          "enum": [
+            "solana",
+            "solana-devnet"
+          ]
+        },
+        "mintAddress": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "symbol": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9$._-]{1,12}$"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 36
+        },
+        "supplyRaw": {
+          "type": "string",
+          "pattern": "^\\d{1,78}$",
+          "description": "Unidades mínimas."
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "creatorWallet",
+        "creationSignature"
+      ],
+      "properties": {
+        "creatorWallet": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        "creationSignature": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{64,90}$",
+          "description": "Assinatura da transação de criação (base58 de 64 bytes)."
+        },
+        "programId": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        "poolAddress": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        "deployer": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitment",
+        "slot"
+      ],
+      "properties": {
+        "commitment": {
+          "const": "finalized"
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

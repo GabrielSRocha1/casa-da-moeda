@@ -99,6 +99,13 @@
       "when": 1796944474415,
       "tag": "0013_admin_auth_security",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797959383106,
+      "tag": "0014_integration_outbox",
+      "breakpoints": true
     }
   ]
 }

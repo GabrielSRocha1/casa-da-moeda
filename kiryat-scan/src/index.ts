@@ -50,3 +50,6 @@ export * from './portfolio/index.ts';
 
 // ── Market Intelligence (APIs públicas) ──
 export * from './market/index.ts';
+
+// Kiryat Universal Token Registry: leitura autenticada do Kiryat Ident + status de indexação do Scan.
+export * from './registry/index.ts';

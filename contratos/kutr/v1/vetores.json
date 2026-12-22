@@ -1,0 +1,218 @@
+{
+  "$comment": "Vetores de conformidade do Kiryat Universal Token Registry v1. Os TRÊS sistemas rodam estes casos nas suas suítes. Endereços são públicos (mainnet); a assinatura é só um valor no formato certo.",
+  "schemaEvento": "kiryat.token.issued/2",
+  "schemaAtivo": "kiryat.registry.asset/1",
+  "identificadores": {
+    "network": "solana",
+    "cluster": "mainnet-beta",
+    "mintAddress": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+    "assetId": "solana:DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+    "eventId": "kiryat.token.issued:solana:DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+    "devnet": {
+      "network": "solana-devnet",
+      "cluster": "devnet",
+      "assetId": "solana-devnet:DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK"
+    }
+  },
+  "eventoValido": {
+    "schema": "kiryat.token.issued/2",
+    "eventId": "kiryat.token.issued:solana:DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+    "occurredAt": "2026-12-21T09:00:05.000Z",
+    "issuerId": "kiss_0123456789abcdef0123",
+    "token": {
+      "network": "solana",
+      "mintAddress": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+      "name": "Terra Verde Coin",
+      "symbol": "TRC",
+      "decimals": 9,
+      "supplyRaw": "18000000000000000000"
+    },
+    "provenance": {
+      "creatorWallet": "ERAo8vLcLykhkFoRJM38W8UVzr4c52byam2Xe6epfncs",
+      "creationSignature": "4hjVDbnxiEKwkkya2s8aQWUfBsNirg2WpUfXcv2uTWhCBA63un5t8u3wwqBDFbKq8DEwSVZKFCegfk3WiUj6A9yv",
+      "programId": "DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn",
+      "poolAddress": "5iuZfwkiq32VpGa9mQEtJAK4zYA9nmNCiZhU6NAxeHWt",
+      "deployer": "ERAo8vLcLykhkFoRJM38W8UVzr4c52byam2Xe6epfncs"
+    },
+    "confirmation": {
+      "commitment": "finalized",
+      "slot": 484671245
+    }
+  },
+  "eventosInvalidos": [
+    {
+      "nome": "sem schema",
+      "unset": "schema",
+      "campo": "schema"
+    },
+    {
+      "nome": "sem eventId",
+      "unset": "eventId",
+      "campo": "eventId"
+    },
+    {
+      "nome": "eventId de outro ativo",
+      "set": "eventId",
+      "valor": "kiryat.token.issued:solana:tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+      "campo": "eventId"
+    },
+    {
+      "nome": "eventId livre",
+      "set": "eventId",
+      "valor": "evento-qualquer-123",
+      "campo": "eventId"
+    },
+    {
+      "nome": "sem occurredAt",
+      "unset": "occurredAt",
+      "campo": "occurredAt"
+    },
+    {
+      "nome": "occurredAt que não é data",
+      "set": "occurredAt",
+      "valor": "ontem",
+      "campo": "occurredAt"
+    },
+    {
+      "nome": "sem token",
+      "unset": "token",
+      "campo": "token"
+    },
+    {
+      "nome": "sem rede",
+      "unset": "token.network",
+      "campo": "token.network"
+    },
+    {
+      "nome": "rede fora do registro",
+      "set": "token.network",
+      "valor": "ethereum",
+      "campo": "token.network"
+    },
+    {
+      "nome": "rede desconhecida",
+      "set": "token.network",
+      "valor": "solana-mainnet",
+      "campo": "token.network"
+    },
+    {
+      "nome": "sem mint",
+      "unset": "token.mintAddress",
+      "campo": "token.mintAddress"
+    },
+    {
+      "nome": "mint que não é base58",
+      "set": "token.mintAddress",
+      "valor": "nao-e-base58-0OIl",
+      "campo": "token.mintAddress"
+    },
+    {
+      "nome": "mint em formato EVM",
+      "set": "token.mintAddress",
+      "valor": "0x52908400098527886E0F7030069857D2E4169EE7",
+      "campo": "token.mintAddress"
+    },
+    {
+      "nome": "mint com 31 bytes",
+      "set": "token.mintAddress",
+      "valor": "7DUeBUtEcb7nujVZRJmeBju3X1mo6PpnWNtJ9EBhdY",
+      "campo": "token.mintAddress"
+    },
+    {
+      "nome": "sem nome",
+      "unset": "token.name",
+      "campo": "token.name"
+    },
+    {
+      "nome": "nome vazio",
+      "set": "token.name",
+      "valor": "",
+      "campo": "token.name"
+    },
+    {
+      "nome": "símbolo com espaço",
+      "set": "token.symbol",
+      "valor": "T R C",
+      "campo": "token.symbol"
+    },
+    {
+      "nome": "sem decimais",
+      "unset": "token.decimals",
+      "campo": "token.decimals"
+    },
+    {
+      "nome": "decimais fracionários",
+      "set": "token.decimals",
+      "valor": 9.5,
+      "campo": "token.decimals"
+    },
+    {
+      "nome": "decimais em texto",
+      "set": "token.decimals",
+      "valor": "9",
+      "campo": "token.decimals"
+    },
+    {
+      "nome": "supply como número",
+      "set": "token.supplyRaw",
+      "valor": 1000,
+      "campo": "token.supplyRaw"
+    },
+    {
+      "nome": "supply com casas decimais",
+      "set": "token.supplyRaw",
+      "valor": "1.5",
+      "campo": "token.supplyRaw"
+    },
+    {
+      "nome": "supply negativo",
+      "set": "token.supplyRaw",
+      "valor": "-1",
+      "campo": "token.supplyRaw"
+    },
+    {
+      "nome": "sem proveniência",
+      "unset": "provenance",
+      "campo": "provenance"
+    },
+    {
+      "nome": "sem carteira do criador",
+      "unset": "provenance.creatorWallet",
+      "campo": "provenance.creatorWallet"
+    },
+    {
+      "nome": "sem assinatura de criação",
+      "unset": "provenance.creationSignature",
+      "campo": "provenance.creationSignature"
+    },
+    {
+      "nome": "assinatura de criação malformada",
+      "set": "provenance.creationSignature",
+      "valor": "abc",
+      "campo": "provenance.creationSignature"
+    },
+    {
+      "nome": "cofre com endereço inválido",
+      "set": "provenance.poolAddress",
+      "valor": "xyz",
+      "campo": "provenance.poolAddress"
+    },
+    {
+      "nome": "sem confirmação",
+      "unset": "confirmation",
+      "campo": "confirmation"
+    },
+    {
+      "nome": "transação só confirmada, não finalizada",
+      "set": "confirmation.commitment",
+      "valor": "confirmed",
+      "campo": "confirmation.commitment"
+    },
+    {
+      "nome": "slot negativo",
+      "set": "confirmation.slot",
+      "valor": -1,
+      "campo": "confirmation.slot"
+    }
+  ]
+}

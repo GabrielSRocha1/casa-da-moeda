@@ -79,3 +79,11 @@ config/               nós públicos e alvos da verificação · tests/ suíte o
 
 Ver [docs/VERIFICACAO_AO_VIVO.md](docs/VERIFICACAO_AO_VIVO.md): o que foi validado em rede real, os defeitos
 que só apareceram ao vivo (e foram corrigidos) e o que continua limitado. Sem auditoria externa.
+
+## Registro universal de tokens (KUTR)
+
+`GET /api/v1/registry/assets/{network}/{mint}` junta duas coisas independentes: `identity` (lida do Kiryat Ident, autenticada, somente leitura) e `indexing` (o que este Scan lê do ativo agora). Contrato em `../contratos/kutr/v1/README.md`.
+
+Configuração opcional: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`). Sem elas a identidade aparece como indisponível, nunca como "não verificada".
+
+A biblioteca (`src/`) continua sem chaves: a credencial de leitura é carregada só em `scripts/ident-signer.ts`, que entrega um assinador pronto ao cliente. Ela não é chave de carteira e não assina nada na blockchain.

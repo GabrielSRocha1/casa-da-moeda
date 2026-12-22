@@ -54,6 +54,10 @@ function world() {
 }
 const BIT = ['issuers:register', 'tokens:register', 'tokens:read'];
 const SCAN = ['tokens:read', 'verification:read'];
+const CRIADOR_PADRAO = newSolWallet().address;
+/** Evento kiryat.token.issued/2 completo e válido; `over` troca campos de topo. */
+const evento = (mint, issuerId, { name = 'Moeda Teste', symbol = 'MTS', creator = CRIADOR_PADRAO, pool = null, over = {} } = {}) => ({ schema: 'kiryat.token.issued/2', eventId: `kiryat.token.issued:solana:${mint}`, occurredAt: '2026-12-21T09:00:05.000Z', issuerId,
+  token: { network: 'solana', mintAddress: mint, name, symbol, decimals: 9, supplyRaw: '1' }, provenance: { programId: PROGRAM, creatorWallet: creator, creationSignature: SIG, ...(pool ? { poolAddress: pool } : {}) }, confirmation: { commitment: 'finalized', slot: 880 }, ...over });
 
 test('fluxo completo Bit → Ident: candidato, carteira assinada, atestado, evento, decisão do operador, prova por PDA', async () => {
   const w = world(); const bit = await w.client('kiryat-bit', BIT); const scan = await w.client('kiryat-scan', SCAN);
@@ -68,8 +72,7 @@ test('fluxo completo Bit → Ident: candidato, carteira assinada, atestado, even
   const issuerId = c1.json.issuerId;
 
   // 2) evento de token criado — registra, confere na rede, NÃO promove
-  const event = { schema: 'kiryat.token.issued/2', eventId: `kiryat.token.issued:solana:${mint}`, issuerId, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1' },
-    provenance: { platform: 'outra-plataforma', programId: PROGRAM, poolAddress: pool, creatorWallet: creator.address, deployer: creator.address, creationSignature: SIG } };
+  const event = evento(mint, issuerId, { over: { provenance: { platform: 'outra-plataforma', programId: PROGRAM, poolAddress: pool, creatorWallet: creator.address, deployer: creator.address, creationSignature: SIG } } });
   w.txs.set(SIG, { slot: 880, blockTime: '2026-12-21T09:00:00.000Z', err: null, accountKeys: [{ pubkey: creator.address, signer: true }, { pubkey: mint, signer: true }, { pubkey: PROGRAM, signer: false }] });
   const e1 = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: event });
   assert.equal(e1.status, 201, JSON.stringify(e1.json));
@@ -126,7 +129,7 @@ test('scopes: o Scan só consulta; o Bit não lê o detalhe da prova', async () 
   const w = world(); const bit = await w.client('kiryat-bit', BIT); const scan = await w.client('kiryat-scan', SCAN);
   const neg = async (method, url, token, body) => { const r = await w.req(method, url, { token, body }); assert.equal(r.status, 403, `${method} ${url}`); assert.equal(r.json.error.code, 'INSUFFICIENT_SCOPE'); };
   await neg('POST', '/api/v1/service/issuers', scan, { externalRef: 'usr_aaaaaaaaaaaa', name: 'X Y', subjectType: 'natural_person' });
-  await neg('POST', '/api/v1/service/tokens/issued', scan, { eventId: 'evento-qualquer', issuerId: 'x', token: {} });
+  await neg('POST', '/api/v1/service/tokens/issued', scan, evento(newSolWallet().address, 'kiss_x'));
   await neg('POST', '/api/v1/service/tokens/solana/' + newSolWallet().address + '/verify-contract', scan);
   await neg('GET', '/api/v1/service/tokens/solana/' + newSolWallet().address + '/control', bit);
   assert.equal(w.k.audit.list({ limit: 100 }).filter((e) => e.action === 'service.forbidden').length, 4);
@@ -136,21 +139,22 @@ test('isolamento: um cliente não mexe no emissor nem no token cadastrado por ou
   const w = world(); const bit = await w.client('kiryat-bit', BIT); const outro = await w.client('outra-plataforma', BIT);
   const creator = newSolWallet(); const { mint } = w.mintWithVault(creator.address);
   const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_bbbbbbbbbbbb', name: 'Criador B', subjectType: 'legal_entity', authorizedNetworks: ['solana'] } })).json.issuerId;
-  await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { eventId: `evt:${mint}`, issuerId: iss, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1' } } });
+  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss) })).status, 201);
   const doOperador = w.k.issuers.create({ name: 'Emissor do operador', authorizedNetworks: ['solana'] }, 'operador').id;
   for (const [m, u, bd] of [
     ['GET', `/api/v1/service/issuers/${iss}`], ['POST', `/api/v1/service/issuers/${iss}/wallets/challenge`, { network: 'solana', address: creator.address }],
     ['POST', `/api/v1/service/issuers/${iss}/attestations`, { subjectRef: 'kyc_cccccccccccc', subjectType: 'legal_entity' }],
-    ['POST', '/api/v1/service/tokens/issued', { eventId: 'evt-de-outro-1', issuerId: iss, token: { network: 'solana', address: newSolWallet().address, name: 'Y', symbol: 'YY', decimals: 9, totalSupplyRaw: '1' } }],
+    ['POST', '/api/v1/service/tokens/issued', evento(w.mintWithVault(creator.address).mint, iss)],
     ['POST', `/api/v1/service/tokens/solana/${mint}/verify-contract`],
   ]) { const r = await w.req(m, u, { token: outro, body: bd }); assert.equal(r.status, 403, `${m} ${u}`); assert.equal(r.json.error.code, 'FORBIDDEN_ISSUER'); }
   assert.equal((await w.req('GET', `/api/v1/service/issuers/${doOperador}`, { token: bit })).status, 403);
-  // mesma externalRef em clientes diferentes → emissores diferentes; mesmo eventId em clientes diferentes não colide
+  // mesma externalRef em clientes diferentes → emissores diferentes
   const a = (await w.req('POST', '/api/v1/service/issuers', { token: outro, body: { externalRef: 'usr_bbbbbbbbbbbb', name: 'Homônimo', subjectType: 'legal_entity', authorizedNetworks: ['solana'] } })).json;
   assert.notEqual(a.issuerId, iss); assert.equal(a.created, true);
-  const { mint: m2 } = w.mintWithVault(newSolWallet().address, { name: 'Outra Moeda', symbol: 'OTR' });
-  const ev = await w.req('POST', '/api/v1/service/tokens/issued', { token: outro, body: { eventId: `evt:${mint}`, issuerId: a.issuerId, token: { network: 'solana', address: m2, name: 'Outra Moeda', symbol: 'OTR', decimals: 9, totalSupplyRaw: '1' } } });
-  assert.equal(ev.status, 201); assert.equal(ev.json.idempotent, undefined);
+  // um ativo só tem UM registro: outro cliente não consegue registrar o mesmo mint
+  const dup = await w.req('POST', '/api/v1/service/tokens/issued', { token: outro, body: evento(mint, a.issuerId) });
+  assert.equal(dup.status, 409); assert.equal(dup.json.error.code, 'ASSET_ALREADY_REGISTERED');
+  assert.equal(w.k.tokens.getByKey(`solana:${mint}`).issuerId, iss);
 });
 
 test('validação: externalRef com cara de documento, schema desconhecido, dado declarado que diverge da rede', async () => {
@@ -162,26 +166,27 @@ test('validação: externalRef com cara de documento, schema desconhecido, dado 
   assert.equal((await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_dddddddddddd', name: 'Nome', subjectType: 'robo' } })).json.error.code, 'INVALID_SUBJECT_TYPE');
   const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_dddddddddddd', name: 'Criador D', subjectType: 'natural_person', authorizedNetworks: ['solana'] } })).json.issuerId;
   const { mint } = w.mintWithVault(newSolWallet().address);
-  const base = { issuerId: iss, token: { network: 'solana', address: mint, name: 'Nome Inventado', symbol: 'FAKE', decimals: 9, totalSupplyRaw: '1' } };
-  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'evento-schema-x', schema: 'kiryat.token.issued/9' } })).json.error.code, 'UNSUPPORTED_SCHEMA');
-  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'x' } })).json.error.code, 'INVALID_EVENT');
+  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss, { over: { schema: 'kiryat.token.issued/9' } }) })).json.error.code, 'UNSUPPORTED_SCHEMA');
+  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss, { over: { schema: 'kiryat.token.issued/1' } }) })).json.error.code, 'UNSUPPORTED_SCHEMA');
   // nome/símbolo declarados ≠ rede → o token fica registrado com o contrato "failed": dado declarado não vira verdade
-  const ev = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'evento-divergente-1' } });
-  assert.equal(ev.status, 201);
+  const ev = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss, { name: 'Nome Inventado', symbol: 'FAKE' }) });
+  assert.equal(ev.status, 201, JSON.stringify(ev.json));
   const t = w.k.tokens.getByKey(`solana:${mint}`);
   assert.equal(t.verification.contract.status, 'failed');
   assert.deepEqual(t.verification.contract.mismatches.map((m) => m.field).sort(), ['name', 'symbol']);
+  assert.equal(ev.json.asset.status.onchain.contract, 'failed'); assert.equal(ev.json.asset.status.identityVerification.state, 'pending_verification');
 });
 
-test('evento recusado no cadastro não fica gravado: corrigido e reenviado com o MESMO eventId, é processado', async () => {
+test('evento recusado no cadastro não fica gravado: corrigido o motivo e reenviado com o MESMO eventId, é processado', async () => {
   const w = world(); const bit = await w.client('kiryat-bit', BIT);
-  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_ffffffffffff', name: 'Criador F', subjectType: 'natural_person', authorizedNetworks: ['solana'] } })).json.issuerId;
+  // emissor sem autorização para a rede do token → o cadastro é recusado
+  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_ffffffffffff', name: 'Criador F', subjectType: 'natural_person', authorizedNetworks: ['solana-devnet'] } })).json.issuerId;
   const { mint } = w.mintWithVault(newSolWallet().address);
-  const ev = (symbol) => ({ eventId: `evt-reenvio:${mint}`, issuerId: iss, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol, decimals: 9, totalSupplyRaw: '1' } });
-  const ruim = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: ev('símbolo inválido!') });
-  assert.equal(ruim.status, 422); assert.equal(ruim.json.registered, false); assert.equal(ruim.json.steps[0].code, 'INVALID_SYMBOL');
+  const ruim = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss) });
+  assert.equal(ruim.status, 422, JSON.stringify(ruim.json)); assert.equal(ruim.json.registered, false); assert.equal(ruim.json.steps[0].code, 'NETWORK_NOT_AUTHORIZED'); assert.equal(ruim.json.asset, null);
   assert.equal(w.k.store.has('tokens', `solana:${mint}`), false);
-  const bom = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: ev('MTS') });
+  w.k.issuers.update(iss, { authorizedNetworks: ['solana', 'solana-devnet'] }, 'operador-humano');
+  const bom = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss) });
   assert.equal(bom.status, 201, JSON.stringify(bom.json)); assert.equal(bom.json.idempotent, undefined); assert.equal(bom.json.tokenKey, `solana:${mint}`);
 });
 
@@ -191,7 +196,7 @@ test('credencial de serviço não publica metadados, mesmo com armazenamento con
   w.k.storages.push({ name: 'a', async put() { publicacoes++; return { uri: 'https://a.cdn.invalid/x' }; } }, { name: 'b', async put() { publicacoes++; return { uri: 'https://b.cdn.invalid/x' }; } });
   const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_gggggggggggg', name: 'Criador G', subjectType: 'natural_person', authorizedNetworks: ['solana'] } })).json.issuerId;
   const { mint } = w.mintWithVault(newSolWallet().address);
-  const r = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { eventId: `evt-meta:${mint}`, issuerId: iss, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1' } } });
+  const r = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss) });
   assert.equal(r.status, 201);
   assert.deepEqual(r.json.steps.find((s) => s.step === 'metadata'), { step: 'metadata', status: 'skipped', reason: 'REQUIRES_METADATA_PUBLISH_PERMISSION' });
   assert.equal(publicacoes, 0); assert.equal(w.k.tokens.getByKey(`solana:${mint}`).metadata, null);

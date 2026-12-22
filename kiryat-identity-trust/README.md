@@ -64,6 +64,7 @@ Rotas de serviço (`/api/v1/service`):
 | `POST /issuers/:id/wallets/challenge` | `issuers:register` | desafio que a carteira deve assinar |
 | `POST /issuers/:id/wallets/verify` | `issuers:register` | entrega a assinatura feita pela carteira |
 | `POST /issuers/:id/attestations` | `issuers:register` | atestado de identidade sem dado pessoal; fica pendente até operador decidir |
+| `GET /registry/assets/:rede/:mint` | `tokens:read` | registro canônico `kiryat.registry.asset/1` |
 | `POST /tokens/issued` | `tokens:register` | evento `kiryat.token.issued/2`; idempotente; tudo reconferido na rede; nunca promove nem publica metadados; cadastro recusado responde 422 e pode ser reenviado |
 | `POST /tokens/:rede/:endereço/verify-contract` | `tokens:register` | refaz a conferência on-chain |
 | `GET /tokens/:rede/:endereço` | `tokens:read` | identidade, papéis e status |
@@ -89,6 +90,10 @@ O detalhe do token (`GET /api/v1/tokens/:rede/:endereço`, campo `roles`) nunca 
 **Histórico de autoridades** (`authorityHistory`): lista só de acréscimo. A primeira conferência grava a linha de base; cada troca ou revogação vira um registro com o slot observado. Em token já verificado, a mudança abre uma revisão (`authority_changed`).
 
 **Identidade de pessoa física:** quem não tem domínio pode ser verificado por um *atestado de identidade* enviado por um provedor (ex.: KYC de outra plataforma) e **aprovado por um operador** (`POST /api/v1/admin/issuers/:id/attestations/:attestationId/review`). O atestado não carrega dado pessoal — só uma referência opaca; documentos, e-mails e nomes são recusados. Quem envia não aprova.
+
+## Registro universal de tokens (KUTR)
+
+Este serviço é o registro. O contrato com o Kiryat Bit e o Kiryat Scan está em `../contratos/kutr/v1/README.md`: identificador `rede:mint`, evento `kiryat.token.issued/2` e registro `kiryat.registry.asset/1` (`src/registry.js`). A rota de serviço do evento exige a versão `/2`, valida todos os campos, exige `eventId` canônico e só registra mint que existe na rede. `GET /api/v1/service/registry/assets/:rede/:mint` devolve o registro canônico.
 
 ## Prova de controle (três métodos, todos conferidos na rede)
 

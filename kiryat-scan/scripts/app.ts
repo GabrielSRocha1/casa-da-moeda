@@ -11,15 +11,19 @@
  *   KIRYAT_DATA_DIR       se existir <dir>/index, é usado como índice local da Solana (somente leitura)
  *   KIRYAT_TOKEN_LABELS   arquivo de rótulos do operador para a análise de tokens (opcional)
  *   KIRYAT_MARKET         binance,kraken,okx,jupiter,coingecko (opcional; só APIs públicas)
+ *   KIRYAT_IDENT_URL, KIRYAT_IDENT_CLIENT_ID e KIRYAT_IDENT_CLIENT_KEY_FILE (ou KIRYAT_IDENT_CLIENT_KEY, PEM)
+ *                         leitura autenticada do Kiryat Ident para /registry (opcional; as três juntas). Sem elas, a
+ *                         identidade aparece como indisponível — nunca como "não verificada".
  *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FileIndexStore, IndexQuery, PortfolioService, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
+import { FileIndexStore, IdentReadClient, IndexQuery, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
+import { identSigner } from './ident-signer.ts';
 
 type Env = Record<string, string | undefined>;
 
@@ -61,11 +65,18 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     market = new MarketService({ exchanges, backend, ...(on.has('jupiter') ? { aggregator: new JupiterSource({ http }) } : {}), ...(on.has('coingecko') ? { reference: new CoinGeckoSource({ http }) } : {}) });
   }
 
+  const identKey = env.KIRYAT_IDENT_CLIENT_KEY?.trim() || (env.KIRYAT_IDENT_CLIENT_KEY_FILE ? readFileSync(env.KIRYAT_IDENT_CLIENT_KEY_FILE, 'utf8') : '');
+  const identSet = [env.KIRYAT_IDENT_URL, env.KIRYAT_IDENT_CLIENT_ID, identKey].filter(Boolean).length;
+  if (identSet !== 0 && identSet !== 3) throw new Error('Kiryat Ident: informe KIRYAT_IDENT_URL, KIRYAT_IDENT_CLIENT_ID e a chave (KIRYAT_IDENT_CLIENT_KEY_FILE ou KIRYAT_IDENT_CLIENT_KEY) juntos, ou nenhum');
+  const ident = identSet === 3 ? new IdentReadClient({ baseUrl: env.KIRYAT_IDENT_URL!, clientId: env.KIRYAT_IDENT_CLIENT_ID!, signer: identSigner(identKey) }) : undefined;
+  const registry = new RegistryView({ service, backend, ...(ident ? { ident } : {}) });
+
   const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
   const app = new ScanApp({
     service,
     portfolio,
     ...(market ? { market } : {}),
+    registry,
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),
     rateLimit: { limit: Number(limit) || 120, windowMs: (Number(win) || 60) * 1000 },

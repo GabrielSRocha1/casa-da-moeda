@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { RegistryView } from '../registry/service.ts';
 import { createServer, type Server } from 'node:http';
 import { hardenServer } from '../shared/guard.ts';
 import { ChainIntelError, isChainError } from '../model/errors.ts';
@@ -22,6 +23,8 @@ export interface ScanAppOptions {
   /** Inteligência de mercado (exchanges, agregador, on-chain, referência). Sem ele, /market* responde not_configured. */
   market?: MarketService;
   marketMonitor?: MarketMonitor;
+  /** Visão do Kiryat Universal Token Registry (identidade lida do Kiryat Ident + indexação do próprio Scan). */
+  registry?: RegistryView;
   host?: string;
   port?: number;
   /** Requisições por IP por janela (padrão 120 / 60 s). */
@@ -36,7 +39,7 @@ export interface ScanAppOptions {
 }
 
 export interface ParamDoc { name: string; in: 'path' | 'query'; description: string; required?: boolean; schema?: string; example?: string }
-interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor }
+interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView }
 interface RouteDef { pattern: string; summary: string; description?: string; params: ParamDoc[]; ttl: number; run: (c: Ctx) => Promise<unknown> }
 
 const NET: ParamDoc = { name: 'network', in: 'path', description: 'Network id (see /networks), e.g. ethereum, solana.', required: true, example: 'solana' };
@@ -77,6 +80,7 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/networks/{network}/tokens/{id}', summary: 'Token', description: 'Token metadata and recent transfers. Holder lists are reported as unavailable unless a full-chain indexer exists.', params: [NET, { name: 'id', in: 'path', description: 'Token contract / mint / coin type.', required: true }], ttl: 10, run: (c) => c.svc.token(c.p.network!, c.p.id!) },
   { pattern: '/networks/{network}/tokens/{id}/intelligence', summary: 'Token intelligence', description: 'Detailed token analysis. EVERY value carries origin = onchain | third-party | estimated | unavailable (+ source, basis, reason). Includes metadata, supply, holders and concentration, transfers, mint/burn, market data (only from configured sources), administrative permissions and technical risk indicators. It never states that a token is safe, legitimate or backed.', params: [NET, { name: 'id', in: 'path', description: 'Token contract / mint.', required: true }, { name: 'priceDays', in: 'query', description: 'Price history window in days, 1–365 (default 30).', schema: 'integer' }, { name: 'holdersLimit', in: 'query', description: 'Holders listed, 1–200 (default 50).', schema: 'integer' }], ttl: 20, run: (c) => c.svc.tokenIntelligence(c.p.network!, c.p.id!, { priceDays: qi(c.q, 'priceDays'), holdersLimit: qi(c.q, 'holdersLimit') }) },
   { pattern: '/tokens/compare', summary: 'Compare tokens', description: 'Side-by-side comparison of 2–5 tokens. No ranking or scoring; each cell keeps its data origin. Failed tokens are reported per item.', params: [{ name: 'items', in: 'query', description: 'Comma-separated network:id pairs (2–5).', required: true, example: 'ethereum:0x…,solana:<mint>' }], ttl: 20, run: (c) => c.svc.compareTokens(qs(c.q, 'items', 900) ?? '') },
+  { pattern: '/registry/assets/{network}/{mint}', summary: 'Registry asset (identity + indexing)', description: 'Kiryat Universal Token Registry view of one asset, identified by network + mint. Two independent parts: `identity` (read from Kiryat Ident; registered is NOT the same as verified, and neither is on-chain confirmation) and `indexing` (what this Scan instance can read of the asset right now). `asset` is the canonical record with indexing filled in, or null when no identity is registered. Read-only.', params: [{ name: 'network', in: 'path', description: 'Registry network: solana | solana-devnet.', required: true, example: 'solana' }, { name: 'mint', in: 'path', description: 'Mint address.', required: true }], ttl: 5, run: (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.asset(c.p.network!, c.p.mint!); } },
   { pattern: '/portfolio', summary: 'Portfolio snapshot', description: 'Balances of PUBLIC addresses across networks (up to 20), token list, estimated fiat valuation, distribution by network and by asset. Querying an address does not mean controlling it; the API never accepts seed phrases or private keys (inputs that look like one are rejected with 400 and not processed). Every value carries origin, source, read time and a confidence level; balances are point-in-time RPC reads, never "real time". Valuation exists only when the operator configured a price source (and an FX source for non-USD).', params: [PF_ITEMS, { name: 'fiat', in: 'query', description: 'ISO-4217 code, e.g. USD, BRL (needs an FX source; otherwise USD is shown with a note).', example: 'USD' }, { name: 'refresh', in: 'query', description: 'true to bypass the short read cache.', schema: 'boolean' }], ttl: 5, run: (c) => pf(c).snapshot(pfItems(c), { fiat: qs(c.q, 'fiat', 3), refresh: c.q.get('refresh') === 'true' }) },
   { pattern: '/portfolio/movements', summary: 'Portfolio movements', description: 'Merged recent token/native transfers of the listed addresses with direction in/out/self. Each address reports whether its list is complete, partial or unavailable (networks without a transfer indexer return a bounded recent window or nothing).', params: [PF_ITEMS, LIMIT], ttl: 5, run: (c) => pf(c).movements(pfItems(c), { limit: qi(c.q, 'limit') }) },
   { pattern: '/portfolio/transactions', summary: 'Portfolio transactions', description: 'Merged recent transaction history of the listed addresses. Networks that cannot list history per address report it as unavailable with what is required.', params: [PF_ITEMS, LIMIT], ttl: 5, run: (c) => pf(c).transactions(pfItems(c), { limit: qi(c.q, 'limit') }) },
@@ -192,7 +196,7 @@ export class ScanApp {
       const p: Record<string, string> = {};
       try { for (const [k, v] of Object.entries(m.groups ?? {})) p[k] = decodeURIComponent(v); } catch { return ScanApp.err(400, 'invalid_input', 'bad percent-encoding', {}, rlh); }
       try {
-        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
+        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
         const body = JSON.stringify({ data, meta: meta(data, p.network) });
         const tag = etag(JSON.stringify(data)); // ETag só do conteúdo: meta.generatedAt muda a cada resposta e anularia o 304
         const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${r.ttl}`, etag: tag, ...rlh };

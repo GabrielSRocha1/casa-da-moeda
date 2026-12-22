@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kiryat.registry.asset/1",
+  "title": "Registro canônico do ativo",
+  "type": "object",
+  "required": [
+    "schema",
+    "assetId",
+    "network",
+    "chain",
+    "cluster",
+    "mintAddress",
+    "name",
+    "symbol",
+    "decimals",
+    "supply",
+    "authorities",
+    "status"
+  ],
+  "properties": {
+    "schema": {
+      "const": "kiryat.registry.asset/1"
+    },
+    "assetId": {
+      "type": "string",
+      "pattern": "^(solana|solana-devnet):[1-9A-HJ-NP-Za-km-z]{32,44}$"
+    },
+    "network": {
+      "enum": [
+        "solana",
+        "solana-devnet"
+      ]
+    },
+    "chain": {
+      "const": "solana"
+    },
+    "cluster": {
+      "enum": [
+        "mainnet-beta",
+        "devnet"
+      ]
+    },
+    "mintAddress": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+      "description": "Endereço Solana: base58 de 32 bytes."
+    },
+    "tokenProgram": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tokenStandard": {
+      "type": "string"
+    },
+    "tokenStandardSource": {
+      "enum": [
+        "onchain",
+        "declared"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "decimals": {
+      "type": "integer"
+    },
+    "metadataUri": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "supply": {
+      "type": "object",
+      "required": [
+        "raw",
+        "source"
+      ],
+      "properties": {
+        "raw": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        },
+        "source": {
+          "enum": [
+            "onchain",
+            "declared"
+          ]
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "creator": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "source": {
+              "enum": [
+                "onchain",
+                "declared"
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "authorities": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "mint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Endereço Solana: base58 de 32 bytes."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "freeze": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Endereço Solana: base58 de 32 bytes."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "update": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Endereço Solana: base58 de 32 bytes."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "poolAuthority": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Endereço Solana: base58 de 32 bytes."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "programUpgrade": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Endereço Solana: base58 de 32 bytes."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "enum": [
+            "onchain",
+            "not_checked"
+          ]
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "vaultAddress": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quoteVaultAddress": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "poolAddress": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "programId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+          "description": "Endereço Solana: base58 de 32 bytes."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "creationSignature": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "created",
+        "confirmation",
+        "identityRegistration",
+        "identityVerification",
+        "indexing"
+      ],
+      "properties": {
+        "created": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "reported",
+                "not_reported"
+              ]
+            }
+          }
+        },
+        "confirmation": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "finalized",
+                "not_finalized",
+                "not_checked",
+                "not_reported",
+                "rejected"
+              ]
+            }
+          }
+        },
+        "onchain": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "observed",
+                "not_observed",
+                "not_checked"
+              ]
+            }
+          }
+        },
+        "identityRegistration": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "registered"
+              ]
+            }
+          }
+        },
+        "identityVerification": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "pending_verification",
+                "verified",
+                "suspended",
+                "revoked"
+              ]
+            }
+          }
+        },
+        "indexing": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "not_reported",
+                "indexed",
+                "live",
+                "not_found",
+                "unavailable",
+                "unsupported_network"
+              ]
+            },
+            "source": {
+              "const": "kiryat-scan"
+            }
+          }
+        }
+      }
+    },
+    "updatedAt": {
+      "type": "string"
+    }
+  }
+}

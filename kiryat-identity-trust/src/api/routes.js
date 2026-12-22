@@ -9,6 +9,7 @@ import { sha256Hex } from '../core/crypto.js';
 import { ManifestService } from '../manifest.js';
 import { PLATFORMS } from '../listings.js';
 import { integrationStatus, handleTokenIssued, syncReserveItems } from '../integrations/products.js';
+import { assetRecord, validateTokenIssuedV2, TOKEN_ISSUED_V2, ASSET_SCHEMA } from '../registry.js';
 import { buildEvmTokenListEntry, buildSolanaTokenListEntry } from '../metadata.js';
 import { STEP_UP_PERMISSIONS, ROLES } from '../auth.js';
 
@@ -322,16 +323,34 @@ export function buildRoutes(k, options = {}) {
     const a = k.issuers.addIdentityAttestation(i.id, { ...body, provider: user.clientId }, user.id);
     return { status: 201, body: { id: a.id, status: a.status } };
   });
-  const ISSUED_SCHEMAS = ['kiryat.token.issued/1', 'kiryat.token.issued/2'];
-  S('POST', '/tokens/issued', 'tokens:register', 'Evento de token criado e confirmado (kiryat.token.issued/2). Idempotente; tudo é reconferido na rede; nunca promove', async ({ k, body, user }) => {
-    if (body.schema !== undefined && !ISSUED_SCHEMAS.includes(body.schema)) throw err('UNSUPPORTED_SCHEMA', `schema aceito: ${ISSUED_SCHEMAS.join(', ')}`);
-    if (typeof body.eventId !== 'string' || body.eventId.length < 8 || body.eventId.length > 200) throw err('INVALID_EVENT', 'eventId obrigatório (8–200).');
-    ownIssuer(k, user, body.issuerId);
-    // A plataforma de origem é quem está autenticado — o corpo não escolhe outra. A idempotência é por cliente.
-    const event = { ...body, eventId: `${user.clientId}:${body.eventId}`, ...(body.provenance ? { provenance: { ...body.provenance, platform: user.clientId } } : {}) };
-    const out = await handleTokenIssued(event, k, user.id, { allowPromote: false, publishMetadata: false });
+  S('POST', '/tokens/issued', 'tokens:register', 'Evento de token criado (kiryat.token.issued/2). Campos obrigatórios validados; idempotente por ativo; tudo é reconferido na rede; nunca promove', async ({ k, body, user }) => {
+    if (body?.schema !== undefined && body.schema !== TOKEN_ISSUED_V2) throw err('UNSUPPORTED_SCHEMA', `schema aceito nesta rota: ${TOKEN_ISSUED_V2}`, 400, { supported: [TOKEN_ISSUED_V2] });
+    const ev = validateTokenIssuedV2(body, k.networks);
+    ownIssuer(k, user, ev.issuerId);
+    const idemKey = `${user.clientId}:${ev.eventId}`;
+    const prev = k.store.get('integrationEvents', idemKey);
+    if (prev) return { status: 200, body: { ...prev, eventId: ev.eventId, idempotent: true, asset: prev.tokenKey && k.store.has('tokens', prev.tokenKey) ? assetRecord(k, k.tokens.getByKey(prev.tokenKey)) : null } };
+    // O ativo já está no registro por outro caminho (operador ou outro cliente): não se cria um segundo registro.
+    if (k.store.has('tokens', ev.assetId)) throw err('ASSET_ALREADY_REGISTERED', `Ativo já registrado: ${ev.assetId}`, 409, { assetId: ev.assetId });
+    // O mint precisa EXISTIR na rede antes de entrar no registro. Falha de leitura não é "mint inválido": é 503 e quem enviou tenta de novo.
+    const reader = k.chainReaders[k.networks.get(ev.token.network).family];
+    if (reader) {
+      try { await reader.readToken({ network: ev.token.network, address: ev.token.address }); }
+      catch (e) {
+        if (['MINT_NOT_FOUND', 'NOT_A_MINT', 'ACCOUNT_NOT_FOUND'].includes(e.code)) throw err('MINT_NOT_FOUND_ONCHAIN', 'O endereço informado não é um mint existente nesta rede.', 422, { assetId: ev.assetId, cause: e.code });
+        throw err('CHAIN_UNAVAILABLE', 'Não foi possível consultar a rede agora; reenvie o evento.', 503, { retryable: true });
+      }
+    }
+    // A plataforma de origem é quem está autenticado — o corpo não escolhe outra.
+    const out = await handleTokenIssued({ eventId: idemKey, issuerId: ev.issuerId, token: ev.token, provenance: { ...ev.provenance, platform: user.clientId } }, k, user.id, { allowPromote: false, publishMetadata: false });
     // Cadastro recusado → 422 com o motivo; nada fica gravado e o mesmo eventId pode ser reenviado depois de corrigido.
-    return { status: out.registered === false ? 422 : out.idempotent ? 200 : 201, body: { ...out, eventId: body.eventId } };
+    if (out.registered === false) return { status: 422, body: { ...out, eventId: ev.eventId, asset: null } };
+    return { status: 201, body: { ...out, eventId: ev.eventId, asset: assetRecord(k, k.tokens.getByKey(out.tokenKey)) } };
+  });
+  S('GET', '/registry/assets/:network/:address', 'tokens:read', `Registro canônico do ativo (${ASSET_SCHEMA}); 404 quando o ativo não tem identidade registrada`, ({ k, params }) => {
+    let key; try { key = k.networks.tokenKey(params.network, params.address); } catch (e) { throw err('INVALID_ASSET_ID', 'Rede ou endereço de mint inválido.', 400, { cause: e.code ?? null }); }
+    if (!k.store.has('tokens', key)) throw err('ASSET_NOT_REGISTERED', `Sem identidade registrada para ${key}.`, 404, { assetId: key });
+    return { body: assetRecord(k, k.tokens.getByKey(key)) };
   });
   const ownToken = (k, user, params) => { const t = resolveToken(k, params); ownIssuer(k, user, t.issuerId); return t; };
   S('POST', '/tokens/:network/:address/verify-contract', 'tokens:register', 'Refazer a conferência on-chain de um token cadastrado por este cliente (ex.: após o emissor assinar a carteira)', async ({ k, params, user }) => {

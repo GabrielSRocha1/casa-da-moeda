@@ -185,6 +185,19 @@ describe('Kiryat Scan — registro universal de tokens', () => {
     assert.throws(() => identSigner(generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string), /Ed25519/);
   });
 
+  it('configuração: três variáveis juntas ou nenhuma; fora da máquina local só https; sem credencial na URL', async () => {
+    const { buildScan } = await import('../scripts/app.ts');
+    const base = { KIRYAT_NETWORKS: JSON.stringify([{ networkId: 'solana', endpoints: [{ url: 'https' + '://rpc.exemplo.test' }] }]) };
+    const full = { ...base, KIRYAT_IDENT_CLIENT_ID: 'kiryat-scan', KIRYAT_IDENT_CLIENT_KEY: scanKey.priv };
+    assert.throws(() => buildScan({ ...base, KIRYAT_IDENT_URL: baseUrl }), /juntos, ou nenhum/);
+    assert.throws(() => buildScan({ ...full, KIRYAT_IDENT_URL: 'http' + '://ident.exemplo.test' }), /deve usar https/);
+    assert.throws(() => buildScan({ ...full, KIRYAT_IDENT_URL: 'https' + '://usuario:senha@ident.exemplo.test' }), /credenciais/);
+    assert.throws(() => buildScan({ ...full, KIRYAT_IDENT_URL: 'não é url' }), /URL válida/);
+    assert.ok(buildScan({ ...full, KIRYAT_IDENT_URL: 'https' + '://ident.exemplo.test' }).app);
+    assert.ok(buildScan({ ...full, KIRYAT_IDENT_URL: baseUrl }).app, 'http local é aceito para desenvolvimento');
+    assert.ok(buildScan(base).app, 'sem as variáveis o Scan sobe normalmente');
+  });
+
   it('a rota aparece no OpenAPI', async () => {
     const r = await scan().get('/api/v1/openapi.json');
     assert.ok(r.json.paths['/registry/assets/{network}/{mint}']);

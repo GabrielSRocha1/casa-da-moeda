@@ -281,3 +281,4 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Verificado:** Ident 163/163 · backend typecheck limpo e 232/232 · Scan 503/503 e tipos limpos · `integracao/registro-ao-vivo.mts` com a mainnet real, saída 0.
 - **Atenção:** a migration 0014 é aplicada no boot do backend; `npm run dev:api` com o `backend/.env` atual a aplicaria no banco remoto.
 - **Não feito:** ligação ao fluxo de criação (`contrato.html`/rota), processamento periódico da fila, deploy, alteração de contratos.
+- **Correções da revisão da Fase 05:** (1) o Scan aceitava URL do Ident em http fora da máquina local — agora exige https e recusa credencial na URL; (2) entrega simultânea do mesmo evento podia ser tratada como recusa definitiva — o Ident responde 503 `EVENT_IN_PROGRESS` e o Bit reenvia; (3) tempo de espera do cliente do Bit subiu de 10 s para 20 s.

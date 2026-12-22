@@ -190,6 +190,18 @@ test('evento recusado no cadastro não fica gravado: corrigido o motivo e reenvi
   assert.equal(bom.status, 201, JSON.stringify(bom.json)); assert.equal(bom.json.idempotent, undefined); assert.equal(bom.json.tokenKey, `solana:${mint}`);
 });
 
+test('entregas simultâneas do mesmo evento: a segunda recebe "ainda processando" (503), nunca uma recusa definitiva', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT);
+  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_hhhhhhhhhhhh', name: 'Criador H', subjectType: 'natural_person', authorizedNetworks: ['solana'] } })).json.issuerId;
+  const { mint } = w.mintWithVault(newSolWallet().address);
+  // a primeira entrega está no meio do processamento quando a segunda chega: o ativo aparece no registro entre a checagem e o cadastro
+  const reader = w.k.chainReaders.solana; const original = reader.readToken; let primeira = true;
+  reader.readToken = async (a) => { const r = await original(a); if (primeira) { primeira = false; w.k.tokens.register({ network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1', issuerId: iss }, 'svc:kiryat-bit'); } return r; };
+  const r = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss) });
+  assert.equal(r.status, 503, JSON.stringify(r.json)); assert.equal(r.json.error.code, 'EVENT_IN_PROGRESS'); assert.equal(r.json.error.details.retryable, true);
+  assert.equal(w.k.tokens.all().filter((t) => t.address === mint).length, 1);
+});
+
 test('credencial de serviço não publica metadados, mesmo com armazenamento configurado', async () => {
   const w = world(); const bit = await w.client('kiryat-bit', BIT);
   let publicacoes = 0;

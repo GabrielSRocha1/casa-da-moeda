@@ -63,7 +63,7 @@ Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
 ## Kiryat Identity & Trust (`kiryat-identity-trust/`, node:test — sem rede)
 
 ```bash
-cd kiryat-identity-trust && npm test   # 163 testes offline
+cd kiryat-identity-trust && npm test   # 164 testes offline
 npm run e2e:service                    # 17 passos: OAuth servidor-servidor com processo real (sem rede externa)
 npm run smoke:proofs                   # ao vivo, só leitura: prova estrutural em cofres reais (mainnet + devnet)
 npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de preço reais (não rodam no CI)

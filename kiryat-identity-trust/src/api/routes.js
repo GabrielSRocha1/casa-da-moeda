@@ -344,6 +344,9 @@ export function buildRoutes(k, options = {}) {
     // A plataforma de origem é quem está autenticado — o corpo não escolhe outra.
     const out = await handleTokenIssued({ eventId: idemKey, issuerId: ev.issuerId, token: ev.token, provenance: { ...ev.provenance, platform: user.clientId } }, k, user.id, { allowPromote: false, publishMetadata: false });
     // Cadastro recusado → 422 com o motivo; nada fica gravado e o mesmo eventId pode ser reenviado depois de corrigido.
+    // Duas entregas do MESMO evento ao mesmo tempo (ex.: a primeira demorou e quem enviou repetiu): a segunda encontra o ativo
+    // já sendo registrado. Não é recusa — é "ainda processando": responde 503 e a próxima tentativa recebe o resultado idempotente.
+    if (out.registered === false && out.steps[0]?.code === 'TOKEN_EXISTS') throw err('EVENT_IN_PROGRESS', 'Este evento ainda está sendo processado; reenvie em instantes.', 503, { retryable: true, assetId: ev.assetId });
     if (out.registered === false) return { status: 422, body: { ...out, eventId: ev.eventId, asset: null } };
     return { status: 201, body: { ...out, eventId: ev.eventId, asset: assetRecord(k, k.tokens.getByKey(out.tokenKey)) } };
   });

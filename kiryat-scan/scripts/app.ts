@@ -68,6 +68,14 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   const identKey = env.KIRYAT_IDENT_CLIENT_KEY?.trim() || (env.KIRYAT_IDENT_CLIENT_KEY_FILE ? readFileSync(env.KIRYAT_IDENT_CLIENT_KEY_FILE, 'utf8') : '');
   const identSet = [env.KIRYAT_IDENT_URL, env.KIRYAT_IDENT_CLIENT_ID, identKey].filter(Boolean).length;
   if (identSet !== 0 && identSet !== 3) throw new Error('Kiryat Ident: informe KIRYAT_IDENT_URL, KIRYAT_IDENT_CLIENT_ID e a chave (KIRYAT_IDENT_CLIENT_KEY_FILE ou KIRYAT_IDENT_CLIENT_KEY) juntos, ou nenhum');
+  // O token de acesso viaja no cabeçalho: fora da própria máquina, só por HTTPS.
+  if (identSet === 3) {
+    let u: URL;
+    try { u = new URL(env.KIRYAT_IDENT_URL!); } catch { throw new Error('KIRYAT_IDENT_URL não é uma URL válida'); }
+    const local = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('KIRYAT_IDENT_URL deve usar https (http só para 127.0.0.1/localhost)');
+    if (u.username || u.password || u.search) throw new Error('KIRYAT_IDENT_URL não pode conter credenciais nem parâmetros');
+  }
   const ident = identSet === 3 ? new IdentReadClient({ baseUrl: env.KIRYAT_IDENT_URL!, clientId: env.KIRYAT_IDENT_CLIENT_ID!, signer: identSigner(identKey) }) : undefined;
   const registry = new RegistryView({ service, backend, ...(ident ? { ident } : {}) });
 

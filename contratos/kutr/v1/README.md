@@ -84,6 +84,7 @@ Opcionais: `provenance.programId`, `provenance.poolAddress`, `provenance.deploye
 | `422 MINT_NOT_FOUND_ONCHAIN` | o endereço não é um mint nesta rede | não |
 | `422` + `registered: false` | cadastro recusado (motivo em `steps`); nada gravado | sim, depois de corrigir |
 | `503 CHAIN_UNAVAILABLE` | o Ident não conseguiu ler a rede | sim |
+| `503 EVENT_IN_PROGRESS` | o mesmo evento ainda está sendo processado | sim |
 
 Idempotência: o `eventId` é derivado do ativo, então um ativo só pode ter um evento de criação. A fila do Bit tem índice
 único por evento; o Ident guarda o resultado por cliente e evento.

@@ -49,7 +49,8 @@ export class IdentClient {
     this.kid = 'kkey_' + createHash('sha256').update(der).digest('hex').slice(0, 24);
     this.fetchFn = cfg.fetchFn ?? fetch;
     this.now = cfg.now ?? Date.now;
-    this.timeoutMs = cfg.timeoutMs ?? 10_000;
+    // O Ident confere o ativo na rede antes de responder; RPC lento não deve virar tempo esgotado à toa.
+    this.timeoutMs = cfg.timeoutMs ?? 20_000;
   }
 
   /** Identificador da chave pública — é o que o operador do Ident vê ao cadastrar este cliente. */

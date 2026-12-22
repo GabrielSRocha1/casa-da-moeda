@@ -121,3 +121,40 @@ export function assetRecord(k, t) {
     updatedAt: t.updatedAt ?? t.registeredAt,
   };
 }
+
+export const FEED_SCHEMA = 'kiryat.registry.feed/1';
+export const FEED_ITEM_SCHEMA = 'kiryat.registry.identity/1';
+
+/**
+ * Perfil de identidade de um ativo para quem CONSOME o registro (o Kiryat Scan): o registro canônico + o que só o Ident
+ * sabe (emissor, logo declarado, endereços associados). Só campos que a API pública do Ident já expõe — nenhuma referência
+ * do titular, nenhum documento. `revision` muda sempre que qualquer parte muda: é como o consumidor detecta alterações.
+ */
+export function identityProfile(k, t, sha256Hex) {
+  const asset = assetRecord(k, t);
+  const i = k.store.get('issuers', t.issuerId);
+  const identity = {
+    source: 'kiryat-ident',
+    issuer: i ? {
+      id: i.id, name: i.name,
+      subjectType: i.origin?.subjectType ?? null, registeredVia: i.origin?.clientId ?? null,
+      verification: i.verification.status,
+      verifiedDomains: (i.officialDomains ?? []).filter((d) => d.verification?.status === 'verified').map((d) => d.domain),
+      identityAttestations: (i.identityAttestations ?? []).filter((a) => a.status === 'approved').map((a) => ({ provider: a.provider, level: a.level ?? null })),
+    } : null,
+    website: t.website ?? null,
+    logo: t.metadata?.logo?.uris?.[0] ? { uri: t.metadata.logo.uris[0], sha256: t.metadata.logo.sha256 ?? null } : t.logo?.uri ? { uri: t.logo.uri, sha256: t.logo.sha256 ?? null } : null,
+    addresses: (t.addresses ?? []).map((a) => ({ role: a.role, network: a.network, address: a.address, label: a.label ?? null, verified: a.verification?.status === 'verified' })),
+    statusReason: t.statusReason ?? null,
+  };
+  return { schema: FEED_ITEM_SCHEMA, assetId: asset.assetId, revision: sha256Hex(JSON.stringify([asset, identity])), asset, identity };
+}
+
+/** Página do registro, em ordem estável de assetId. `cursor` é o último assetId da página anterior. */
+export function registryFeed(k, { cursor = null, limit = 50 } = {}, sha256Hex) {
+  const n = Math.min(200, Math.max(1, Number.isInteger(limit) ? limit : 50));
+  const all = k.tokens.all().sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const rest = cursor ? all.filter((t) => t.key > cursor) : all;
+  const page = rest.slice(0, n);
+  return { schema: FEED_SCHEMA, total: all.length, items: page.map((t) => identityProfile(k, t, sha256Hex)), nextCursor: rest.length > n ? page[page.length - 1].key : null };
+}

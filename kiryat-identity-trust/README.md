@@ -65,6 +65,8 @@ Rotas de serviço (`/api/v1/service`):
 | `POST /issuers/:id/wallets/verify` | `issuers:register` | entrega a assinatura feita pela carteira |
 | `POST /issuers/:id/attestations` | `issuers:register` | atestado de identidade sem dado pessoal; fica pendente até operador decidir |
 | `GET /registry/assets/:rede/:mint` | `tokens:read` | registro canônico `kiryat.registry.asset/1` |
+| `GET /registry/assets?cursor=&limit=` | `tokens:read` | listagem do registro para sincronização (`kiryat.registry.feed/1`): registro + perfil de identidade + revisão de cada ativo |
+| `GET /registry/assets/:rede/:mint/identity` | `tokens:read` | perfil de identidade de um ativo (`kiryat.registry.identity/1`) |
 | `POST /tokens/issued` | `tokens:register` | evento `kiryat.token.issued/2`; idempotente; tudo reconferido na rede; nunca promove nem publica metadados; cadastro recusado responde 422 e pode ser reenviado |
 | `POST /tokens/:rede/:endereço/verify-contract` | `tokens:register` | refaz a conferência on-chain |
 | `GET /tokens/:rede/:endereço` | `tokens:read` | identidade, papéis e status |

@@ -221,3 +221,42 @@ test('rotas de serviço não aceitam requisição sem token nem com sessão venc
   assert.equal((await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_eeeeeeeeeeee', name: 'N N', subjectType: 'natural_person' } })).status, 401);
   assert.equal(w.k.issuers.list().length, 0);
 });
+
+// ---- Fase 07: listagem do registro para sincronização (Kiryat Scan) ----
+test('listagem do registro: paginada, em ordem estável, com perfil de identidade e revisão que muda quando algo muda', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT); const scan = await w.client('kiryat-scan', SCAN);
+  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_feedfeedfeed', name: 'Emissor Feed', subjectType: 'legal_entity', authorizedNetworks: ['solana'] } })).json.issuerId;
+  const mints = [];
+  for (let i = 0; i < 3; i++) { const { mint } = w.mintWithVault(newSolWallet().address, { name: `Moeda ${i}`, symbol: `MF${i}` }); w.txs.set(SIG, null); const r = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: evento(mint, iss, { name: `Moeda ${i}`, symbol: `MF${i}` }) }); assert.equal(r.status, 201, JSON.stringify(r.json)); mints.push(mint); }
+
+  const p1 = await w.req('GET', '/api/v1/service/registry/assets?limit=2', { token: scan });
+  assert.equal(p1.status, 200, JSON.stringify(p1.json));
+  assert.equal(p1.json.schema, 'kiryat.registry.feed/1'); assert.equal(p1.json.total, 3); assert.equal(p1.json.items.length, 2); assert.ok(p1.json.nextCursor);
+  const p2 = await w.req('GET', `/api/v1/service/registry/assets?limit=2&cursor=${encodeURIComponent(p1.json.nextCursor)}`, { token: scan });
+  assert.equal(p2.json.items.length, 1); assert.equal(p2.json.nextCursor, null);
+  const all = [...p1.json.items, ...p2.json.items];
+  assert.deepEqual(all.map((x) => x.assetId), mints.map((m) => `solana:${m}`).sort());
+  const it = all[0];
+  assert.equal(it.schema, 'kiryat.registry.identity/1'); assert.equal(it.asset.schema, 'kiryat.registry.asset/1'); assert.equal(it.asset.assetId, it.assetId); assert.match(it.revision, /^[0-9a-f]{64}$/);
+  assert.deepEqual(it.identity.issuer, { id: iss, name: 'Emissor Feed', subjectType: 'legal_entity', registeredVia: 'kiryat-bit', verification: 'unverified', verifiedDomains: [], identityAttestations: [] });
+  assert.equal(it.identity.source, 'kiryat-ident'); assert.equal(it.identity.logo, null);
+  // nada do titular vaza: nem a referência externa, nem dados internos do emissor
+  const dump = JSON.stringify(all); assert.ok(!dump.includes('usr_feedfeedfeed')); assert.ok(!dump.includes('challengeToken')); assert.ok(!dump.includes('externalRef'));
+
+  // perfil de um ativo só; revisão estável enquanto nada muda
+  const mint = it.asset.mintAddress;
+  const one = await w.req('GET', `/api/v1/service/registry/assets/solana/${mint}/identity`, { token: scan });
+  assert.equal(one.status, 200); assert.equal(one.json.revision, it.revision);
+  // suspender muda o status E a revisão
+  w.k.tokens.suspend(`solana:${mint}`, 'Suspenso para teste', 'operador');
+  const after = (await w.req('GET', `/api/v1/service/registry/assets/solana/${mint}/identity`, { token: scan })).json;
+  assert.notEqual(after.revision, it.revision); assert.equal(after.asset.status.identityVerification.state, 'suspended'); assert.equal(after.identity.statusReason, 'Suspenso para teste');
+
+  // entradas inválidas e acesso
+  assert.equal((await w.req('GET', '/api/v1/service/registry/assets?limit=0', { token: scan })).json.error.code, 'INVALID_QUERY');
+  assert.equal((await w.req('GET', '/api/v1/service/registry/assets?cursor=%3Cscript%3E', { token: scan })).json.error.code, 'INVALID_QUERY');
+  assert.equal((await w.req('GET', `/api/v1/service/registry/assets/solana/${newSolWallet().address}/identity`, { token: scan })).json.error.code, 'ASSET_NOT_REGISTERED');
+  assert.equal((await w.req('GET', '/api/v1/service/registry/assets')).status, 401);
+  const semEscopo = await w.client('outro', ['issuers:register']);
+  assert.equal((await w.req('GET', '/api/v1/service/registry/assets', { token: semEscopo })).status, 403);
+});

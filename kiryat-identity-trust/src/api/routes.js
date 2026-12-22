@@ -9,7 +9,7 @@ import { sha256Hex } from '../core/crypto.js';
 import { ManifestService } from '../manifest.js';
 import { PLATFORMS } from '../listings.js';
 import { integrationStatus, handleTokenIssued, syncReserveItems } from '../integrations/products.js';
-import { assetRecord, validateTokenIssuedV2, TOKEN_ISSUED_V2, ASSET_SCHEMA } from '../registry.js';
+import { assetRecord, validateTokenIssuedV2, TOKEN_ISSUED_V2, ASSET_SCHEMA, FEED_SCHEMA, FEED_ITEM_SCHEMA, identityProfile, registryFeed } from '../registry.js';
 import { buildEvmTokenListEntry, buildSolanaTokenListEntry } from '../metadata.js';
 import { STEP_UP_PERMISSIONS, ROLES } from '../auth.js';
 
@@ -349,6 +349,17 @@ export function buildRoutes(k, options = {}) {
     if (out.registered === false && out.steps[0]?.code === 'TOKEN_EXISTS') throw err('EVENT_IN_PROGRESS', 'Este evento ainda está sendo processado; reenvie em instantes.', 503, { retryable: true, assetId: ev.assetId });
     if (out.registered === false) return { status: 422, body: { ...out, eventId: ev.eventId, asset: null } };
     return { status: 201, body: { ...out, eventId: ev.eventId, asset: assetRecord(k, k.tokens.getByKey(out.tokenKey)) } };
+  });
+  S('GET', '/registry/assets', 'tokens:read', `Listagem do registro (${FEED_SCHEMA}) para sincronização: registro canônico + perfil de identidade + revisão de cada ativo`, ({ k, query }) => {
+    const limit = query.limit === undefined ? 50 : Number(query.limit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) throw err('INVALID_QUERY', 'limit deve ser um inteiro de 1 a 200.', 400);
+    if (query.cursor !== undefined && (typeof query.cursor !== 'string' || query.cursor.length > 120 || !/^[a-z0-9-]+:[A-Za-z0-9]+$/.test(query.cursor))) throw err('INVALID_QUERY', 'cursor inválido.', 400);
+    return { body: registryFeed(k, { cursor: query.cursor ?? null, limit }, sha256Hex) };
+  }, { query: ['cursor', 'limit'] });
+  S('GET', '/registry/assets/:network/:address/identity', 'tokens:read', `Perfil de identidade de um ativo (${FEED_ITEM_SCHEMA}); 404 quando não há identidade registrada`, ({ k, params }) => {
+    let key; try { key = k.networks.tokenKey(params.network, params.address); } catch (e) { throw err('INVALID_ASSET_ID', 'Rede ou endereço de mint inválido.', 400, { cause: e.code ?? null }); }
+    if (!k.store.has('tokens', key)) throw err('ASSET_NOT_REGISTERED', `Sem identidade registrada para ${key}.`, 404, { assetId: key });
+    return { body: identityProfile(k, k.tokens.getByKey(key), sha256Hex) };
   });
   S('GET', '/registry/assets/:network/:address', 'tokens:read', `Registro canônico do ativo (${ASSET_SCHEMA}); 404 quando o ativo não tem identidade registrada`, ({ k, params }) => {
     let key; try { key = k.networks.tokenKey(params.network, params.address); } catch (e) { throw err('INVALID_ASSET_ID', 'Rede ou endereço de mint inválido.', 400, { cause: e.code ?? null }); }

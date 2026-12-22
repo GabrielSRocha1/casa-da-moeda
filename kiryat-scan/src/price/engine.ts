@@ -45,10 +45,16 @@ export interface PriceConfig {
   /** Taxa presumida quando nenhuma fonte informa a do pool (pontos-base). */
   defaultFeeBps: number;
   cacheMs: number;
+  /**
+   * Por quanto tempo um relatório já calculado pode ser devolvido ENQUANTO outro é recalculado em segundo plano.
+   * Evita que quem consulta espere a redescoberta dos pools (lenta em RPC público). O relatório devolvido mantém o
+   * `generatedAt` e os horários originais; passado este prazo, a consulta volta a esperar o cálculo novo. 0 desliga (padrão do motor; o servidor liga por configuração).
+   */
+  serveStaleMs: number;
 }
 export const DEFAULT_PRICE_CONFIG: PriceConfig = {
   maxPoolAgeMs: 10 * 60_000, maxQuoteAgeMs: 5 * 60_000, minLiquidityUsd: 1_000, highLiquidityUsd: 50_000, disputePct: 5, anchorSpreadPct: 2,
-  twapWindowMs: 60 * 60_000, twapMinCoverage: 0.5, spotVsTwapPct: 10, singleTradeMovePct: 15, tradeSizesUsd: [10, 100, 1000], defaultFeeBps: 25, cacheMs: 20_000,
+  twapWindowMs: 60 * 60_000, twapMinCoverage: 0.5, spotVsTwapPct: 10, singleTradeMovePct: 15, tradeSizesUsd: [10, 100, 1000], defaultFeeBps: 25, cacheMs: 20_000, serveStaleMs: 0,
 };
 export const CIRCULATING_CRITERIA = [
   'Parte do supply total do mint lido na rede.',
@@ -88,6 +94,7 @@ export class PriceEngine {
   readonly cfg: PriceConfig;
   private readonly cache = new Map<string, { key: string; at: number; report: PriceReport }>();
   private readonly inFlight = new Map<string, Promise<PriceReport>>();
+  private readonly refreshing = new Set<string>();
 
   constructor(o: PriceEngineOptions) {
     this.d = o.discovery; this.sources = o.sources; this.catalog = o.catalog ?? DEFAULT_CATALOG; this.clock = o.clock ?? realClock;
@@ -101,7 +108,16 @@ export class PriceEngine {
   async report(mint: string, o: { refresh?: boolean } = {}): Promise<PriceReport> {
     let tp = o.refresh === false ? this.d.get(mint) : null;
     if (tp && !this.d.tracked().includes(mint)) tp = null;
-    tp ??= await this.d.ensure(mint); // só mints acompanhados; recusa o resto
+    if (!tp) {
+      // Já existe um relatório recente e o mint continua acompanhado: devolve-o já e recalcula em segundo plano (ERR-021).
+      const prev = this.cache.get(mint), age = prev ? this.clock.now() - prev.at : Infinity;
+      // Só quando a descoberta de pools venceu (a parte lenta). Com a descoberta em dia, o cálculo segue síncrono como antes.
+      if (prev && age < this.cfg.serveStaleMs && this.d.tracked().includes(mint) && !this.d.isFresh(mint)) {
+        this.refreshInBackground(mint);
+        return prev.report;
+      }
+      tp = await this.d.ensure(mint); // só mints acompanhados; recusa o resto
+    }
     const hit = this.cache.get(mint);
     if (hit && hit.key === tp.checkedAt && this.clock.now() - hit.at < this.cfg.cacheMs) return hit.report;
     let p = this.inFlight.get(mint);
@@ -109,6 +125,20 @@ export class PriceEngine {
     const report = await p;
     this.cache.set(mint, { key: tp.checkedAt, at: this.clock.now(), report });
     return report;
+  }
+
+  /** Recalcula sem ninguém esperando. Uma falha aqui não apaga o relatório anterior: ele só envelhece até `serveStaleMs`. */
+  private refreshInBackground(mint: string): void {
+    if (this.refreshing.has(mint)) return;
+    this.refreshing.add(mint);
+    void (async () => {
+      try {
+        const tp = await this.d.ensure(mint);
+        let p = this.inFlight.get(mint);
+        if (!p) { p = this.build(tp).finally(() => this.inFlight.delete(mint)); this.inFlight.set(mint, p); }
+        this.cache.set(mint, { key: tp.checkedAt, at: this.clock.now(), report: await p });
+      } catch { /* mantém o anterior */ } finally { this.refreshing.delete(mint); }
+    })();
   }
 
   private async vault(tp: TokenPools): Promise<VaultRead | { state: 'unreadable' }> {

@@ -42,6 +42,8 @@ Ensaios com os sistemas reais e a rede Solana de verdade (mainnet somente leitur
 
 ### 2.1 Falha encontrada: o Ident não recebe o preço do Scan (ERR-021)
 
+> **Atualização, 22/12/2026:** corrigida depois deste relatório. O ensaio ao vivo voltou a passar sem falha e as suítes ficaram em Scan 645/645 e Ident 177/177. Detalhe em [11-ERROS-E-SOLUCOES.md](11-ERROS-E-SOLUCOES.md). O texto abaixo descreve a situação encontrada na homologação.
+
 - **Verificação que falhou:** "Kiryat Ident recebe do Scan o preço de mercado (só quando PRICE_AVAILABLE)". O Ident registrou `SOURCE_TIMEOUT` para a fonte `kiryat-scan`.
 - **Reproduzida:** duas vezes, a segunda com o ensaio rodando sozinho.
 - **Medido:** com o cálculo já pronto, a rota `/api/v1/price/tokens/{mint}` do Scan responde em 0,3 s ou menos.

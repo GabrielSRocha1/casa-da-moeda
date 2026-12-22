@@ -141,7 +141,7 @@ export class PriceService {
         try {
           const quote = await Promise.race([
             s.quote({ network: t.network, address: t.address }),
-            new Promise((_, rej) => setTimeout(() => rej(err('SOURCE_TIMEOUT', 'timeout')), this.cfg.sourceTimeoutMs).unref?.()),
+            new Promise((_, rej) => setTimeout(() => rej(err('SOURCE_TIMEOUT', 'timeout')), s.timeoutMs ?? this.cfg.sourceTimeoutMs).unref?.()),
           ]);
           return { sourceId: s.id, sourceName: s.name, ok: true, quote };
         } catch (e) { return { sourceId: s.id, sourceName: s.name, ok: false, error: e.code ?? e.message }; }

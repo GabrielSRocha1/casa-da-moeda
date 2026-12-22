@@ -44,6 +44,8 @@
  *   KIRYAT_ACCESS_LOG     1 = uma linha de log por requisição à API (cliente em hash, sem query, sem chave)
  *   KIRYAT_PROVIDER_LOG   1 = uma linha de log por chamada a provedor externo (sem chave, sem query)
  *   KIRYAT_PRICE_MIN_LIQUIDITY_USD  liquidez mínima para um pool valer como referência de mercado (padrão 1000)
+ *   KIRYAT_PRICE_SERVE_STALE_SECONDS  por quanto tempo o último relatório de preço é devolvido enquanto outro é
+ *                         recalculado em segundo plano (padrão 240; 0 = sempre esperar o cálculo novo)
  *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
@@ -177,7 +179,10 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     const mk: Record<string, () => UsdQuoteSource> = { jupiter: () => new JupiterPriceSource({ transport: t }), raydium: () => new RaydiumPriceSource({ transport: t }), dexscreener: () => new DexScreenerPriceSource({ transport: t }), birdeye: () => { if (!birdeyeKey) throw new Error('KIRYAT_PRICE inclui "birdeye" mas falta KIRYAT_BIRDEYE_KEY_FILE (ou KIRYAT_BIRDEYE_KEY)'); return new BirdeyePriceSource({ transport: t, authByTransport: true }); } };
     for (const id of priceIds) if (!mk[id]) throw new Error(`KIRYAT_PRICE: fonte desconhecida "${id}" (use jupiter, raydium, dexscreener, birdeye)`);
     const minLiq = Number(env.KIRYAT_PRICE_MIN_LIQUIDITY_USD);
-    priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), listing: new JupiterTokenSource({ transport: t }), ...(Number.isFinite(minLiq) && minLiq > 0 ? { config: { minLiquidityUsd: minLiq } } : {}) });
+    // Abaixo de maxQuoteAgeMs (5 min): um relatório devolvido nunca tem cotação mais velha do que o motor aceitaria.
+    const staleRaw = env.KIRYAT_PRICE_SERVE_STALE_SECONDS, staleS = staleRaw === undefined || staleRaw.trim() === '' ? 240 : Number(staleRaw);
+    if (!Number.isFinite(staleS) || staleS < 0 || staleS > 290) throw new Error('KIRYAT_PRICE_SERVE_STALE_SECONDS deve ficar entre 0 e 290');
+    priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), listing: new JupiterTokenSource({ transport: t }), config: { serveStaleMs: staleS * 1000, ...(Number.isFinite(minLiq) && minLiq > 0 ? { minLiquidityUsd: minLiq } : {}) } });
   }
   // API padronizada por token: fachada sobre identidade, preço, pools e índice.
   const universal = priceEngine && poolDiscovery ? new UniversalApi({

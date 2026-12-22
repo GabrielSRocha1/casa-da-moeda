@@ -158,11 +158,12 @@
 ## ERR-021 — Ident não recebe o preço do Scan (SOURCE_TIMEOUT)
 - **Data:** 2026-12-22 · **Componente:** Kiryat Ident (fonte de preço `kiryat-scan`) ↔ Kiryat Scan (motor de preço)
 - **Erro:** no ensaio `integracao/motor-de-preco.ts`, a verificação "Kiryat Ident recebe do Scan o preço de mercado" falha; o Ident registra `SOURCE_ERROR / SOURCE_TIMEOUT` para a fonte `kiryat-scan`. Reproduzido 2 vezes.
-- **Causa raiz:** [HIPÓTESE] quando o Scan precisa recalcular o relatório (`/api/v1/price/tokens/{mint}`), a resposta passa dos 8 s de `sourceTimeoutMs` do Ident (`kiryat-identity-trust/src/price.js`). Com o cálculo pronto a rota responde em ≤ 0,3 s (medido). RPC público e limites de taxa por provedor (Fase 11) alongam o cálculo.
-- **Solução:** **ABERTO — não corrigido.** Opções: Scan responder com o último cálculo enquanto atualiza; tempo de espera maior para essa fonte no Ident; RPC dedicado.
-- **Arquivos:** `kiryat-identity-trust/src/price.js`, `kiryat-identity-trust/src/integrations/scan-price.js`, `kiryat-scan/src/price/engine.ts`
-- **Testes/validação:** `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/motor-de-preco.ts` → 27 ok, 1 FALHA (2026-12-22). As suítes offline não pegam: usam transporte simulado, sem latência.
-- **Prevenção:** rodar os ensaios ao vivo em toda homologação, não só as suítes offline.
+- **Causa raiz:** (confirmada pela correção) quando o Scan precisa recalcular o relatório (`/api/v1/price/tokens/{mint}`), a resposta passa dos 8 s de `sourceTimeoutMs` do Ident (`kiryat-identity-trust/src/price.js`). Com o cálculo pronto a rota responde em ≤ 0,3 s (medido). RPC público e limites de taxa por provedor (Fase 11) alongam o cálculo.
+- **Solução:** (1) Scan: com a descoberta de pools vencida, o motor devolve o último relatório (com o `generatedAt` original) e recalcula em segundo plano, por até `KIRYAT_PRICE_SERVE_STALE_SECONDS` (padrão 240 s no servidor, abaixo do limite de 5 min de idade das cotações; 0 desliga; no motor o padrão é desligado). (2) Ident: uma fonte pode declarar o próprio prazo (`timeoutMs`); a `kiryat-scan` usa os 20 s que já tinha no `fetch`, em vez dos 8 s gerais.
+- **Arquivos:** `kiryat-identity-trust/src/price.js`, `kiryat-identity-trust/src/integrations/scan-price.js`, `kiryat-scan/src/price/engine.ts`, `kiryat-scan/src/pools/discovery.ts`, `kiryat-scan/scripts/app.ts`
+- **Testes/validação:** `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/motor-de-preco.ts` → antes: 27 ok, 1 FALHA; depois da correção: todas ok, o Ident recebe o preço (2026-12-22). Testes novos: 4 em `kiryat-scan/tests/price.test.ts` (`serveStaleMs`) e 1 em `kiryat-identity-trust/test/scan-price-source.test.js`. Scan 645/645, Ident 177/177.
+- **Prevenção:** rodar os ensaios ao vivo em toda homologação, não só as suítes offline. **Limite que continua:** a PRIMEIRA consulta de um mint depois de o Scan iniciar ainda espera o cálculo completo (cerca de 20 s em RPC público).
+- **Soluções tentadas e DESCARTADAS:** devolver o relatório anterior sempre que houvesse um guardado quebrou 7 testes existentes (que exigem recálculo quando a descoberta está em dia); ligar por padrão dentro do motor quebrou 3. Ficou restrito à descoberta vencida e ligado só pela configuração do servidor.
 
 ## Modelo para novas entradas
 

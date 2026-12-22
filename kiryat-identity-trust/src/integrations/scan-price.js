@@ -15,6 +15,8 @@ export function kiryatScanSource({ baseUrl, fetchFn = globalThis.fetch, timeoutM
   const root = baseUrl.replace(/\/+$/, '');
   return {
     id: 'kiryat-scan', name: 'Kiryat Scan (pools conferidos on-chain)', kind: 'onchain_pool_engine',
+    // O primeiro cálculo do Scan lê a rede e pode passar do limite padrão por fonte; esta fonte espera o próprio prazo (ERR-021).
+    timeoutMs,
     async quote({ network, address }) {
       if (network !== 'solana') throw err('SOURCE_UNSUPPORTED_NETWORK', network);
       if (!B58.test(address)) throw err('INVALID_ADDRESS', 'Mint inválido.', 400);

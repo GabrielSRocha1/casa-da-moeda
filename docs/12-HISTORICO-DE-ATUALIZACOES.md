@@ -361,3 +361,9 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Staging:** incompleto. Não há staging provisionado; carteira de teste da devnet sem SOL (torneira do RPC fechada); o Scan não lê a devnet. Passos 1–3 com token de teste da devnet; 4–9 com tokens reais da mainnet.
 - **Parecer:** liberação para produção NÃO recomendada. Nenhum deploy, nenhum push, nenhum código de produto alterado.
 - **Entregas:** seis relatórios em `docs/` (final, testes, segurança, carteiras, manual de deploy, plano de rollback).
+
+## 2026-12-22 — Correção do ERR-021 (preço Scan → Ident)
+- **Mudança:** `kiryat-scan/src/price/engine.ts` (`serveStaleMs` + recálculo em segundo plano), `src/pools/discovery.ts` (`isFresh`), `scripts/app.ts` (`KIRYAT_PRICE_SERVE_STALE_SECONDS`, padrão 240); `kiryat-identity-trust/src/price.js` (prazo por fonte) e `src/integrations/scan-price.js`.
+- **Testes:** Scan tsc limpo, 645/645 (4 novos), build OK; Ident 177/177 (1 novo). Ao vivo: `integracao/motor-de-preco.ts` sem falha, o Ident recebeu o preço de mercado do BDC.
+- **Nenhum teste existente foi alterado.** Duas variantes da correção foram descartadas por quebrarem testes existentes (ver ERR-021).
+- **Limite que continua:** a primeira consulta de um mint após o início do Scan ainda espera o cálculo completo.

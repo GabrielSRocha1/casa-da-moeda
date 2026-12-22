@@ -4,6 +4,8 @@ Homologação final da integração Kiryat Bit + Kiryat Ident + Kiryat Scan + in
 
 ## Parecer
 
+> **Atualização, 22/12/2026:** a falha ERR-021 (item 2 abaixo) foi corrigida depois deste relatório e o ensaio ao vivo voltou a passar. Os itens 1 e 3 continuam valendo; o parecer não muda.
+
 **Liberação para produção: NÃO RECOMENDADA neste momento.** Não há falha crítica, mas a homologação está incompleta:
 
 1. **O teste real em staging não foi concluído.** Não existe staging, e não foi possível percorrer os nove passos com um único token de teste.

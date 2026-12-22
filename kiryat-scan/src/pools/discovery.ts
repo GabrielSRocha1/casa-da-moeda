@@ -226,6 +226,11 @@ export class PoolDiscovery {
   }
 
   /** Consulta sob demanda: devolve o que há se for recente; senão refaz. Só para mints acompanhados. */
+  /** A última descoberta deste mint ainda vale (`ensure` devolveria sem refazer a busca)? */
+  isFresh(mint: string): boolean {
+    const cur = this.get(mint);
+    return !!cur && this.clock.now() - Date.parse(cur.checkedAt) < this.o.maxAgeMs;
+  }
   async ensure(mint: string): Promise<TokenPools> {
     if (!B58.test(mint)) throw new ChainIntelError('invalid_address', 'mint is not a valid Solana address');
     if (!this.tracked().includes(mint)) throw new ChainIntelError('not_found', 'this mint is not tracked for pool discovery (not registered in Kiryat Ident nor listed by the operator)');

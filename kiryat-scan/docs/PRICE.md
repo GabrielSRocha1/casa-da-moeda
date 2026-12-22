@@ -117,6 +117,7 @@ Cotação com mais de 5 minutos não é usada. O que os provedores dizem do pró
 | `KIRYAT_PRICE` | provedores: `jupiter`, `raydium`, `dexscreener`, `birdeye`. Vazio = motor desligado. Exige `KIRYAT_POOLS` |
 | `KIRYAT_BIRDEYE_KEY_FILE` (ou `KIRYAT_BIRDEYE_KEY`) | chave da Birdeye, só se `birdeye` estiver ligado |
 | `KIRYAT_PRICE_MIN_LIQUIDITY_USD` | liquidez mínima de pool (padrão 1000) |
+| `KIRYAT_PRICE_SERVE_STALE_SECONDS` | por quanto tempo o último relatório é devolvido enquanto outro é recalculado em segundo plano, quando a descoberta de pools venceu (padrão 240; 0 a 290; 0 = sempre esperar). O relatório devolvido mantém o `generatedAt` original |
 | `KIRYAT_POOL_MAX_PER_TOKEN` | teto de pools conferidos por token (padrão 25; maior liquidez informada primeiro) |
 
 ## Kiryat Ident

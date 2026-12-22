@@ -358,3 +358,61 @@ test('API: /price/tokens/{mint} e /price/info; mint não acompanhado e motor des
   const off = await new ScanApp({ service }).handle({ method: 'GET', url: `/api/v1/price/tokens/${r.KT}`, headers: {}, ip: '9.9.9.9' });
   assert.equal(JSON.parse(off.body).error.code, 'not_configured');
 });
+
+// ───────────── ERR-021: devolver o último relatório enquanto recalcula ─────────────
+const settle = async () => { for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r)); };
+
+test('serveStaleMs: com a descoberta de pools vencida, devolve o relatório anterior na hora e recalcula em segundo plano', async () => {
+  const r = prig({ serveStaleMs: 240_000 });
+  r.pool();
+  const first = await r.e.report(r.KT) as any;
+  assert.equal(first.marketPrice.usd, '4');
+  for (const s of [r.a, r.b]) s.prices.set(r.WS, '60'); // SOL sobe: o preço novo seria US$ 4,8
+  r.clock.advance(130_000); // descoberta vencida (limite de 120 s)
+  const calls = r.a.calls;
+  const served = await r.e.report(r.KT) as any;
+  assert.equal(served.marketPrice.usd, '4');
+  assert.equal(served.generatedAt, first.generatedAt); // o horário original não é maquiado
+  assert.equal(r.a.calls, calls); // ninguém esperou pelos provedores
+  await settle();
+  const fresh = await r.e.report(r.KT) as any;
+  assert.equal(fresh.marketPrice.usd, '4.8');
+  assert.notEqual(fresh.generatedAt, first.generatedAt);
+});
+
+test('serveStaleMs: passado o prazo, a consulta espera o cálculo novo; desligado (padrão), sempre espera', async () => {
+  const r = prig({ serveStaleMs: 240_000 });
+  r.pool();
+  assert.equal((await r.e.report(r.KT) as any).marketPrice.usd, '4');
+  for (const s of [r.a, r.b]) s.prices.set(r.WS, '60');
+  r.clock.advance(250_000);
+  assert.equal((await r.e.report(r.KT) as any).marketPrice.usd, '4.8');
+
+  const off = prig();
+  off.pool();
+  assert.equal((await off.e.report(off.KT) as any).marketPrice.usd, '4');
+  for (const s of [off.a, off.b]) s.prices.set(off.WS, '60');
+  off.clock.advance(130_000);
+  assert.equal((await off.e.report(off.KT) as any).marketPrice.usd, '4.8');
+});
+
+test('serveStaleMs: rede fora do ar durante o recálculo em segundo plano não vira erro nem preço "atual" indevido', async () => {
+  const r = prig({ serveStaleMs: 240_000 });
+  r.pool();
+  const first = await r.e.report(r.KT) as any;
+  r.chain.down = true; r.clock.advance(130_000);
+  assert.equal((await r.e.report(r.KT) as any).generatedAt, first.generatedAt); // devolvido na hora
+  await settle();
+  assert.equal((await r.e.report(r.KT) as any).marketPrice.usd, '4'); // último valor lido; nada inventado
+  r.clock.advance(11 * 60_000); // fora do prazo: vale a regra de sempre (leitura antiga não é preço atual)
+  const late = await r.e.report(r.KT) as any;
+  assert.deepEqual([late.state, late.marketPrice.current], ['STALE_PRICE', false]);
+});
+
+test('serveStaleMs: mint que deixou de ser acompanhado não recebe relatório guardado', async () => {
+  const r = prig({ serveStaleMs: 240_000 });
+  r.pool();
+  await r.e.report(r.KT);
+  r.clock.advance(130_000);
+  await rejects(r.e.report(addr()), 'not_found');
+});

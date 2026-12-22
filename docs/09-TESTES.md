@@ -55,7 +55,7 @@ Build on-chain exige WSL + toolchain correta — ver [07-DEPLOY §8](07-DEPLOY.m
 ## Kiryat Scan (`kiryat-scan/`, node:test — sem rede)
 
 ```bash
-cd kiryat-scan && npm ci && npm test && npm run typecheck   # 490 testes offline
+cd kiryat-scan && npm ci && npm test && npm run typecheck   # 528 testes offline
 KIRYAT_NETWORKS_FILE=config/networks.public.json npm run smoke   # AO VIVO, nós reais (não roda no CI)
 ```
 Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
@@ -89,5 +89,7 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Backend: `tests/registry-creation.test.ts` (Fase 06) — API real do Bit + Ident real: criar → confirmar → registrar, espera pela finalização, reenvio, falha de comunicação, recusas da conferência on-chain, acesso; e o leitor on-chain com contas no layout real do SPL Token/Metaplex.
 - Ao vivo (devnet): `cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts` — cria um token novo se a carteira de teste (`integracao/.local/`) tiver SOL de teste; sem saldo, usa um token real já existente do contrato e avisa.
 - Scan: `tests/registry-sync.test.ts` (Fase 07) — Ident real em HTTP local: token registrado aparece, mint inválido rejeitado, alteração de metadados detectada, recuperação após falhas, logo validado, status, tela.
+- Scan: `tests/indexer-token.test.ts` (Fase 08) — cadeia simulada no formato do RPC: derivação, índice por token, só finalizado, mint inválido, interrupção (queda do RPC e gravação cortada), paginação, ordem no slot, reconciliação, reorganização no motor de blocos, API.
+- Ao vivo (mainnet, só leitura, Fase 08): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/indexador-token.ts [MINT]`.
 - Ao vivo (mainnet, só leitura, Fase 07): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts` (`--serve` deixa o Scan em 127.0.0.1:8190 para ver a tela).
 - Ao vivo (mainnet, só leitura): `cd backend && node --import tsx ../integracao/registro-ao-vivo.mts`.

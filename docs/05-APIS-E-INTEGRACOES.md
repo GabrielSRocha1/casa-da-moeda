@@ -132,4 +132,6 @@ integrar um PSP real, implementar verificação de assinatura do provedor
 
 **Identificação no Scan (Fase 07)** — o Scan lê a listagem do Ident (`GET /api/v1/service/registry/assets`, escopo `tokens:read`), confere cada mint na Solana e expõe `GET /api/v1/registry/identified`, `/registry/sync`, `/registry/assets/{rede}/{mint}` (com `status` e `identified`), `…/history` e `…/logo`. Status: `IDENTIFIED`, `INDEXED`, `VERIFIED_BY_KIRYAT`, `UNVERIFIED`, `SUSPENDED`. Consumidor: a própria interface do Scan (`/identified` e página do token).
 
+**Índice por token no Scan (Fase 08)** — `GET /api/v1/index/tokens`, `/index/tokens/{mint}` e `…/transactions`, `/transfers`, `/accounts`, `/holders`, `/supply`, `/trades`, `/pools`, `/liquidity`, `/programs`, `/reconciliation`. Só leitura, só transações finalizadas, só para mints listados em `KIRYAT_INDEX_TOKENS`. Ainda sem consumidor (nenhuma tela chama estas rotas). Detalhes em `kiryat-scan/docs/INDEXER.md`.
+
 Contrato completo em [contratos/kutr/v1/README.md](../contratos/kutr/v1/README.md). No backend: `src/modules/registry/` — `IdentClient` (OAuth `private_key_jwt`), `RegistryOutbox` (fila com reenvio). Desligado por padrão (`IDENT_ENABLED`); **nenhuma rota do site chama isto ainda**.

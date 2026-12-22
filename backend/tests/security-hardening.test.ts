@@ -7,6 +7,7 @@ import { originNetwork } from '../src/modules/auth/throttle.service.js';
 import { SolanaDeliveryVerifier, type DeliveryVerifier } from '../src/modules/p2p/custody/delivery-verifier.js';
 import type { EmailSender } from '../src/modules/verification/email-sender.js';
 import { buildTestApp, solanaAddress, validCpf } from './helpers.js';
+import { safeToolUrl } from '../src/modules/access/access.routes.js';
 
 /**
  * Blindagem (docs/08-SEGURANCA.md): bloqueio progressivo 2 h / 9 h / 24 h, sessão
@@ -376,5 +377,45 @@ describe('MFA obrigatório no painel KUSP', () => {
     } finally {
       await livre.close();
     }
+  });
+});
+
+describe('links das ferramentas Kiryat (Scan / Identity) na home', () => {
+  it('só administrador recebe os endereços; sem login 401, conta comum 403', async () => {
+    const adminEmail = 'chefe-ferramentas@exemplo.com';
+    const ctx = await buildTestApp({ ADMIN_EMAILS: adminEmail, KIRYAT_SCAN_URL: 'https://scan.exemplo.com', KIRYAT_IDENTITY_URL: 'javascript:alert(1)' });
+    try {
+      const admin = (await request(ctx.app).post('/api/auth/register').send(registerBody({ email: adminEmail }))).body.data.token;
+      const comum = (await request(ctx.app).post('/api/auth/register').send(registerBody())).body.data.token;
+      expect((await request(ctx.app).get('/api/access/ferramentas')).status).toBe(401);
+      const negado = await request(ctx.app).get('/api/access/ferramentas').set('Authorization', `Bearer ${comum}`);
+      expect(negado.status).toBe(403);
+      expect(negado.body.error.code).toBe('ADMIN_FORBIDDEN');
+      expect(JSON.stringify(negado.body)).not.toContain('scan.exemplo.com');
+      const ok = await request(ctx.app).get('/api/access/ferramentas').set('Authorization', `Bearer ${admin}`);
+      expect(ok.status).toBe(200);
+      // endereço que não é http(s) nunca é entregue (o link correspondente fica escondido)
+      expect(ok.body.data).toEqual({ allowed: true, tools: { scan: 'https://scan.exemplo.com/', identity: null } });
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  it('sem endereço configurado o administrador recebe null (nenhum link inventado)', async () => {
+    const adminEmail = 'chefe-sem-url@exemplo.com';
+    const ctx = await buildTestApp({ ADMIN_EMAILS: adminEmail });
+    try {
+      const admin = (await request(ctx.app).post('/api/auth/register').send(registerBody({ email: adminEmail }))).body.data.token;
+      const ok = await request(ctx.app).get('/api/access/ferramentas').set('Authorization', `Bearer ${admin}`);
+      expect(ok.body.data.tools).toEqual({ scan: null, identity: null });
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  it('safeToolUrl aceita só URL absoluta http(s)', () => {
+    expect(safeToolUrl('https://scan.kiryatbit.com')).toBe('https://scan.kiryatbit.com/');
+    expect(safeToolUrl(' http://127.0.0.1:8080 ')).toBe('http://127.0.0.1:8080/');
+    for (const bad of [undefined, '', '   ', '/scan', 'scan.kiryatbit.com', 'javascript:alert(1)', 'data:text/html,x']) expect(safeToolUrl(bad)).toBeNull();
   });
 });

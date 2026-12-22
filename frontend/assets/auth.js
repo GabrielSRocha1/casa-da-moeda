@@ -288,6 +288,24 @@
       if (res.ok) links.forEach((el) => { el.classList.remove('hidden'); el.style.display = ''; });
     },
 
+    /**
+     * Revela os links do Kiryat Scan ([data-scan-link]) e do Identity & Trust ([data-identity-link]) só para administradores.
+     * O endereço vem do servidor (GET /api/access/ferramentas); ferramenta sem endereço configurado continua escondida.
+     */
+    async revealAdminToolLinks() {
+      const sel = { scan: '[data-scan-link]', identity: '[data-identity-link]' };
+      if (!document.querySelector(sel.scan + ',' + sel.identity)) return;
+      const s = loadSession();
+      if (!s || !s.token) return; // sem login → permanecem escondidos
+      const res = await callApi('/api/access/ferramentas', undefined, { method: 'GET', token: s.token });
+      if (!res.ok || !res.data || !res.data.tools) return;
+      Object.keys(sel).forEach((k) => {
+        const url = res.data.tools[k];
+        if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+        document.querySelectorAll(sel[k]).forEach((el) => { el.setAttribute('href', url); el.classList.remove('hidden'); el.style.display = ''; });
+      });
+    },
+
     logout() {
       const s = loadSession();
       if (s && s.token) { callApi('/api/auth/logout', {}, { token: s.token }); } // revoga no servidor (sem bloquear a UI)

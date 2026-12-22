@@ -172,6 +172,22 @@ const EnvSchema = z
     AUTH_THROTTLE_ENABLED: bool(true),
     // E-mails autorizados a ver a página do contrato (contrato.html). Ex.: CONTRATO_EMAILS=voce@dominio.com
     CONTRATO_EMAILS: csv(''),
+    /**
+     * Endereços (https) das ferramentas Kiryat hospedadas à parte. Só são entregues a administradores
+     * (GET /api/access/ferramentas) para a home mostrar os links. Vazio = o link não aparece para ninguém.
+     */
+    KIRYAT_SCAN_URL: z.string().optional().default(''),
+    KIRYAT_IDENTITY_URL: z.string().optional().default(''),
+
+    // ---------------------------------------------------------------- Kiryat Universal Token Registry (integração com o Ident)
+    /** Liga o envio de eventos do registro de tokens ao Kiryat Ident. Desligado por padrão: nada é enviado. */
+    IDENT_ENABLED: bool(false),
+    /** URL base do Kiryat Ident (igual ao KIRYAT_PUBLIC_URL dele). https obrigatório em produção. */
+    IDENT_API_URL: z.string().url().optional(),
+    /** Identificador deste sistema como cliente de serviço no Ident (ex.: kiryat-bit). */
+    IDENT_CLIENT_ID: z.string().min(3).max(40).optional(),
+    /** Chave privada Ed25519 (PEM; "\\n" literais são aceitos) usada para assinar a assertiva OAuth. Só no servidor. */
+    IDENT_CLIENT_PRIVATE_KEY: z.string().optional(),
 
     // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
     /** Liga/desliga as rotas /api/kusp (módulos aditivos; não afeta nada existente). */
@@ -193,6 +209,15 @@ const EnvSchema = z
     KUSP_REDEMPTION_MAX_PER_USER_DAY_BASE: z.coerce.number().int().min(0).default(0),
   })
   .transform((env, ctx) => {
+    if (env.IDENT_ENABLED) {
+      for (const k of ['IDENT_API_URL', 'IDENT_CLIENT_ID', 'IDENT_CLIENT_PRIVATE_KEY'] as const) {
+        if (!env[k]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: 'obrigatório quando IDENT_ENABLED=true' });
+      }
+      const identProd = env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+      if (identProd && env.IDENT_API_URL && !env.IDENT_API_URL.startsWith('https://')) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['IDENT_API_URL'], message: 'https obrigatório em produção' });
+      }
+    }
     // Em produção o segredo do webhook é obrigatório e não pode ser o valor de exemplo.
     let secret = env.WEBHOOK_SECRET;
     if (!secret) {

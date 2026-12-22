@@ -252,7 +252,7 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use('/api/b2b', b2bRoutes(b2b, guards));
   app.use('/api/verification', verificationRoutes(verification, guards));
   app.use('/api/kyc', kycRoutes(kyc, auth, guards, { adminGuard, audit: authAudit }));
-  app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS));
+  app.use('/api/access', accessRoutes(auth, env.CONTRATO_EMAILS, { adminEmails: env.ADMIN_EMAILS, scanUrl: env.KIRYAT_SCAN_URL, identityUrl: env.KIRYAT_IDENTITY_URL }));
   app.use('/api/auth', authRoutes(auth, verification, guards, { throttle: authThrottle, audit: authAudit, mfa, registerEmailCodeRequired: env.REGISTER_EMAIL_CODE_REQUIRED, notifyLock }));
 
   // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)

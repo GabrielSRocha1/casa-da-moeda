@@ -21,6 +21,8 @@ export interface IndexedPool {
   poolOwner: string;
   program: string;
   venue: string | null;
+  /** amm: programa AMM do catálogo. platform-vault: cofre da plataforma (NÃO é liquidez de negociação). unknown-program: programa fora do catálogo. */
+  category: 'amm' | 'platform-vault' | 'unknown-program';
   /** Reservas = último saldo indexado de cada cofre. */
   reserves: { vault: string; mint: string; decimals: number | null; amount: string; height: string }[];
   swaps: number;
@@ -148,7 +150,7 @@ export class TokenIndexQuery {
     const m = new Map<string, IndexedPool & { vaults: Map<string, string> }>();
     const touch = (r: { pool: string; poolOwner: string; program: string; venue: string | null; height: string }, legs: { vault: string; mint: string }[]): IndexedPool & { vaults: Map<string, string> } => {
       let p = m.get(r.pool);
-      if (!p) { p = { pool: r.pool, poolOwner: r.poolOwner, program: r.program, venue: r.venue, reserves: [], swaps: 0, deposits: 0, withdrawals: 0, firstHeight: r.height, lastHeight: r.height, vaults: new Map() }; m.set(r.pool, p); }
+      if (!p) { p = { pool: r.pool, poolOwner: r.poolOwner, program: r.program, venue: r.venue, category: this.catalog.isAmm(r.program) ? 'amm' : this.catalog.get(r.program)?.kind === 'platform' ? 'platform-vault' : 'unknown-program', reserves: [], swaps: 0, deposits: 0, withdrawals: 0, firstHeight: r.height, lastHeight: r.height, vaults: new Map() }; m.set(r.pool, p); }
       if (BigInt(r.height) < BigInt(p.firstHeight)) p.firstHeight = r.height;
       if (BigInt(r.height) > BigInt(p.lastHeight)) p.lastHeight = r.height;
       for (const l of legs) p.vaults.set(l.vault, l.mint);

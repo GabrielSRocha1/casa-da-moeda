@@ -243,6 +243,7 @@ export function buildRoutes(k, options = {}) {
 
   // liquidez
   A('POST', T + '/pools', 'liquidity.write', 'Registrar pool', ({ k, params, body, user }) => ({ status: 201, body: k.liquidity.addPool(resolveToken(k, params).key, body, user.id) }));
+  A('POST', T + '/pools/discover', 'liquidity.write', 'Buscar pools AMM no Kiryat Scan e conferir cada um na rede', async ({ k, params, user }) => ({ body: await k.liquidity.syncDiscovered(resolveToken(k, params).key, user.id) }));
   A('POST', T + '/pools/:poolId/refresh', 'liquidity.write', 'Ler reservas do pool on-chain/adapter', async ({ k, params, user }) => ({ body: await k.liquidity.refreshPool(resolveToken(k, params).key, params.poolId, user.id) }), { noBody: true });
   A('POST', T + '/pools/:poolId/reserves', 'liquidity.write', 'Informar reservas do pool manualmente (marcadas não verificadas)', ({ k, params, body, user }) => ({ body: k.liquidity.setManualReserves(resolveToken(k, params).key, params.poolId, body, user.id) }));
   A('PUT', T + '/redemption-terms', 'liquidity.write', 'Definir condições de resgate', ({ k, params, body, user }) => ({ body: k.liquidity.setRedemptionTerms(resolveToken(k, params).key, body, user.id) }));

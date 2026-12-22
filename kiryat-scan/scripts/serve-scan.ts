@@ -5,7 +5,7 @@
  */
 import { buildScan } from './app.ts';
 
-const { app, networks, registrySync, registrySyncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes } = buildScan(process.env, { host: process.env.KIRYAT_SCAN_HOST ?? '127.0.0.1', port: Number(process.env.KIRYAT_SCAN_PORT ?? 8080) });
+const { app, networks, registrySync, registrySyncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes, poolDiscovery, poolSyncSeconds } = buildScan(process.env, { host: process.env.KIRYAT_SCAN_HOST ?? '127.0.0.1', port: Number(process.env.KIRYAT_SCAN_PORT ?? 8080) });
 const { host, port } = await app.listen();
 process.stdout.write(`Kiryat Scan em http://${host}:${port} (redes configuradas: ${networks.map((n) => n.networkId).join(', ')})\n`);
 // Processo residente: mantém a identidade sincronizada em segundo plano. (Em serverless a sincronização ocorre sob demanda.)
@@ -23,5 +23,6 @@ if (tokenFollower) {
     setTimeout(() => { void all(); }, indexPollSeconds * 1000).unref(); // primeira conferência logo depois de subir
   }
 }
-const stop = async (): Promise<void> => { if (reconTimer) clearInterval(reconTimer); await tokenFollower?.stop(); registrySync?.stop(); await app.close(); process.exit(0); };
+if (poolDiscovery) { poolDiscovery.start(poolSyncSeconds * 1000); process.stdout.write(`Pools AMM: descoberta a cada ${poolSyncSeconds} s (fontes: ${poolDiscovery.status().sources.join(', ')}; cada pool é conferido na rede)\n`); }
+const stop = async (): Promise<void> => { poolDiscovery?.stop(); if (reconTimer) clearInterval(reconTimer); await tokenFollower?.stop(); registrySync?.stop(); await app.close(); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);

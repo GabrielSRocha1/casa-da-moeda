@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Servidor de produção/staging. Toda configuração vem do ambiente; nenhum segredo é logado.
 import fs from 'node:fs';
+import { createScanPoolFeed } from './integrations/scan-pools.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Store } from './core/store.js';
@@ -57,6 +58,7 @@ export function buildFromEnv() {
     chainReaders: createChainReaders({ rpcUrls: rpcUrls(), dasUrl: env.KIRYAT_SOLANA_DAS_URL ?? null }),
     minRedundancy: Number(env.KIRYAT_MIN_REDUNDANCY ?? 2),
     serviceAuth: loadServiceAuth(),
+    ...(env.KIRYAT_SCAN_URL ? { poolFeed: createScanPoolFeed({ baseUrl: env.KIRYAT_SCAN_URL }) } : {}),
   });
   return { k, app: createApp(k, { trustProxy: env.KIRYAT_TRUST_PROXY === '1', proxyHops: Number(env.KIRYAT_PROXY_HOPS ?? 1), requireTls: prod ? env.KIRYAT_REQUIRE_TLS !== '0' : env.KIRYAT_REQUIRE_TLS === '1' }) };
 }

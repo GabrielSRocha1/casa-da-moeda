@@ -401,6 +401,9 @@ async function pageToken(sig, n, id, q) {
     // Identidade Kiryat (registro oficial conferido na rede). Opcional: sem o módulo, a página segue igual.
     const idCard = window.KIRYAT_PAGES && window.KIRYAT_PAGES.identityCard ? await window.KIRYAT_PAGES.identityCard(UI, sig, n, p.id).catch(() => null) : null;
     if (idCard) out.append(idCard);
+    // Pools AMM conferidos na rede (opcional; preenche depois, sem travar a página).
+    const poolsCard = window.KIRYAT_PAGES && window.KIRYAT_PAGES.poolsCard ? window.KIRYAT_PAGES.poolsCard(UI, sig, n, p.id) : null;
+    if (poolsCard) out.append(poolsCard);
     out.append(h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', {}, 'Identidade')), kv([['Contrato', mono(p.id, href(n, 'contract', p.id))], ['Rede', info.name || n], factRow('Padrão', I.standard), factRow('Nome (autodeclarado)', I.name), factRow('Símbolo (autodeclarado)', I.symbol), factRow('Casas decimais', I.decimals)])));
     out.append(h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', {}, 'Supply')), kv([factRow('Supply total', S.total, (a) => amt(a)), factRow('Em endereços de queima', S.burned, (a) => amt(a)), factRow('Supply circulante', S.circulating, (c) => h('span', {}, amt(c.amount), ' ', h('span', { class: 'muted' }, c.method === 'upper-bound' ? '(limite superior — não verificado)' : c.method === 'third-party' ? '(informado por terceiros)' : '(total − queimado − bloqueado)')))])));
     const H = p.holders;

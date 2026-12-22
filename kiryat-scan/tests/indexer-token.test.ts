@@ -251,6 +251,7 @@ test('indexa um token desde a criação: transações, transferências, contas, 
   const [pool] = q.pools(KMINT);
   assert.deepEqual([pool!.venue, pool!.swaps, pool!.deposits, pool!.withdrawals, pool!.firstHeight, pool!.lastHeight], ['Raydium CPMM', 2, 1, 1, '150', '180']);
   assert.deepEqual(pool!.reserves.map((r) => [r.vault, r.amount]).sort(), [[V_TOK, '306000000'], [V_USD, real.get(V_USD)!.amount]].sort());
+  assert.equal(pool!.category, 'amm'); // programa AMM do catálogo (cofre da plataforma viria como 'platform-vault')
   assert.deepEqual(q.liquidity(KMINT).items.map((x) => x.kind), ['withdraw', 'deposit']);
   const progs = q.programs(KMINT);
   assert.deepEqual(progs.find((p) => p.program === CPMM), { program: CPMM, name: 'Raydium CPMM', kind: 'amm', transactions: 4, firstHeight: '150', lastHeight: '180' });

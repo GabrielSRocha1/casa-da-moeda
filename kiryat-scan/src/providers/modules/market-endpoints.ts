@@ -5,4 +5,6 @@ export const MARKET_ENDPOINTS = {
   okx: 'https://www.okx.com',
   jupiter: 'https://lite-api.jup.ag/swap/v1',
   coingecko: 'https://api.coingecko.com/api/v3',
+  raydium: 'https://api-v3.raydium.io',
+  dexscreener: 'https://api.dexscreener.com',
 } as const;

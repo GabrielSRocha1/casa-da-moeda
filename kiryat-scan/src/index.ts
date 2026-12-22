@@ -53,3 +53,6 @@ export * from './market/index.ts';
 
 // Kiryat Universal Token Registry: leitura autenticada do Kiryat Ident + status de indexação do Scan.
 export * from './registry/index.ts';
+
+// ── Pools AMM (descoberta + conferência on-chain) ──
+export * from './pools/index.ts';

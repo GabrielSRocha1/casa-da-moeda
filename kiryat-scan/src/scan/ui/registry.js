@@ -34,6 +34,55 @@
   window.KIRYAT_PAGES = window.KIRYAT_PAGES || {};
 
   /* Cartão de identidade dentro da página do token. Nunca derruba a página: sem módulo configurado, devolve null. */
+  /** Cartão "Pools AMM" da página do token. Só aparece quando o módulo está ligado e o mint é acompanhado. Preenche sem travar a página. */
+  var PSTATUS = { POOLS_FOUND: ['Pool localizado', 'ok'], POOL_NOT_FOUND: ['POOL_NOT_FOUND · nenhum pool', 'na'], UNAVAILABLE: ['Consulta indisponível', 'bad'] };
+  var OPK = { buy: 'Compra', sell: 'Venda', add_liquidity: 'Depósito de liquidez', remove_liquidity: 'Retirada de liquidez' };
+  window.KIRYAT_PAGES.poolsCard = function (ui, sig, network, mint) {
+    if (network !== 'solana') return null;
+    var h = ui.h, card = h('section', { class: 'card', hidden: true }, h('div', { class: 'hd' }, h('h2', {}, 'Pools AMM')));
+    var addr = function (a) { return ui.mono(a, '/n/solana/address/' + ui.enc(a)); };
+    var quoted = function (list, prefix) { return list && list.length ? list.map(function (q) { return prefix + q.value + ' (fonte: ' + q.source + ')'; }).join(' · ') : null; };
+    ui.api('/pools/tokens/' + ui.enc(mint), {}, sig).then(function (d) {
+      if (!d || !d.status) return;
+      var st = PSTATUS[d.status] || [d.status, 'na'];
+      card.hidden = false;
+      card.querySelector('.hd').append(ui.pill(st[0], st[1], d.statusMeaning), d.stale ? ui.pill('desatualizado', 'na', 'A última consulta não concluiu; os dados são da anterior.') : '');
+      card.append(h('p', { class: 'muted' }, d.statusMeaning));
+      (d.pools || []).forEach(function (p) {
+        var r = p.reserves;
+        card.append(h('h3', {}, p.protocol), ui.kv([
+          ['Pool ID', addr(p.poolId)],
+          ['Programa AMM', h('span', {}, addr(p.programId), ' ', ui.pill('conferido na rede', 'ok', 'O dono da conta do pool, lido na rede, é este programa.'))],
+          ['Reserva do token', h('span', {}, ui.group(r.token.amount), ' · cofre ', addr(r.token.vault))],
+          ['Reserva do outro ativo', h('span', {}, ui.group(r.counter.amount), ' · ', addr(r.counter.mint), ' · cofre ', addr(r.counter.vault))],
+          ['Preço pelas reservas', p.price.fromReserves ? p.price.fromReserves + ' do outro ativo por token' : (p.price.fromReservesNote || ui.NA())],
+          ['Preço em fonte externa', quoted(p.price.external, '') || ui.NA()],
+          ['Liquidez em dólar', quoted(p.liquidityUsd, 'US$ ') || ui.NA()],
+          ['Lido no slot', p.validation.slot + (p.validation.stale ? ' (leitura anterior)' : '')]
+        ]));
+        if (p.operations && p.operations.length) card.append(ui.table([
+          { l: 'Operação', r: function (o) { return OPK[o.kind] || o.kind; } },
+          { l: 'Token', r: function (o) { return h('span', { class: 'mono' }, o.tokenRaw); } },
+          { l: 'Outro ativo', r: function (o) { return h('span', { class: 'mono' }, o.counterRaw); } },
+          { l: 'Preço', r: function (o) { return o.price || '—'; } },
+          { l: 'Transação', r: function (o) { return ui.mono(o.signature, '/n/solana/tx/' + ui.enc(o.signature)); } }
+        ], p.operations, ''));
+      });
+      var a = d.assets;
+      if (a) card.append(h('h3', {}, 'Onde está o supply'), ui.kv([
+        ['Liquidez em pools AMM', ui.group(a.poolLiquidity.amount)],
+        ['Cofre da plataforma (não é liquidez de negociação)', ui.group(a.platformVaultReserves.amount)],
+        ['Carteiras', ui.group(a.walletBalances.amount)],
+        ['Outros programas / não classificado', ui.group(a.otherPrograms.amount) + ' / ' + ui.group(a.unknownOwners.amount)],
+        ['Contas não examinadas', ui.group(a.notExamined.amount)],
+        ['Supply total', ui.group(a.totalSupply.amount)]
+      ]), h('p', { class: 'muted' }, a.note));
+      if (d.rejected && d.rejected.length) card.append(h('p', { class: 'muted' }, d.rejected.length + ' indicação(ões) de fonte externa recusada(s) na conferência on-chain.'));
+      card.append(h('p', { class: 'muted' }, d.notice));
+    }).catch(function () { /* módulo desligado ou mint não acompanhado: o cartão não aparece */ });
+    return card;
+  };
+
   window.KIRYAT_PAGES.identityCard = async function (ui, sig, network, mint) {
     var h = ui.h, d;
     try { d = await ui.api('/registry/assets/' + ui.enc(network) + '/' + ui.enc(mint), {}, sig); } catch (e) { return null; }

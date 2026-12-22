@@ -2,7 +2,10 @@
 // Distingue LIQUIDEZ DE NEGOCIAÇÃO (pools/DEX) de RECURSOS DISPONÍVEIS PARA RESGATE (reservas do emissor).
 // Nunca afirma "liquidez suficiente": apenas expõe métricas, impacto de preço calculável e limitações.
 import { err, assert } from './core/errors.js';
-import { randomId } from './core/crypto.js';
+import { randomId, base58Encode } from './core/crypto.js';
+
+const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+const COUNTER_SYMBOL = { 'wrapped-sol': 'SOL', 'usd-stable': 'USD' };
 import { rawToScaled, fmtDec } from './core/decimal.js';
 
 /** Impacto de preço em pool de produto constante (x*y=k) com taxa em bps. Retorna null se não calculável. */
@@ -24,8 +27,8 @@ export function constantProductImpact({ baseReserve, quoteReserve, feeBps = 30, 
 }
 
 export class LiquidityService {
-  constructor({ store, audit, clock, tokens, networks, chainReaders = {}, poolAdapter = null, reserves = null, config = {} }) {
-    Object.assign(this, { store, audit, clock, tokens, networks, chainReaders, poolAdapter, reserves });
+  constructor({ store, audit, clock, tokens, networks, chainReaders = {}, poolAdapter = null, poolFeed = null, reserves = null, config = {} }) {
+    Object.assign(this, { store, audit, clock, tokens, networks, chainReaders, poolAdapter, poolFeed, reserves });
     this.cfg = { maxPoolAgeMs: 60 * 60_000, tradeSizesQuote: [100, 1_000, 10_000, 100_000], highImpactPct: 2, ...config };
   }
   #now() { return new Date(this.clock()).toISOString(); }
@@ -88,6 +91,52 @@ export class LiquidityService {
     return p;
   }
 
+  /** Lê uma conta de token na rede (finalized) e devolve mint e saldo, ou null se não for uma conta de token. */
+  async #readVault(address) {
+    const a = await this.chainReaders.solana.readAccountRaw({ network: 'solana', address, dataLength: 72 });
+    if (!a || !TOKEN_PROGRAMS.includes(a.owner) || a.data.length < 72) return null;
+    return { mint: base58Encode(a.data.subarray(0, 32)), raw: a.data.readBigUInt64LE(64).toString(), slot: a.slot };
+  }
+
+  /**
+   * Pools AMM descobertos pelo Kiryat Scan. O Scan só é LIDO (API pública); cada pool indicado é conferido de novo aqui,
+   * com o leitor de rede do próprio Ident: a conta do pool existe, pertence ao programa informado e os dois cofres são
+   * contas de token dos mints esperados. Só então o pool é registrado, com o saldo que o IDENT leu. Pool que não passa
+   * não é registrado. Um pool descoberto NÃO vira endereço verificado do token (isso exige prova de controle).
+   */
+  async syncDiscovered(key, actor = 'system') {
+    const t = this.tokens.getByKey(key);
+    if (!this.poolFeed) throw err('POOL_DISCOVERY_NOT_CONFIGURED', 'Descoberta de pools não configurada (KIRYAT_SCAN_URL).', 501);
+    if (t.network !== 'solana') throw err('POOL_DISCOVERY_UNSUPPORTED_NETWORK', 'A descoberta de pools cobre apenas a rede solana.', 422);
+    if (!this.chainReaders.solana?.readAccountRaw) throw err('POOL_READER_NOT_AVAILABLE', 'Sem leitor da Solana para conferir os pools.', 501);
+    const feed = await this.poolFeed.forToken(t.address);
+    const doc = this.#pools(key);
+    const now = this.#now();
+    const accepted = []; const rejected = [];
+    for (const p of feed.pools) {
+      const acct = await this.chainReaders.solana.readAccountRaw({ network: 'solana', address: p.poolId, dataLength: 1 });
+      if (!acct) { rejected.push({ poolId: p.poolId, reason: 'pool_account_not_found' }); continue; }
+      if (acct.owner !== p.programId) { rejected.push({ poolId: p.poolId, reason: 'program_mismatch', detail: `rede: ${acct.owner}` }); continue; }
+      const [tv, cv] = [await this.#readVault(p.token.vault), await this.#readVault(p.counter.vault)];
+      if (!tv || !cv || tv.mint !== t.address || cv.mint !== p.counter.mint) { rejected.push({ poolId: p.poolId, reason: 'vault_mismatch' }); continue; }
+      let pool = doc.pools.find((x) => x.network === 'solana' && x.address === p.poolId);
+      if (!pool) {
+        pool = { id: randomId('kpool', 6), network: 'solana', address: p.poolId, protocol: p.protocol, model: p.model, feeBps: null,
+          pair: { base: { symbol: t.symbol, address: t.address, decimals: p.token.decimals }, quote: { symbol: COUNTER_SYMBOL[p.counter.kind] ?? p.counter.mint.slice(0, 4), address: p.counter.mint, decimals: p.counter.decimals, usdPerUnit: null } },
+          reserves: null, volume24hUsd: null, redemptionLinked: false, addedAt: now };
+        doc.pools.push(pool);
+      }
+      pool.reserves = { baseRaw: tv.raw, quoteRaw: cv.raw, asOf: now, source: 'onchain:kiryat-ident', verified: true, slot: tv.slot };
+      pool.discovery = { source: this.poolFeed.name, programId: p.programId, baseVault: p.token.vault, quoteVault: p.counter.vault, firstSeenAt: pool.discovery?.firstSeenAt ?? now, lastSeenAt: now };
+      accepted.push(pool.id);
+    }
+    // POOL_NOT_FOUND só é registrado quando o Scan concluiu a consulta; "indisponível" ou "não acompanhado" não apagam nada
+    doc.discovery = { source: this.poolFeed.name, status: feed.status, scanCheckedAt: feed.checkedAt, checkedAt: now, accepted: accepted.length, rejected };
+    this.store.put('liquidityPools', key, doc);
+    this.audit.record({ actor, action: 'liquidity.pools_discovered', target: key, details: { status: feed.status, accepted: accepted.length, rejected: rejected.length } });
+    return { status: feed.status, accepted: doc.pools.filter((x) => accepted.includes(x.id)), rejected, checkedAt: now };
+  }
+
   setRedemptionTerms(key, terms, actor) {
     assert(Array.isArray(terms.conditions) && terms.conditions.length, 'INVALID_TERMS', 'Informe conditions (lista).');
     const t = this.tokens.getByKey(key);
@@ -111,6 +160,7 @@ export class LiquidityService {
         const ageMs = now - Date.parse(rv.asOf);
         if (ageMs > this.cfg.maxPoolAgeMs) pl.push({ code: 'STALE_POOL_DATA', ageSeconds: Math.round(ageMs / 1000) });
         if (!rv.verified) pl.push({ code: 'RESERVES_NOT_VERIFIED_ONCHAIN', message: 'Reservas do pool informadas manualmente.' });
+        if (p.discovery) pl.push({ code: 'POOL_ADDRESS_NOT_PROVEN_BY_ISSUER', message: 'Pool localizado automaticamente e conferido na rede; o emissor não provou controle sobre ele.' });
         const usd = p.pair.quote.usdPerUnit != null ? Number(p.pair.quote.usdPerUnit) : null;
         if (p.model === 'constant_product' && usd) {
           depth = { model: 'constant_product', feeBps: p.feeBps ?? 30, quoteUsdPerUnit: p.pair.quote.usdPerUnit, quoteLiquidityUsd: Number((quote * usd).toFixed(2)), levels: [] };
@@ -125,7 +175,9 @@ export class LiquidityService {
       const verifiedAddr = t.pools.find((a) => a.network === p.network && a.address === p.address)?.verification.status === 'verified';
       return { id: p.id, network: p.network, address: p.address, protocol: p.protocol, model: p.model, addressVerified: verifiedAddr, pair: { base: p.pair.base.symbol, quote: p.pair.quote.symbol }, reserves: reservesView, depth, volume24h: p.volume24hUsd, redemptionLinked: p.redemptionLinked, lastUpdate: rv?.asOf ?? null };
     });
+    const disc = this.#pools(key).discovery ?? null;
     if (!pools.length) limitations.push({ code: 'NO_POOL_REGISTERED', message: 'Nenhum pool registrado: não há dados de liquidez de negociação.' });
+    if (!pools.length && disc?.status === 'POOL_NOT_FOUND') limitations.push({ code: 'POOL_NOT_FOUND', message: 'A busca automática concluiu e não encontrou pool AMM deste token.', checkedAt: disc.checkedAt });
     if (pools.length === 1) limitations.push({ code: 'SINGLE_POOL', message: 'Apenas um pool registrado.' });
 
     const terms = this.store.get('redemptionTerms', key);
@@ -134,7 +186,7 @@ export class LiquidityService {
     if (!rep) limitations.push({ code: 'NO_PUBLISHED_RESERVES_REPORT', message: 'Sem relatório de reservas publicado: recursos de resgate não confirmados.' });
     return {
       token: { key: t.key, symbol: t.symbol, network: t.network },
-      tradingLiquidity: { pools },
+      tradingLiquidity: { pools, discovery: disc ? { source: disc.source, status: disc.status, checkedAt: disc.checkedAt, accepted: disc.accepted, rejected: disc.rejected.length } : null },
       redemption: {
         terms: terms ?? null,
         fundsAvailableForRedemptionUsd: rep ? rep.redemptionLiquidity.fundsAvailableForRedemptionUsd : null,

@@ -28,11 +28,17 @@
  *   KIRYAT_INDEX_POLL_SECONDS       intervalo entre ciclos do índice (padrão 30, mínimo 5)
  *   KIRYAT_INDEX_RECONCILE_MINUTES  intervalo da reconciliação com a rede (padrão 60; 0 desliga)
  *
+ *   KIRYAT_POOLS          raydium,dexscreener,jupiter — liga a descoberta de pools AMM dos tokens registrados no Kiryat Ident.
+ *                         As fontes só dão pistas; cada pool é conferido na rede (endpoints da rede "solana"). Só leitura.
+ *   KIRYAT_POOL_TOKENS    mints extras a acompanhar (separados por vírgula), além dos registrados no Ident
+ *   KIRYAT_POOL_SYNC_SECONDS  intervalo da descoberta (padrão 300, mínimo 60). Estado em <KIRYAT_DATA_DIR>/pools/pools.json
+ *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FilePoolStore, PoolDiscovery, PoolsView, RaydiumPoolSource, DexScreenerPoolSource, JupiterRouteSource, type PoolLeadSource } from '../src/pools/index.ts';
 import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
@@ -50,7 +56,7 @@ export function loadNetworks(env: Env): NetworkConfig[] {
   return networks as NetworkConfig[];
 }
 
-export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number; /** Índice por token (só com KIRYAT_INDEX_TOKENS). */ tokenFollower: TokenFollower | undefined; indexPollSeconds: number; indexReconcileMinutes: number }
+export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number; /** Índice por token (só com KIRYAT_INDEX_TOKENS). */ tokenFollower: TokenFollower | undefined; indexPollSeconds: number; indexReconcileMinutes: number; /** Descoberta de pools AMM (só com KIRYAT_POOLS). */ poolDiscovery: PoolDiscovery | undefined; poolSyncSeconds: number }
 
 export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltScan {
   const networks = loadNetworks(env);
@@ -101,11 +107,13 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   // Índice por token: opcional, só leitura da rede, só transações finalizadas.
   const indexMints = (env.KIRYAT_INDEX_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   let tokenFollower: TokenFollower | undefined;
+  const poolSourceIds = (env.KIRYAT_POOLS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const sol = networks.find((n) => n.networkId === 'solana');
+  if ((indexMints.length || poolSourceIds.length) && (!sol || !sol.endpoints?.length)) throw new Error('KIRYAT_INDEX_TOKENS e KIRYAT_POOLS exigem a rede "solana" com ao menos um endpoint em KIRYAT_NETWORKS');
+  const rps = sol?.endpoints?.length ? Math.min(...sol.endpoints.map((e) => e.maxRequestsPerSecond ?? 10)) : 10;
+  const solRpc = (): RpcManager => new RpcManager({ endpoints: sol!.endpoints.map((e, i) => ({ id: `solana-${i + 1}`, url: e.url, ...(e.headers ? { headers: e.headers } : {}) })), transport: new FetchTransport() });
   if (indexMints.length) {
-    const sol = networks.find((n) => n.networkId === 'solana');
-    if (!sol || !sol.endpoints?.length) throw new Error('KIRYAT_INDEX_TOKENS exige a rede "solana" com ao menos um endpoint em KIRYAT_NETWORKS');
-    const rps = Math.min(...sol.endpoints.map((e) => e.maxRequestsPerSecond ?? 10));
-    const rpc = new RpcManager({ endpoints: sol.endpoints.map((e, i) => ({ id: `solana-${i + 1}`, url: e.url, ...(e.headers ? { headers: e.headers } : {}) })), transport: new FetchTransport() });
+    const rpc = solRpc();
     const store = env.KIRYAT_DATA_DIR ? new FileIndexStore(join(env.KIRYAT_DATA_DIR, 'token-index')) : new MemoryIndexStore();
     tokenFollower = new TokenFollower({ rpc, store, network: 'solana', mints: indexMints, minIntervalMs: Math.ceil(1000 / Math.max(0.2, rps)) });
   }
@@ -113,12 +121,28 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   const reconcileRaw = Number(env.KIRYAT_INDEX_RECONCILE_MINUTES ?? 60);
   const indexReconcileMinutes = Number.isFinite(reconcileRaw) && reconcileRaw >= 0 ? reconcileRaw : 60;
 
+  // Pools AMM: fontes externas como pista + conferência on-chain. Opcional.
+  let poolDiscovery: PoolDiscovery | undefined;
+  if (poolSourceIds.length) {
+    const t = new FetchTransport();
+    const mk: Record<string, () => PoolLeadSource> = { raydium: () => new RaydiumPoolSource({ transport: t }), dexscreener: () => new DexScreenerPoolSource({ transport: t }), jupiter: () => new JupiterRouteSource({ transport: t }) };
+    for (const id of poolSourceIds) if (!mk[id]) throw new Error(`KIRYAT_POOLS: fonte desconhecida "${id}" (use raydium, dexscreener, jupiter)`);
+    poolDiscovery = new PoolDiscovery({
+      rpc: solRpc(), sources: poolSourceIds.map((id) => mk[id]!()), minIntervalMs: Math.ceil(1000 / Math.max(0.2, rps)),
+      extraMints: (env.KIRYAT_POOL_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean),
+      ...(registrySync ? { identity: registrySync } : {}),
+      ...(env.KIRYAT_DATA_DIR ? { store: new FilePoolStore(join(env.KIRYAT_DATA_DIR, 'pools', 'pools.json')) } : {}),
+    });
+  }
+  const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);
+
   const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
   const app = new ScanApp({
     service,
     portfolio,
     ...(market ? { market } : {}),
     registry,
+    ...(poolDiscovery ? { pools: new PoolsView(poolDiscovery) } : {}),
     ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),
@@ -126,5 +150,5 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(env.KIRYAT_SCAN_PUBLIC_URL ? { publicUrl: env.KIRYAT_SCAN_PUBLIC_URL.replace(/\/+$/, '') } : {}),
     ...extra,
   });
-  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes };
+  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes, poolDiscovery, poolSyncSeconds };
 }

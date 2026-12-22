@@ -1,0 +1,333 @@
+{
+  "generatedAt": "2026-12-22T21:36:05.446Z",
+  "network": "solana-devnet",
+  "program": "4eVCgnEpfYsoytgGocFpxYwG7NamcNP7HD7M2Bik63hc",
+  "config": {
+    "address": "6wvhPCLSGJjrLA322FWyX6bpycL21yqXLSrqq8ugzCRS",
+    "authority": "HkLBLiYWcPA22fKxRMUqKDDn1ULzYqcqWPuq2tU6hqgK",
+    "pendingAuthority": null,
+    "vaultProgram": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+    "usdMints": [
+      "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+    ],
+    "maxAgeSlots": 300,
+    "openUpdates": true,
+    "feedCount": "7"
+  },
+  "feeds": [
+    {
+      "mint": "21tVrzFjRwThL4oirGqTJrRr5FbFtXmL3QuptVVXu71K",
+      "symbol": null,
+      "feed": "82e6nB8vQVABA4Qt2zcDNjnrP2dswWQDL8Q7EzgpdtZ",
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "totalSupply": "10000000000",
+      "lockedInPool": "10000000000",
+      "circulating": "0",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000531
+    },
+    {
+      "mint": "299jDuZRQymMbeTZNVdMZuoFDntNgN54oE8b6J8P5nvP",
+      "symbol": "BDC",
+      "feed": "3wk6xLo3wXKbrjiekHr6txTqHZDgoKjEPfmte3HzUgwy",
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "totalSupply": "1000000000000",
+      "lockedInPool": "1000000000000",
+      "circulating": "0",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000538
+    },
+    {
+      "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+      "symbol": null,
+      "feed": "2nCJhWeh5m2xfxw9YLwsFsey1TX3hPi1nPb57ToXDZpF",
+      "status": "UNVERIFIED",
+      "statusReason": "RESERVE_NOT_OFFICIAL_USD",
+      "totalSupply": "1000000000000",
+      "lockedInPool": "952000000000",
+      "circulating": "48000000000",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000545
+    },
+    {
+      "mint": "7a9KDT6QeTK8ABCGLfgQ9edD15XbrQwyG2idvtNp21Md",
+      "symbol": "NCU",
+      "feed": "6ZNBz52HHnL9tcGrz53DktC6M1yxxHhAYDVUC3G5nxYh",
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "totalSupply": "1000000",
+      "lockedInPool": "1000000",
+      "circulating": "0",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000552
+    },
+    {
+      "mint": "9YkE1kDgDW459TGb6sB7CqFiDmWto6rX4ooWLYMfC9T1",
+      "symbol": "TSPL",
+      "feed": "5pkKPhXqEWEHSVDB1GiY89j426GCp22n95GWuNiAW95h",
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "totalSupply": "1000000",
+      "lockedInPool": "1000000",
+      "circulating": "0",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000559
+    },
+    {
+      "mint": "ErfjqS7pEWsF8hJnJB3acqSvRVyQkdr5J8DtrGJZrCoh",
+      "symbol": null,
+      "feed": "ECtorckGyphGeGEBnyLaDuiKEqGR3uSiqvk1MuhP2qnQ",
+      "status": "UNVERIFIED",
+      "statusReason": "RESERVE_NOT_OFFICIAL_USD",
+      "totalSupply": "1000000000000",
+      "lockedInPool": "999948440000",
+      "circulating": "51560000",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000566
+    },
+    {
+      "mint": "QuMYdYt8NR8ARRuequcN8QoJHN8Tv7uNZH2QXihdcWv",
+      "symbol": "LTD",
+      "feed": "FWi6BcXo5dfheppFpQa3VdzZgJYw11GqbxdN4Upp21Ed",
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "totalSupply": "333000000000000",
+      "lockedInPool": "333000000000000",
+      "circulating": "0",
+      "reserveUsd": "0",
+      "coverageBps": null,
+      "redemptionValueUsdMicros": null,
+      "slot": 536000574
+    }
+  ],
+  "transactions": {
+    "fund_stranger": "59vvfjPohBd8LyLx3YZwb4T3wmPtqdZETnJ1xPniVuLw6tZzAC91NVMhS2pD9sR1iFk4p7nRsgpdAyAq8hGQDGb9",
+    "initialize_config": "5Vi1nzL6C8eJ86StsycMJTyuwj5NnetgczCAwSYcVdjicJz4hCzqerU34AhiuaTmpRijWpvmwHg5gAZ4SfAMsKpr",
+    "update_config_base": "4LnyMTcwHk612cS1jQrtwGGGcGjTyjThx1LRzMoxkRjCL3Xo2vymEZUYP3Y4HRMj2qcpj8iui2U9YBcRwAFwfhvP",
+    "register_21tVrz": "5PugWEVDSkT1YMvAFa3cRfnNkBPVqqj1c5eriXM3u3DeX6uV1jmeNfHWEsDAafSmDyxRwReTW5NWnTU9qqkgVDRx",
+    "register_299jDu": "7aCTAM53grGRTAyd2JbhjvDfMGLRZs7vQJbLo88gYExkRa77zgM65cPwvnJt7nka77YSh7Whsu1q291yf3NSM6b",
+    "register_3bE2RG": "5x8cJmTdPu5BR3AjyhZAgnHTTk6HqEDDihxQfFjSEuA2G7WDoEq93bzgwmFZRVYJ5bP3N9BYEfaGsek86YQwiiuU",
+    "register_7a9KDT": "2a6qgdRvxFT7FR1Rzimzj7gdnF63LJEH8hJGVJ3efoGsaEdWq7XbUUevEmCQYhqXMtxtNbuMK9kM5Xut4EbofjFY",
+    "register_9YkE1k": "266K1gA7dbuqPbR7XgjSsEuP7VLYhQXmhKNzPAFYRQFZZvedwNiU6yGC3zpgHuiE8QyjbrvGtqRtiiwNQkzjiX54",
+    "register_ErfjqS": "2moWefHfmfMPAcETeGXDZc7Kd1dGFBBKdJgiCFPLmqzefbwW22ZrASDuhaCUwgaWscxBmCJ74Mp8zNmS2QKmTzWi",
+    "register_QuMYdY": "62i49WxQWhXmCg2Z7eu9C2eutv3FFHXo4fmT4MiNUav4NFRxomNJA3eeoBEihdfzPf1U3AqaZUfnN7EDa8QkXjPj",
+    "update_21tVrz": "24FF9GbBYrvuQ3S8s3DKJXk2zyxzNGMNVGCNW9CqEm5pY11eWUbXsdiJ7ZgFPMsMxSKtMLAu36ibLZQ67D4vdYpy",
+    "update_299jDu": "3ThVQiJg22a2p5JSiVq7YRsrBLJUVPS1KjJBDFM1fiPZ9L6jrERhWi1QMneobopeaXCLmr4qJV8AsittujMvvSXR",
+    "update_3bE2RG": "4qKGnoUVHFc6v9jaQ2NiigDXLEkgBy62HKa4w5gTCCfSYqngL8UrSfk2acTw2mWUpM5zhWm8ZPKUZx5aAt4G31Cf",
+    "update_7a9KDT": "36w26oWEpwpZ5a6PwpyX11KEJuSCuQH5VRpGbe7GrY3PHauoSDnni9YTNBPzCcxxppgN24Mn7cz4FDrvniqmHbvy",
+    "update_9YkE1k": "2aoPVxPPzQNgppREKg4DELFHDsabktobTQ4EwUcoWpYkDvQj8nWyUA4sWHcRWn4EDRry53Q8vg8GjW1nozFb22MK",
+    "update_ErfjqS": "2QioVsL8pt6GroH1WSJeoFpkwhT2MG3x2bsdXS4wsSNLjuGhGpZNobWAnNTV6d8HPToYxrD8kb59BwTrjhPRAb3i",
+    "update_QuMYdY": "FfqkykLUcuQRBierCpbP8CkxZq8MhYukDAS1WQVz3ZCeLqGVowoi2DhwqyAyiziEXT8BQFgzDKWPhyZEj1KFb57",
+    "close_updates": "bbXRFtEG7ouMArY8vdxLpdqkJruwH7ySoxJgwEoeJKmGsukkqwNFvfBUVwrHbwH8HJSCSxWrS1VgoMPXVdmTaK7",
+    "update_by_authority": "2xK9quDHuy3VSkPZUwEhLDWQgNnUVXCJwh5X76HeQKqMbSUuyqLRR2bcRi5Fby1VRSZxdVppHHRX4mEg8bjCVpAK",
+    "reopen_updates": "5QKfMvtnjWCUZwRRb6wQVPGHkGYuWNdDtcyVAHAadQYtf5umBDEZNNh85Hck9Wy2Q3Wqh8dYnPUdG6ip1XK9ujtk",
+    "deactivate": "5WX1EHv5sa6EcE9s3eEVG5pTj26JV35bH6vYnezBubxFdq14vQoPQgp8n6rKm87b3Z6EJUxVv2wAiswkVsZ842GU",
+    "reactivate": "5j5vtizCL2YUtMpbmDwwrMmESXidwypmKUA3h6P3jCqWMqMJopW1q6Mq1zHxnEY1Yh3UgKHS5me9sgB7iYHHGU8L",
+    "update_after_reactivate": "56eQywWQiYLeYAjKqUWCYiTitJeKBfa6wzjriNd735x7M2oZLa6ZtrkyFmv1Y9dnFgAPDvqfT4tWCk94RKP6geUF",
+    "short_max_age": "3m3ZB2SBW42UFtvTB9DJvi4R9pgXBTwhthkxsWpkJgormqjibXVCRL7DBKt8eYFp7NwR41zPCF1i9g8sByVtYgTc",
+    "update_short_age": "3SsqqrxCdvXnW3RoHErN9stg3AKPWsoATNatL2MwpfsfxJGJDBnnsU8hmkRAkT59B2Na3DQztajx2uFmpNa8EqBf",
+    "restore_max_age": "5gUFEgrHweQzP2sL3P4XWLxLZF3Aedkcaf9RV8QwcNs4iM9k3QjgVTa43SeWx87BP4V8kDrPPBSeMEUHgBps7oKF",
+    "update_restore": "rER68UoNWZX7PSB7P8U6ud2JP4Xh3oNXVZuC7DbVunH1Gi1b5z3ngZZGS8FW1xjvhYZVAoNtrzfE8M8ABFBqg8G",
+    "propose": "FXydCLei85ruz5CrsLei2gNj1X9sdmsiqusq2Z2MHkCY4nrcNPsUSq6se66ZztuKYajV4uswu2JS1rB8XbWWbjc",
+    "fund_third": "2dhpfBT2i4LRGgdAMytFrE3jbhxgs3G1QJGJuCMPn7Mrh2kcPwUmiQC5oVrk5qCykB1JbGXmWNQznmCaR4uS7Rkp",
+    "accept": "5wXjnd9iqfkGcymKCUgbGsR8tsPxNYFa7TfKYQLNYnxhsbF9bRNWHhm9oVatEVqxSrxbo7nUBAKMjFC6XV85z45p",
+    "propose_back": "2NhwuiCDyxjkFkF2wwz1DG63LDsn7zhv3RcjER2rgTteoFeCv5q66PBQSiVsB7vTkeq4TSn8Z2kW5X626fsqfr5H",
+    "accept_back": "3QaJQnqi6zjSAc4FvCN854sNvEVsSohMRTuNSyEn4ZiyrgADRKVeewzTsRzyGk9HPA57ccCYc5jgo9Zv3Tt5AFTd"
+  },
+  "checks": [
+    {
+      "check": "programa implantado na devnet e executável",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "cofres do verum_protocol encontrados na devnet",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "check": "quem não é o upgrade authority NÃO consegue criar a configuração",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "check": "configuração gravada",
+      "ok": true,
+      "detail": "idade máxima 300 slots, atualização aberta: true"
+    },
+    {
+      "check": "a configuração não pode ser criada de novo",
+      "ok": true,
+      "detail": "AlreadyInUse"
+    },
+    {
+      "check": "autoridade errada não altera a configuração",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "autoridade errada não registra mint",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "autoridade errada não propõe troca de autoridade",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "ninguém aceita autoridade sem proposta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "registro com o cofre de OUTRO mint é recusado",
+      "ok": true,
+      "detail": "VaultMintMismatch"
+    },
+    {
+      "check": "registro com conta de tokens que não é a do cofre é recusado",
+      "ok": true,
+      "detail": "AddressNotDerived"
+    },
+    {
+      "check": "registro com conta que não é do programa da plataforma é recusado",
+      "ok": true,
+      "detail": "VaultWrongOwner"
+    },
+    {
+      "check": "registro com a conta de reserva trocada é recusado",
+      "ok": true,
+      "detail": "AddressNotDerived"
+    },
+    {
+      "check": "todos os cofres da devnet têm feed registrado",
+      "ok": true,
+      "detail": "7/7 (7 novos nesta execução)"
+    },
+    {
+      "check": "registrar o mesmo mint de novo é recusado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "qualquer carteira atualiza (só paga a taxa; não informa número)",
+      "ok": true,
+      "detail": "7 feeds atualizados por CocDaT…"
+    },
+    {
+      "check": "o que o programa gravou é igual ao cálculo feito fora dele sobre as mesmas contas",
+      "ok": true,
+      "detail": "7/7"
+    },
+    {
+      "check": "nenhum feed publica valor de resgate (o cofre cobra taxa na venda)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "atualização com as contas de OUTRO cofre é recusada",
+      "ok": true,
+      "detail": "AccountMismatch"
+    },
+    {
+      "check": "atualização com a conta de reserva de outro cofre é recusada",
+      "ok": true,
+      "detail": "AccountMismatch"
+    },
+    {
+      "check": "atualização apontando o feed de um mint e as contas de outro é recusada",
+      "ok": true,
+      "detail": "ConstraintSeeds"
+    },
+    {
+      "check": "com a atualização fechada, carteira comum é recusada",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "com a atualização fechada, a autoridade atualiza",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "reserva em mint não oficial: sem cobertura, sem reserva em dólar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "autoridade errada não desativa feed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "feed desativado fica UNAVAILABLE e sem valores",
+      "ok": true,
+      "detail": "FEED_INACTIVE"
+    },
+    {
+      "check": "feed desativado não aceita atualização",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "feed reativado volta a ser calculado",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "logo após atualizar, o dado é atual",
+      "ok": true,
+      "detail": "idade 3 de 25 slots"
+    },
+    {
+      "check": "sem atualização, o dado vence e passa a STALE",
+      "ok": true,
+      "detail": "idade 91 de 25 slots"
+    },
+    {
+      "check": "uma atualização devolve o dado ao estado atual",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "proposta não muda a autoridade antes do aceite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "carteira que não é a proposta não consegue aceitar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "após o aceite a autoridade é a nova",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "a autoridade antiga perde o poder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "autoridade devolvida à carteira de teste original",
+      "ok": true,
+      "detail": "7 feeds"
+    }
+  ]
+}

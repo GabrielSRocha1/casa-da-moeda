@@ -1,0 +1,1115 @@
+{
+  "address": "4eVCgnEpfYsoytgGocFpxYwG7NamcNP7HD7M2Bik63hc",
+  "metadata": {
+    "name": "kiryat_price",
+    "version": "1.0.0",
+    "spec": "0.1.0",
+    "description": "Kiryat Global Price — supply, travado, circulante, reserva e cobertura de cada token, calculados on-chain a partir das contas do cofre"
+  },
+  "instructions": [
+    {
+      "name": "accept_authority",
+      "docs": [
+        "A nova autoridade aceita, provando que controla a chave."
+      ],
+      "discriminator": [
+        107,
+        86,
+        198,
+        91,
+        33,
+        12,
+        107,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_config",
+      "docs": [
+        "Cria a configuracao. So quem pode atualizar o programa (upgrade authority) consegue chamar,",
+        "para ninguem se antecipar; a autoridade administrativa passa a ser `authority` (a multisig)."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program_data",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  54,
+                  45,
+                  112,
+                  47,
+                  221,
+                  57,
+                  156,
+                  98,
+                  88,
+                  106,
+                  98,
+                  170,
+                  213,
+                  191,
+                  33,
+                  221,
+                  193,
+                  111,
+                  127,
+                  166,
+                  87,
+                  10,
+                  154,
+                  156,
+                  22,
+                  165,
+                  0,
+                  137,
+                  122,
+                  74,
+                  87,
+                  147
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "authority",
+          "type": "pubkey"
+        },
+        {
+          "name": "vault_program",
+          "type": "pubkey"
+        },
+        {
+          "name": "usd_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "max_age_slots",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "propose_authority",
+      "docs": [
+        "Autoridade: propoe a nova autoridade (Pubkey::default() cancela). So vale depois do aceite."
+      ],
+      "discriminator": [
+        20,
+        148,
+        236,
+        198,
+        76,
+        119,
+        99,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "register_mint",
+      "docs": [
+        "Autoridade: registra um mint. As contas do cofre sao conferidas (dono, layout, endereco derivado)",
+        "e o primeiro calculo ja e gravado."
+      ],
+      "discriminator": [
+        242,
+        43,
+        74,
+        162,
+        217,
+        214,
+        191,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "token_vault"
+        },
+        {
+          "name": "quote_vault"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_feed_active",
+      "docs": [
+        "Autoridade: desativa (status UNAVAILABLE, sem valores) ou reativa um feed."
+      ],
+      "discriminator": [
+        194,
+        107,
+        205,
+        9,
+        223,
+        105,
+        141,
+        252
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "feed.mint",
+                "account": "PriceFeed"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "active",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "update",
+      "docs": [
+        "Recalcula o feed a partir das contas. Quem chama nao informa nenhum numero."
+      ],
+      "discriminator": [
+        219,
+        200,
+        88,
+        176,
+        158,
+        63,
+        253,
+        127
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Quem paga a taxa da transacao. Nao recebe nenhum poder por isso."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "feed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "token_vault"
+        },
+        {
+          "name": "quote_vault"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Autoridade: troca os dolares oficiais, a idade maxima e quem pode atualizar."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "usd_mints",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "max_age_slots",
+          "type": "u64"
+        },
+        {
+          "name": "open_updates",
+          "type": "bool"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "PriceFeed",
+      "discriminator": [
+        189,
+        103,
+        252,
+        23,
+        152,
+        35,
+        243,
+        156
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AuthorityChanged",
+      "discriminator": [
+        31,
+        19,
+        174,
+        152,
+        4,
+        82,
+        215,
+        226
+      ]
+    },
+    {
+      "name": "AuthorityProposed",
+      "discriminator": [
+        244,
+        117,
+        94,
+        112,
+        53,
+        151,
+        35,
+        89
+      ]
+    },
+    {
+      "name": "ConfigChanged",
+      "discriminator": [
+        147,
+        25,
+        86,
+        98,
+        98,
+        77,
+        78,
+        192
+      ]
+    },
+    {
+      "name": "FeedActiveChanged",
+      "discriminator": [
+        103,
+        90,
+        115,
+        6,
+        37,
+        148,
+        99,
+        222
+      ]
+    },
+    {
+      "name": "FeedRegistered",
+      "discriminator": [
+        96,
+        127,
+        205,
+        247,
+        125,
+        203,
+        93,
+        60
+      ]
+    },
+    {
+      "name": "FeedUpdated",
+      "discriminator": [
+        200,
+        60,
+        190,
+        86,
+        247,
+        9,
+        50,
+        81
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Somente a autoridade pode executar esta instrucao"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidMint",
+      "msg": "Mint invalido: nao pertence a um programa de token ou nao esta inicializado"
+    },
+    {
+      "code": 6002,
+      "name": "VaultWrongOwner",
+      "msg": "Cofre invalido: nao pertence ao programa da plataforma"
+    },
+    {
+      "code": 6003,
+      "name": "VaultBadLayout",
+      "msg": "Cofre invalido: layout inesperado"
+    },
+    {
+      "code": 6004,
+      "name": "VaultMintMismatch",
+      "msg": "Cofre invalido: aponta para outro mint"
+    },
+    {
+      "code": 6005,
+      "name": "AddressNotDerived",
+      "msg": "Conta nao e o endereco derivado esperado"
+    },
+    {
+      "code": 6006,
+      "name": "TokenVaultInvalid",
+      "msg": "Conta de tokens travados invalida"
+    },
+    {
+      "code": 6007,
+      "name": "ReserveVaultInvalid",
+      "msg": "Conta de reserva invalida"
+    },
+    {
+      "code": 6008,
+      "name": "SupplyInconsistent",
+      "msg": "Supply inconsistente: travado maior que o total"
+    },
+    {
+      "code": 6009,
+      "name": "DecimalsOutOfRange",
+      "msg": "Casas decimais fora do limite"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidUsdMints",
+      "msg": "Lista de dolares oficiais invalida"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidMaxAge",
+      "msg": "Idade maxima invalida"
+    },
+    {
+      "code": 6012,
+      "name": "NoPendingAuthority",
+      "msg": "Nao ha transferencia de autoridade pendente para esta carteira"
+    },
+    {
+      "code": 6013,
+      "name": "AccountMismatch",
+      "msg": "Conta nao corresponde a registrada neste feed"
+    },
+    {
+      "code": 6014,
+      "name": "FeedInactive",
+      "msg": "Feed desativado"
+    }
+  ],
+  "types": [
+    {
+      "name": "AuthorityChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "previous",
+            "type": "pubkey"
+          },
+          {
+            "name": "current",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "Autoridade administrativa (multisig da Kiryat)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_authority",
+            "docs": [
+              "Troca de autoridade em duas etapas (Pubkey::default() = nenhuma pendente)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_program",
+            "docs": [
+              "Programa da plataforma dono dos cofres (verum_protocol desta rede)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "usd_mints",
+            "docs": [
+              "USDC/USDT oficiais aceitos como reserva."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                4
+              ]
+            }
+          },
+          {
+            "name": "usd_mint_count",
+            "type": "u8"
+          },
+          {
+            "name": "max_age_slots",
+            "docs": [
+              "Idade maxima do dado, em slots. Passou disso, quem le trata como STALE."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "open_updates",
+            "docs": [
+              "true = qualquer carteira pode chamar `update` (os numeros vem das contas, nao de quem chama)."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "feed_count",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "usd_mints",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "max_age_slots",
+            "type": "u64"
+          },
+          {
+            "name": "open_updates",
+            "type": "bool"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedActiveChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeedUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "previous_status",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "status_reason",
+            "type": "u8"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "locked_in_pool",
+            "type": "u64"
+          },
+          {
+            "name": "circulating",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_usd",
+            "type": "u64"
+          },
+          {
+            "name": "coverage_bps",
+            "type": "u64"
+          },
+          {
+            "name": "has_coverage",
+            "type": "bool"
+          },
+          {
+            "name": "redemption_value_usd",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceFeed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "reserve_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_decimals",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "docs": [
+              "Status"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "status_reason",
+            "docs": [
+              "Reason"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "active",
+            "type": "bool"
+          },
+          {
+            "name": "has_coverage",
+            "type": "bool"
+          },
+          {
+            "name": "total_supply",
+            "type": "u64"
+          },
+          {
+            "name": "locked_in_pool",
+            "type": "u64"
+          },
+          {
+            "name": "available_for_sale",
+            "type": "u64"
+          },
+          {
+            "name": "circulating",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_usd",
+            "docs": [
+              "Unidades atomicas do dolar de reserva."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "coverage_bps",
+            "docs": [
+              "Centesimos de ponto percentual, arredondado para baixo. Valido se has_coverage."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "redemption_value_usd",
+            "docs": [
+              "Micro-dolares; 0 = valor nao publicado."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "updated_at",
+            "type": "i64"
+          },
+          {
+            "name": "registered_at",
+            "type": "i64"
+          },
+          {
+            "name": "update_count",
+            "type": "u64"
+          },
+          {
+            "name": "max_age_slots",
+            "docs": [
+              "Copia da idade maxima vigente na ultima atualizacao: basta ler esta conta para saber se venceu."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserved",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

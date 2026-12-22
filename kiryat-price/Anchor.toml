@@ -1,0 +1,13 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+kiryat_price = "4eVCgnEpfYsoytgGocFpxYwG7NamcNP7HD7M2Bik63hc"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"

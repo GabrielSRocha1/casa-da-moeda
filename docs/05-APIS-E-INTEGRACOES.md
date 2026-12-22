@@ -130,4 +130,6 @@ integrar um PSP real, implementar verificação de assinatura do provedor
 | `GET /api/factory/created/:mint` | `contrato.html` (acompanhamento) | sessão + `CONTRATO_EMAILS` | devolve a etapa (`awaiting_confirmation`, `sending`, `registered`, `rejected`, `dead`), a conferência on-chain e o status no Ident. |
 | `POST /api/factory/registry/process` | agendador/operador | `x-webhook-secret` | reprocessa a fila. |
 
+**Identificação no Scan (Fase 07)** — o Scan lê a listagem do Ident (`GET /api/v1/service/registry/assets`, escopo `tokens:read`), confere cada mint na Solana e expõe `GET /api/v1/registry/identified`, `/registry/sync`, `/registry/assets/{rede}/{mint}` (com `status` e `identified`), `…/history` e `…/logo`. Status: `IDENTIFIED`, `INDEXED`, `VERIFIED_BY_KIRYAT`, `UNVERIFIED`, `SUSPENDED`. Consumidor: a própria interface do Scan (`/identified` e página do token).
+
 Contrato completo em [contratos/kutr/v1/README.md](../contratos/kutr/v1/README.md). No backend: `src/modules/registry/` — `IdentClient` (OAuth `private_key_jwt`), `RegistryOutbox` (fila com reenvio). Desligado por padrão (`IDENT_ENABLED`); **nenhuma rota do site chama isto ainda**.

@@ -116,3 +116,37 @@ OAuth 2.0 Client Credentials com assertiva JWT EdDSA (`private_key_jwt`). Token 
   credencial recusada, 5xx, 429) mantém o evento `pending` com espera crescente (30 s, dobrando, até 1 h). Recusa definitiva vira
   `rejected`. Após 10 tentativas vira `dead`. `rejected` e `dead` só voltam por decisão explícita.
 - **Scan:** se o Ident não responde, a identidade vem como `error` e `asset` como `null`. O Scan nunca substitui a resposta por um palpite.
+
+## 9. Sincronização Ident → Scan (listagem do registro)
+
+O Scan descobre os ativos registrados pela listagem do Ident (escopo `tokens:read`, somente leitura):
+
+| Rota (Ident, `/api/v1/service`) | Devolve |
+|---|---|
+| `GET /registry/assets?cursor=&limit=` | `kiryat.registry.feed/1`: `{ total, items[], nextCursor }`, em ordem estável de `assetId` (limite 1–200) |
+| `GET /registry/assets/:rede/:mint/identity` | um item `kiryat.registry.identity/1`; `404 ASSET_NOT_REGISTERED` |
+
+Cada item: `{ schema, assetId, revision, asset, identity }`. `asset` é o registro `kiryat.registry.asset/1` (seção 5). `identity` é o que só o Ident sabe: `issuer { id, name, subjectType, registeredVia, verification, verifiedDomains[], identityAttestations[] }`, `website`, `logo { uri, sha256 }`, `addresses[] { role, network, address, label, verified }`, `statusReason`. Nenhuma referência do titular nem documento. `revision` (sha256) muda sempre que qualquer parte do item muda.
+
+### Regras do consumidor (Scan)
+
+1. **Nada é copiado sem validação.** Item fora do contrato, rede desconhecida, mint malformado ou `assetId` que não corresponde ao mint é descartado (`rejected`, com o motivo). Para os demais, o Scan lê o mint na Solana por conta própria: existência, programa do token, decimais, nome, símbolo, metadados e autoridades.
+2. **Origens separadas.** O que vem da rede (`onchain`, origem `onchain`) e o que vem do Ident (`identity`, origem `kiryat-ident`) ficam em campos distintos. Nome e símbolo de exibição são os da rede; o do Ident só aparece quando a rede não tem, rotulado. Divergência nunca é corrigida em silêncio: aparece em `comparison` e rebaixa o status.
+3. **Falha não apaga.** Ident fora do ar: o que já foi sincronizado permanece e a fonte fica `stale`. Rede fora do ar: o status já conferido permanece, com `onchainStale`. Ativo novo que ainda não pôde ser conferido fica `UNVERIFIED`.
+4. **Arquivos externos** (JSON de metadados e logo) só são buscados em hosts que o operador do Scan listou; a imagem é aceita pelo tipo real dos bytes (PNG, JPEG, GIF, WebP; até 512 KB), confere com o sha256 declarado quando houver, e é servida pelo próprio Scan.
+
+### Status no Scan
+
+| Status | Quando |
+|---|---|
+| `VERIFIED_BY_KIRYAT` | identidade `verified` no Ident **e** mint conferido na rede pelo Scan |
+| `IDENTIFIED` | identidade registrada no Ident (não verificada) **e** mint conferido na rede |
+| `UNVERIFIED` | há registro, mas não foi possível confirmar: mint inexistente, conta que não é token, dados divergentes, rede que este Scan não lê, conferência ainda pendente, ou o ativo saiu da listagem |
+| `SUSPENDED` | identidade `suspended` ou `revoked` no Ident |
+| `INDEXED` | o Scan lê o ativo na rede e **não há identidade registrada** |
+
+`VERIFIED_BY_KIRYAT` é verificação feita pela própria Kiryat. **Não é certificação, auditoria, endosso ou garantia de terceiros**, e o aviso acompanha toda resposta e a tela.
+
+### Histórico
+
+Cada mudança detectada entre sincronizações vira uma entrada `{ at, origin, field, from, to }`, com `origin` = `onchain` (nome, símbolo, decimais, endereço e conteúdo dos metadados, programa, autoridades), `kiryat-ident` (verificação, emissor, site, logo, presença na listagem) ou `kiryat-scan` (status e resultado da conferência). Falha de leitura não gera entrada.

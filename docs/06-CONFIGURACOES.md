@@ -160,4 +160,4 @@ Ver [integracao/README.md](../integracao/README.md). Usa arquivos próprios em `
 | `IDENT_CLIENT_ID` | identificador do cliente de serviço |
 | `IDENT_CLIENT_PRIVATE_KEY` | chave Ed25519 em PEM, só no servidor |
 
-Ligado sem as três últimas, o backend recusa iniciar. No Scan: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`), as três juntas ou nenhuma.
+Ligado sem as três últimas, o backend recusa iniciar. No Scan: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`), as três juntas ou nenhuma. Com elas, o Scan sincroniza a identidade dos tokens: `KIRYAT_REGISTRY_SYNC_SECONDS` (padrão 300), `KIRYAT_REGISTRY_FILE` (onde guardar o estado conferido; padrão dentro de `KIRYAT_DATA_DIR`) e `KIRYAT_LOGO_HOSTS` (hosts de onde o Scan pode baixar metadados e logo; vazio = nenhum arquivo externo é buscado).

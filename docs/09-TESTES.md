@@ -63,7 +63,7 @@ Regressões dos defeitos achados em rede real: `tests/live-regressions.test.ts`.
 ## Kiryat Identity & Trust (`kiryat-identity-trust/`, node:test — sem rede)
 
 ```bash
-cd kiryat-identity-trust && npm test   # 164 testes offline
+cd kiryat-identity-trust && npm test   # 165 testes offline
 npm run e2e:service                    # 17 passos: OAuth servidor-servidor com processo real (sem rede externa)
 npm run smoke:proofs                   # ao vivo, só leitura: prova estrutural em cofres reais (mainnet + devnet)
 npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de preço reais (não rodam no CI)
@@ -88,4 +88,6 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Vetores compartilhados: `contratos/kutr/v1/vetores.json`.
 - Backend: `tests/registry-creation.test.ts` (Fase 06) — API real do Bit + Ident real: criar → confirmar → registrar, espera pela finalização, reenvio, falha de comunicação, recusas da conferência on-chain, acesso; e o leitor on-chain com contas no layout real do SPL Token/Metaplex.
 - Ao vivo (devnet): `cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts` — cria um token novo se a carteira de teste (`integracao/.local/`) tiver SOL de teste; sem saldo, usa um token real já existente do contrato e avisa.
+- Scan: `tests/registry-sync.test.ts` (Fase 07) — Ident real em HTTP local: token registrado aparece, mint inválido rejeitado, alteração de metadados detectada, recuperação após falhas, logo validado, status, tela.
+- Ao vivo (mainnet, só leitura, Fase 07): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts` (`--serve` deixa o Scan em 127.0.0.1:8190 para ver a tela).
 - Ao vivo (mainnet, só leitura): `cd backend && node --import tsx ../integracao/registro-ao-vivo.mts`.

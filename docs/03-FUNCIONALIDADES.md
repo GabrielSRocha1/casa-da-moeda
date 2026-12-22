@@ -101,7 +101,7 @@
 | Preço de mercado | **PARCIAL** — só BDC tem cotação utilizável (1 fonte, liquidez baixa) |
 | Prova de reservas, manifestos assinados, selos | implementados e testados offline; **sem dados reais publicados** |
 | Kiryat Bit → Ident: token criado na página do contrato é registrado automaticamente após finalizar na rede | **IMPLEMENTADO, DESLIGADO** (`IDENT_ENABLED=false`) — testado com o Ident real e demonstrado na devnet com token existente em 2026-12-22; criação nova ao vivo e uso em produção **pendentes** |
-| Scan lê o registro do Ident | **IMPLEMENTADO, não publicado** |
+| Scan identifica os tokens do registro do Ident (sincronização, validação on-chain, status, histórico, tela) | **IMPLEMENTADO, não publicado** — demonstrado na mainnet (só leitura) em 2026-12-22 com Ident local e identidade de teste; nenhum token tem identidade real publicada |
 | Demais integrações (Pool/Vault) | **não conectadas** |
 | Publicação | **PENDENTE** — exige servidor com disco; não roda na Vercel como está |
 

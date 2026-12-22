@@ -1,0 +1,59 @@
+# Verificação ao vivo e correções — Kiryat Identity & Trust
+
+Data: **2026-12-22**. Comandos: `npm test` (111/111), `npm run smoke` (saída 0) e `npm run e2e:live` (21/21 passos),
+os dois últimos contra a **Solana mainnet** (RPC público) e as APIs públicas reais do GeckoTerminal e do DexScreener.
+
+## O que foi lido da rede
+
+| Token | Mint | Padrão | Nome / símbolo / decimais | Supply (bruto) | Autoridades ativas |
+|---|---|---|---|---|---|
+| BDC | `AeAQdg…7dH9` | SPL Token | BodeCoin / BDC / 9 | 603581748120492190 | atualização de metadados: `13hnHL7H…D9M8` (mint e freeze: nenhuma) |
+| VRC | `42NcQ9…gxY` | SPL Token | Verum / VRC / 9 | 199999999873903194 | mint, freeze e atualização: `GDTNBsfM…ZrzS` |
+| ESCT | `Ctauy5…ppZt` | SPL Token | Escoteiros / ESCT / 9 | 1999999379370785963 | atualização de metadados: `7xPaK9Kf…E8th` (mint e freeze: nenhuma) |
+
+Os três conferem com o cadastro (contrato `verified`, zero divergências), os metadados vêm da conta Metaplex e estão
+marcados como **mutáveis**. Nenhum foi promovido: o emissor não tem domínio nem carteira verificados, então o resultado
+correto é `pending_verification` com os bloqueios `ISSUER_NOT_TECHNICALLY_VERIFIED` e `ISSUER_CONTROL_NOT_PROVEN`.
+Um cadastro do VRC com nome e símbolo errados resultou em contrato `failed`, como esperado.
+
+Preço (fontes reais): BDC — GeckoTerminal US$ 0,0042 com ~US$ 1.050 de liquidez (única fonte → confiança baixa, sem preço
+de referência); VRC e ESCT — cotação descartada por liquidez baixa; DexScreener não tem par para nenhum dos três.
+O GeckoTerminal gratuito responde 429 em consultas seguidas.
+
+Fluxo exercitado no servidor real (processo separado, arquivo de dados em disco): login com chave + TOTP, criação de
+emissor, cadastro, verificação de contrato, recusa de manifesto para token não verificado, recusa de reserva "confirmada"
+digitada, atualização de preço, API pública, página pública, OpenAPI e persistência após reiniciar o processo.
+
+**Não verificado ao vivo:** verificação de domínio e de carteira por assinatura (dependem do responsável), promoção a
+`verified`, publicação de manifesto, publicação de metadados em armazenamento externo, relatório de reservas com saldo
+on-chain real, leitores EVM, CoinGecko, integrações com os outros produtos (todas `not_connected`), carga.
+
+## Falhas da versão original corrigidas (todas com teste)
+
+1. **"Verificado" não ligava o token ao emissor.** Bastava ser um mint com os mesmos decimais. Agora exige que uma
+   autoridade ativa lida da rede seja carteira do emissor verificada por assinatura (`control.proven`); atestação manual
+   de carteira não conta. O supply digitado é substituído pelo lido da rede e deixa de ser editável.
+2. **Reserva "confirmada" fabricável.** Item digitado com `source: bank_api` + `providerConfirmed` virava "banco
+   confirmado". Agora a API só aceita `manual`/`promise`; "confirmado" exige item gravado pelo leitor on-chain ou por
+   adapter conectado. Saldo on-chain só conta se a posse do endereço foi provada por assinatura (evidência digitada não
+   basta) e os decimais do ativo são lidos da rede.
+3. **Cobertura com denominador escolhido pelo operador** (`eligibleTokens`). A cobertura oficial passou a ser sobre todos
+   os tokens emitidos (supply da rede); o número sobre "elegíveis" ficou só informativo. Sem contrato verificado não há cobertura.
+4. **Desvio de permissão** no evento `token-issued`: promovia e publicava manifesto sem a permissão de publicação nem OTP.
+   Agora só promove se quem chamou pode verificar tokens e nunca publica manifesto.
+5. **Requisição malformada (`GET //`) derrubava o processo.** Responde 400; o handler não propaga exceção.
+6. **`npm start` não subia no Windows** (comparação de `import.meta.url`) e exigia `chmod 600` inexistente no Windows.
+7. **IP do cliente forjável** via `X-Forwarded-For` (burlava limite de taxa e bloqueio de login). Usa a entrada do proxy confiável.
+8. **Veredito público ignorava o emissor**: token de emissor suspenso/revogado saía como `official_verified`.
+9. **Solana sem DAS não lia nome/símbolo/autoridade** de tokens SPL clássicos (os três do projeto): lê a conta Metaplex direto do RPC.
+10. Sem `KIRYAT_DATA_FILE` o servidor agora avisa que os dados ficam só em memória.
+
+## Limites que continuam valendo
+
+- **Persistência** em arquivo JSON único, sem lock entre processos: uma instância, com backup. Não roda em serverless.
+- OTP de confirmação sem limite de tentativas por sessão (há limite de taxa por IP); rotação da chave de assinatura sem rota.
+- Com um único armazenamento configurado, a redundância mínima de metadados cai para 1.
+- Selo de auditoria independente e estado "listado" aceitam evidência em texto (a Kiryat não valida o conteúdo).
+- GeckoTerminal/DexScreener usam a hora da consulta como data da cotação.
+- `unitValueUsd` dos itens de reserva é declarado pelo operador (com base de valoração obrigatória).
+- Reconhecimento jurídico: nenhum. Sem auditoria ou teste de intrusão independentes.

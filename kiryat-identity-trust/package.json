@@ -1,0 +1,21 @@
+{
+  "name": "kiryat-identity-trust",
+  "version": "1.0.0",
+  "description": "Kiryat Token Identity & Trust — registro oficial, verificável e assinado dos tokens Kiryat",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-reporter=spec test/*.test.js",
+    "bootstrap-admin": "node scripts/bootstrap-admin.js",
+    "gen-signing-key": "node scripts/gen-signing-key.js",
+    "openapi": "node scripts/export-openapi.js",
+    "smoke": "node scripts/smoke-live.js",
+    "e2e:live": "node scripts/e2e-live.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

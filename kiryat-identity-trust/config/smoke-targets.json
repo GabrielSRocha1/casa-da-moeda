@@ -1,0 +1,8 @@
+{
+  "network": "solana",
+  "tokens": [
+    { "address": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9", "name": "BodeCoin", "symbol": "BDC", "decimals": 9 },
+    { "address": "42NcQ9VEaWe8WaKFdbDxqLXsJTqPj2gMArAk7c5ZkgxY", "name": "Verum", "symbol": "VRC", "decimals": 9 },
+    { "address": "Ctauy54NbyabVqGXHuY5wwVEAh29mGhh5KGfif5jppZt", "name": "Escoteiros", "symbol": "ESCT", "decimals": 9 }
+  ]
+}

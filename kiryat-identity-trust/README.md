@@ -1,0 +1,59 @@
+# Kiryat Identity & Trust
+
+Registro oficial dos tokens Kiryat: quem emitiu, se o contrato confere com a rede, manifesto assinado (Ed25519),
+preço por categoria, prova de reservas e consulta anti-falsificação. Node ≥ 20, **sem dependências npm**.
+
+Origem: pacote `kiryat-token-identity-trust` v1.0.0, aplicado ao projeto em 2026-12-22 com as correções listadas em
+[docs/VERIFICACAO_AO_VIVO.md](docs/VERIFICACAO_AO_VIVO.md).
+
+> **Nada é fictício.** Não há dado embutido: a página pública e a API só mostram o que está no registro e o que foi lido
+> da rede. A página de demonstração original (dados inventados) **não** faz parte deste pacote — a página pública em
+> `src/public/` tem o mesmo visual e é alimentada pela API. Sem dado, o campo aparece vazio (não existe preço padrão,
+> reserva presumida nem "verificado" por digitação).
+
+## Rodar
+
+```bash
+npm test                 # 111 testes offline (leitores e fontes simulados)
+npm run smoke            # AO VIVO: lê BDC, VRC e ESCT na Solana real + fontes de preço reais (não grava nada)
+npm run e2e:live         # AO VIVO: sobe o servidor real e percorre o fluxo admin + público (~1 min)
+
+node scripts/gen-signing-key.js ./data/sign.pem      # chave de assinatura dos manifestos (nunca é impressa)
+node scripts/bootstrap-admin.js "Nome"               # 1º administrador: chave de API + segredo TOTP exibidos UMA vez
+npm start                                            # http://127.0.0.1:8787 — página pública em /, painel em /admin
+```
+
+| Variável | Para quê |
+|---|---|
+| `KIRYAT_DATA_FILE` | Arquivo JSON do registro. **Sem ela tudo fica só em memória** (o servidor avisa ao subir). |
+| `KIRYAT_DATA_KEY` | 32 bytes em hex: cifra os segredos TOTP. Obrigatória em produção. |
+| `KIRYAT_SIGNING_KEY_FILE` | Chave privada Ed25519 dos manifestos. Sem ela não há manifesto nem relatório assinado. |
+| `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
+| `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko`. Sem fonte não existe preço de mercado. |
+| `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |
+| `KIRYAT_STORAGE_*`, `KIRYAT_IPFS_*`, `KIRYAT_HTTP_PUT_*` | Destinos para publicar logo/metadados (mínimo 2 para redundância). |
+| `PORT`, `HOST` | Padrão `127.0.0.1:8787`. |
+
+## Como um token vira "verificado"
+
+1. Emissor cadastrado, com **domínio** verificado (DNS TXT ou `.well-known`) e **carteira verificada por assinatura** de um desafio.
+2. Token cadastrado e **conferido na rede**: é um mint, e nome, símbolo e decimais batem. O supply passa a ser o lido da rede.
+3. **Controle provado**: uma autoridade ativa do token na rede (mint, freeze ou atualização de metadados) é uma carteira do
+   emissor verificada por assinatura. Sem isso o bloqueio `ISSUER_CONTROL_NOT_PROVEN` impede a promoção.
+4. Sem alerta de semelhança em aberto. Só então o manifesto assinado pode ser publicado (permissão própria + OTP).
+
+Estado real em 2026-12-22: BDC, VRC e ESCT conferem com a rede, mas **nenhum está verificado** — falta o responsável
+verificar o domínio e assinar o desafio com as carteiras que controlam os tokens (ver a verificação ao vivo).
+
+## Hospedagem
+
+Precisa de **processo residente com disco persistente** (VPS, contêiner com volume): o registro é um arquivo JSON regravado a
+cada alteração e a chave de assinatura fica em arquivo. **Não serve para a Vercel/serverless como está** (sem disco durável;
+exigiria implementar o `Store` sobre Postgres — a interface está em `src/core/store.js`). Uma única instância por arquivo
+de dados (não há lock entre processos). Faça backup do arquivo de dados e da chave de assinatura.
+
+## Estrutura
+
+`src/api` rotas/HTTP/OpenAPI · `src/public` página pública · `src/admin` painel · `src/chain` leitores on-chain (Solana, EVM) ·
+`src/tokens.js`, `issuers.js`, `manifest.js`, `reserves.js`, `price.js`, `liquidity.js`, `listings.js`, `trust.js`, `lookalike.js`
+regras · `src/core` cripto, auditoria encadeada, armazenamento · `docs/` documentação por módulo.

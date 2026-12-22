@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kiryat Token Identity & Trust — Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0E1A;--s1:#101627;--s2:#161e33;--bd:#222d4a;--tx:#E8ECF5;--mu:#8A94AD;--pri:#4C7DF0;--pri2:#6B93F5;--ok:#35C48A;--wa:#E8A33D;--er:#F0616D;--r:10px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;margin:0}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+a{color:var(--pri2)}
+.wrap{display:flex;min-height:100vh}
+nav{width:220px;background:var(--s1);border-right:1px solid var(--bd);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto;flex:none}
+nav h1{font-size:15px;padding:4px 8px 12px}nav h1 small{display:block;color:var(--mu);font:500 11px Inter,sans-serif;margin-top:2px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--mu);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
+nav button:hover{background:var(--s2);color:var(--tx)}nav button.on{background:var(--s2);color:var(--tx);box-shadow:inset 3px 0 0 var(--pri)}
+main{flex:1;padding:18px;min-width:0;max-width:1100px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.card h3{font-size:14px;margin-bottom:4px}.card p.d{color:var(--mu);margin:0 0 10px;font-size:12.5px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;min-height:38px}
+textarea{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+button.b{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:600 13px Inter,sans-serif;cursor:pointer;margin-top:10px;min-height:38px}
+button.b:hover{background:var(--pri2)}button.b.sec{background:var(--s2);color:var(--tx);border:1px solid var(--bd)}button.b.dng{background:#a83a45}button.b:disabled{opacity:.5;cursor:wait}
+.tag{display:inline-block;font:500 11px Inter;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);margin-left:6px}
+.tag.crit{color:var(--wa);border-color:#5a4520}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);vertical-align:top;word-break:break-word}th{color:var(--mu);font-weight:500}
+tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
+.st{font:500 11px Inter;padding:2px 7px;border-radius:6px}.st.verified,.st.technically_verified,.st.approved,.st.ok{background:#12372c;color:var(--ok)}.st.pending_verification,.st.unverified,.st.draft,.st.prepared,.st.submitted,.st.under_review{background:#3a2d12;color:var(--wa)}.st.suspended,.st.revoked,.st.rejected,.st.failed{background:#3b161b;color:var(--er)}
+#res{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:420px;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;margin:0}
+#res.err{border-color:var(--er)}#res.ok{border-color:#1f5a46}
+.login{max-width:420px;margin:12vh auto;padding:0 16px}.login .card{padding:20px}.note{color:var(--mu);font-size:12px;margin-top:10px}
+.pill{font-size:12px;color:var(--mu)}
+@media(max-width:760px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{width:100%}nav button{width:auto;padding:6px 10px}main{padding:12px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:20px">Este painel requer JavaScript.</p></noscript>
+<script>
+(function(){
+'use strict';
+var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',section:'overview'};
+var app=document.getElementById('app');
+function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
+for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+async function api(method,path,body,otp){
+  var hd={'accept':'application/json'};if(S.token)hd['authorization']='Bearer '+S.token;if(otp)hd['x-kiryat-otp']=otp;
+  var o={method:method,headers:hd};if(body!==undefined&&body!==null){hd['content-type']='application/json';o.body=JSON.stringify(body);}
+  var r=await fetch(API+path,o);var t=await r.text();var j;try{j=t?JSON.parse(t):null;}catch(e){j={raw:t};}
+  if(!r.ok){var er=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));er.code=j&&j.error&&j.error.code;er.details=j&&j.error&&j.error.details;er.status=r.status;throw er;}
+  return j;}
+function show(data,isErr){var r=document.getElementById('res');if(!r)return;r.className=isErr?'err':'ok';r.textContent=typeof data==='string'?data:JSON.stringify(data,null,2);r.scrollIntoView({block:'nearest'});}
+function tk(){if(!S.sel)throw new Error('Selecione um token no topo da página.');var i=S.sel.indexOf(':');return{network:S.sel.slice(0,i),address:S.sel.slice(i+1)};}
+function tpath(){var t=tk();return '/admin/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address);}
+function csv(v){return v.split(',').map(function(x){return x.trim();}).filter(Boolean);}
+function J(v){if(!v.trim())return undefined;return JSON.parse(v);}
+
+/* ---- Catálogo de ações: cada uma mapeia para um endpoint administrativo ---- */
+var F=function(name,label,type,extra){var o={name:name,label:label,type:type||'text'};for(var k in (extra||{}))o[k]=extra[k];return o;};
+var ISS={name:'issuer',label:'Emissor',type:'issuer'};
+var SECTIONS={
+overview:{title:'Visão geral'},
+issuers:{title:'Emissores',list:'issuers',actions:[
+ {t:'Registrar emissor',d:'Cadastro institucional. Verificação aqui é técnica; não é certificação jurídica.',f:[F('name','Nome institucional'),F('legalName','Razão social (opcional)'),F('authorizedNetworks','Redes autorizadas (csv: solana,ethereum)')],run:function(v){return api('POST','/admin/issuers',{name:v.name,legalName:v.legalName||null,authorizedNetworks:csv(v.authorizedNetworks||'')});}},
+ {t:'Adicionar domínio oficial',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains',{domain:v.domain});}},
+ {t:'Verificar domínio (DNS TXT / well-known)',d:'Publique TXT em _kiryat.<domínio> com kiryat-verify=<challengeToken> (ver detalhes do emissor).',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains/verify',{domain:v.domain});}},
+ {t:'Adicionar carteira institucional',f:[ISS,F('network','Rede'),F('address','Endereço'),F('label','Rótulo')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets',{network:v.network,address:v.address,label:v.label||null});}},
+ {t:'Criar desafio de assinatura da carteira',f:[ISS,F('network','Rede'),F('address','Endereço')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/challenge',{network:v.network,address:v.address});}},
+ {t:'Verificar carteira por assinatura (Solana)',f:[ISS,F('network','Rede'),F('address','Endereço'),F('signature','Assinatura (base64)')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/verify-signature',{network:v.network,address:v.address,signature:v.signature});}},
+ {t:'Atestar carteira manualmente (EVM)',d:'Exige evidência; fica marcado como manual_evidence publicamente.',f:[ISS,F('network','Rede'),F('address','Endereço'),F('evidence','Evidência (JSON: txHash|uri, description)','json')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/attest',{network:v.network,address:v.address,evidence:J(v.evidence)});}},
+ {t:'Cadastrar chave pública Ed25519',f:[ISS,F('pem','PEM da chave pública','textarea')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/keys',{publicKeyPem:v.pem});}},
+ {t:'Publicar manifesto assinado do emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/manifest/publish',{},o);}},
+ {t:'Suspender emissor',crit:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/suspend',{reason:v.reason},o);}},
+ {t:'Reativar emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/reinstate',{},o);}},
+ {t:'Revogar emissor (irreversível)',crit:true,danger:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/revoke',{reason:v.reason},o);}},
+ {t:'Ver emissor (interno)',f:[ISS],run:function(v){return api('GET','/admin/issuers/'+v.issuer);}}]},
+tokens:{title:'Tokens',list:'tokens',actions:[
+ {t:'Cadastrar token',d:'Identificador fundamental: rede + endereço do contrato/mint. Nunca nome/símbolo.',f:[F('payload','Token (JSON)','json',{def:'{\n  "issuerId": "",\n  "network": "solana",\n  "address": "",\n  "name": "",\n  "symbol": "",\n  "decimals": 6,\n  "totalSupplyRaw": "0",\n  "website": "https://",\n  "issuerAddress": "",\n  "pricing": {\n    "nominal": {"value": "1", "currency": "USD"},\n    "redemption": {"value": "1", "currency": "USD", "conditions": "", "contractRef": ""}\n  }\n}'})],run:function(v){return api('POST','/admin/tokens',J(v.payload));}},
+ {t:'Verificar contrato on-chain e tentar promover',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/verify-contract',{});}},
+ {t:'Atualizar dados descritivos',needsToken:true,f:[F('patch','Campos (JSON: website, description, logo, documentation, pricing)','json',{def:'{"website":"https://"}'})],run:function(v){return api('PATCH',tpath(),J(v.patch));}},
+ {t:'Cadastrar endereço de reserva/vault/pool',needsToken:true,f:[F('role','Papel','select',{opts:['reserve','vault','treasury','pool']}),F('network','Rede'),F('address','Endereço'),F('label','Rótulo')],run:function(v){return api('POST',tpath()+'/addresses',{role:v.role,network:v.network,address:v.address,label:v.label||null});}},
+ {t:'Desafio de assinatura do endereço',needsToken:true,f:[F('role','Papel','select',{opts:['reserve','vault','treasury','pool']}),F('network','Rede'),F('address','Endereço')],run:function(v){return api('POST',tpath()+'/addresses/challenge',{role:v.role,network:v.network,address:v.address});}},
+ {t:'Verificar endereço por assinatura (Solana)',needsToken:true,f:[F('role','Papel','select',{opts:['reserve','vault','treasury','pool']}),F('network','Rede'),F('address','Endereço'),F('signature','Assinatura (base64)')],run:function(v){return api('POST',tpath()+'/addresses/verify-signature',{role:v.role,network:v.network,address:v.address,signature:v.signature});}},
+ {t:'Verificar endereço manualmente (com evidência)',needsToken:true,f:[F('role','Papel','select',{opts:['reserve','vault','treasury','pool']}),F('network','Rede'),F('address','Endereço'),F('evidence','Evidência (JSON)','json',{def:'{"txHash":"","description":""}'})],run:function(v){return api('POST',tpath()+'/addresses/verify-manual',{role:v.role,network:v.network,address:v.address,evidence:J(v.evidence)});}},
+ {t:'Resolver alerta de semelhança',needsToken:true,f:[F('flagId','ID do alerta'),F('resolution','Resolução','select',{opts:['cleared','confirmed_impersonation']}),F('note','Justificativa')],run:function(v){return api('POST',tpath()+'/review-flags/'+encodeURIComponent(v.flagId)+'/resolve',{resolution:v.resolution,note:v.note});}},
+ {t:'Calcular supply circulante on-chain',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/circulating/compute',{});}},
+ {t:'Suspender token',needsToken:true,crit:true,f:[F('reason','Motivo')],run:function(v,o){return api('POST',tpath()+'/suspend',{reason:v.reason},o);}},
+ {t:'Revogar token (irreversível)',needsToken:true,crit:true,danger:true,f:[F('reason','Motivo')],run:function(v,o){return api('POST',tpath()+'/revoke',{reason:v.reason},o);}},
+ {t:'Ver registro interno',needsToken:true,f:[],run:function(){return api('GET',tpath());}}]},
+metadata:{title:'Metadados',actions:[
+ {t:'Gerar e publicar logo + JSON (redundante)',d:'Solana: Metaplex; EVM: Token Lists. Exige ≥2 destinos de armazenamento.',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/metadata/publish',{});}},
+ {t:'Conferir hash dos metadados publicados',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/metadata/verify',{});}}]},
+manifests:{title:'Manifestos',actions:[
+ {t:'Publicar manifesto assinado do token',crit:true,needsToken:true,f:[],run:function(v,o){return api('POST',tpath()+'/manifest/publish',{},o);}},
+ {t:'Revogar manifesto',crit:true,danger:true,f:[F('id','ID do manifesto'),F('reason','Motivo')],run:function(v,o){return api('POST','/admin/manifests/'+encodeURIComponent(v.id)+'/revoke',{reason:v.reason},o);}},
+ {t:'Chaves de assinatura da plataforma',f:[],run:function(){return api('GET','/admin/platform-keys');}},
+ {t:'Revogar chave de assinatura',crit:true,danger:true,f:[F('keyId','Key ID'),F('reason','Motivo'),F('compromised','Chave comprometida (invalida tudo que assinou)','checkbox')],run:function(v,o){return api('POST','/admin/platform-keys/revoke',{keyId:v.keyId,reason:v.reason,compromised:!!v.compromised},o);}}]},
+price:{title:'Preço',actions:[
+ {t:'Consultar Price Intelligence',needsToken:true,f:[],run:function(){var t=tk();return api('GET','/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address)+'/price');}},
+ {t:'Atualizar cotações agora',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/price/refresh',{});}},
+ {t:'Histórico de snapshots',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/price/history');}}]},
+liquidity:{title:'Liquidez',actions:[
+ {t:'Consultar liquidez e resgate',needsToken:true,f:[],run:function(){var t=tk();return api('GET','/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address)+'/liquidity');}},
+ {t:'Registrar pool',needsToken:true,f:[F('pool','Pool (JSON)','json',{def:'{\n  "network": "solana",\n  "address": "",\n  "protocol": "KiryatPool",\n  "model": "constant_product",\n  "feeBps": 30,\n  "pair": {\n    "base": {"symbol": "", "address": "", "decimals": 6},\n    "quote": {"symbol": "USDT", "address": "", "decimals": 6, "usdPerUnit": "1"}\n  }\n}'})],run:function(v){return api('POST',tpath()+'/pools',J(v.pool));}},
+ {t:'Ler reservas do pool (on-chain/adapter)',needsToken:true,f:[F('poolId','ID do pool')],run:function(v){return api('POST',tpath()+'/pools/'+encodeURIComponent(v.poolId)+'/refresh',{});}},
+ {t:'Informar reservas do pool manualmente (não verificado)',needsToken:true,f:[F('poolId','ID do pool'),F('baseRaw','Reserva base (bruto)'),F('quoteRaw','Reserva cotação (bruto)')],run:function(v){return api('POST',tpath()+'/pools/'+encodeURIComponent(v.poolId)+'/reserves',{baseRaw:v.baseRaw,quoteRaw:v.quoteRaw});}},
+ {t:'Definir condições de resgate',needsToken:true,f:[F('terms','Condições (JSON)','json',{def:'{"conditions":["..."],"minAmount":"","settlementWindow":"","eligibility":"","documentUri":"https://"}'})],run:function(v){return api('PUT',tpath()+'/redemption-terms',J(v.terms));}}]},
+reserves:{title:'Reservas',actions:[
+ {t:'Adicionar item de reserva',d:'A classe de evidência é derivada pelo sistema (você não a declara). valuationBasis é obrigatório.',needsToken:true,f:[F('item','Item (JSON)','json',{def:'{\n  "label": "",\n  "category": "bank",\n  "source": "bank_api",\n  "providerConfirmed": true,\n  "evidenceRef": "",\n  "asset": "USD",\n  "amount": "0",\n  "unitValueUsd": "1",\n  "valuationBasis": "contractual",\n  "locked": false,\n  "location": {"institution": "", "accountRef": ""},\n  "asOf": ""\n}'})],run:function(v){return api('POST',tpath()+'/reserves/items',J(v.item));}},
+ {t:'Ler saldo on-chain agora (item com prova)',needsToken:true,f:[F('c','Parâmetros (JSON)','json',{def:'{"network":"solana","holder":"","assetMint":"","assetSymbol":"USDT","assetDecimals":6,"unitValueUsd":"1","valuationBasis":"market","locked":false}'})],run:function(v){return api('POST',tpath()+'/reserves/collect-onchain',J(v.c));}},
+ {t:'Sincronizar Reserve Monitor / Vault',needsToken:true,f:[F('product','Produto','select',{opts:['reserveMonitor','vault']})],run:function(v){return api('POST',tpath()+'/reserves/sync/'+v.product,{});}},
+ {t:'Listar itens em edição',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/reserves/items');}},
+ {t:'Remover item',needsToken:true,f:[F('id','ID do item')],run:function(v){return api('POST',tpath()+'/reserves/items/remove',{id:v.id});}},
+ {t:'Calcular relatório (rascunho)',needsToken:true,f:[F('r','Passivos/auditoria (JSON)','json',{def:'{"liabilities":{"eligibleTokens":"","obligations":[]}}'})],run:function(v){return api('POST',tpath()+'/reserves/report',J(v.r)||{});}},
+ {t:'Relatórios (rascunhos e publicados)',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/reserves/reports');}},
+ {t:'Publicar relatório assinado',crit:true,needsToken:true,f:[F('reportId','ID do relatório')],run:function(v,o){return api('POST',tpath()+'/reserves/report/'+encodeURIComponent(v.reportId)+'/publish',{},o);}}]},
+badges:{title:'Selos',actions:[
+ {t:'Perfil de selos e pendências',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/trust');}},
+ {t:'Conceder selo de lastro',d:'Revalida identidade, relatório atual e cobertura disponível ≥100% no momento da concessão.',crit:true,needsToken:true,f:[F('note','Justificativa'),F('ack','Reconheço: prova apenas de saldos de carteira on-chain','checkbox')],run:function(v,o){return api('POST',tpath()+'/badges/backing-seal',{note:v.note,acknowledgeWalletOnly:!!v.ack},o);}},
+ {t:'Revogar selo de lastro',crit:true,danger:true,needsToken:true,f:[F('reason','Motivo')],run:function(v,o){return api('POST',tpath()+'/badges/backing-seal/revoke',{reason:v.reason},o);}}]},
+listings:{title:'Listagens externas',list:'listings',actions:[
+ {t:'Criar solicitação',d:'Aprovação depende de cada plataforma. Nada é marcado como reconhecido sem evidência.',needsToken:true,f:[F('platform','Plataforma','select',{opts:['metamask','token_lists','coingecko','coinmarketcap','geckoterminal','explorer','wallet_other','data_provider_other']}),F('notes','Notas')],run:function(v){return api('POST','/admin/listings',{tokenKey:S.sel,platform:v.platform,notes:v.notes||null});}},
+ {t:'Mudar status',f:[F('id','ID da solicitação'),F('status','Novo status','select',{opts:['prepared','submitted','under_review','approved','rejected','withdrawn']}),F('submissionRef','Referência da submissão (para submitted)'),F('evidenceUrl','URL pública de evidência (para approved)'),F('reason','Motivo (rejected)')],run:function(v){return api('POST','/admin/listings/'+encodeURIComponent(v.id)+'/transition',{status:v.status,submissionRef:v.submissionRef||undefined,evidenceUrl:v.evidenceUrl||undefined,reason:v.reason||undefined});}},
+ {t:'Registrar teste real de integração',f:[F('id','ID da solicitação'),F('status','Resultado','select',{opts:['passed','failed']}),F('evidence','Evidência (URL/hash)'),F('description','Descrição do teste')],run:function(v){return api('POST','/admin/listings/'+encodeURIComponent(v.id)+'/integration-test',{status:v.status,evidence:v.evidence||undefined,description:v.description});}},
+ {t:'Ver pacote de submissão',f:[F('id','ID da solicitação')],run:function(v){return api('GET','/admin/listings/'+encodeURIComponent(v.id)+'/package');}}]},
+integrations:{title:'Integrações',actions:[
+ {t:'Estado dos adapters',f:[],run:function(){return api('GET','/admin/integrations');}},
+ {t:'Evento: token emitido (Casa da Moeda)',d:'kiryat.token.issued/1 — cria registro, publica metadados, tenta verificar. Nunca concede selos.',f:[F('ev','Evento (JSON)','json',{def:'{\n  "eventId": "",\n  "issuerId": "",\n  "token": {"network":"solana","address":"","name":"","symbol":"","decimals":6,"totalSupplyRaw":"0"},\n  "reserveAddresses": [],\n  "pools": []\n}'})],run:function(v){return api('POST','/admin/integrations/token-issued',J(v.ev));}}]},
+audit:{title:'Auditoria',actions:[
+ {t:'Últimos eventos',f:[F('limit','Quantidade'),F('action','Filtrar ação (opcional)')],run:function(v){return api('GET','/admin/audit?limit='+encodeURIComponent(v.limit||'50')+(v.action?'&action='+encodeURIComponent(v.action):''));}},
+ {t:'Verificar integridade da cadeia',f:[],run:function(){return api('GET','/admin/audit/verify');}}]},
+users:{title:'Acesso',actions:[
+ {t:'Criar usuário administrativo',d:'A chave de API e o segredo TOTP aparecem uma única vez.',crit:true,f:[F('name','Nome'),F('role','Papel','select',{opts:['viewer','operator','publisher','admin']})],run:function(v,o){return api('POST','/admin/users',{name:v.name,role:v.role},o);}},
+ {t:'Listar usuários',crit:false,f:[],run:function(){return api('GET','/admin/users');}},
+ {t:'Criar chave de parceiro (leitura)',crit:true,f:[F('name','Nome do parceiro'),F('limitPerMinute','Limite/min (padrão 1200)')],run:function(v,o){return api('POST','/admin/partner-keys',{name:v.name,limitPerMinute:v.limitPerMinute?parseInt(v.limitPerMinute,10):undefined},o);}}]}
+};
+
+function statusTag(s){return h('span',{class:'st '+s,text:s});}
+async function loadLists(){
+  try{var t=await api('GET','/admin/tokens?limit=100');S.tokens=t.data;var i=await api('GET','/admin/issuers?limit=100');S.issuers=i.data;}catch(e){}
+}
+function tokenSelector(){
+  var sel=h('select',{onchange:function(e){S.sel=e.target.value;}},h('option',{value:'',text:'— selecione o token de trabalho —'}));
+  S.tokens.forEach(function(t){var o=h('option',{value:t.key,text:t.symbol+' · '+t.network+' · '+t.address.slice(0,6)+'…'+t.address.slice(-4)+' ['+t.status+']'});if(t.key===S.sel)o.selected=true;sel.appendChild(o);});
+  return sel;
+}
+function renderTable(rows,cols,onclick){
+  if(!rows.length)return h('p',{class:'pill',text:'Nenhum registro.'});
+  var tb=h('table',{},h('thead',{},h('tr',{},cols.map(function(c){return h('th',{text:c[1]});}))));
+  var body=h('tbody');rows.forEach(function(r){var tr=h('tr',{class:onclick?'click':''},cols.map(function(c){var v=c[2]?c[2](r):r[c[0]];var td=h('td');if(v instanceof Node)td.appendChild(v);else td.textContent=v==null?'':String(v);return td;}));if(onclick)tr.addEventListener('click',function(){onclick(r);});body.appendChild(tr);});tb.appendChild(body);return tb;}
+
+function actionCard(a){
+  var vals={},inputs={};
+  var card=h('div',{class:'card'},h('h3',{text:a.t},a.crit?h('span',{class:'tag crit',text:'ação crítica · OTP novo'}):null),a.d?h('p',{class:'d',text:a.d}):null);
+  var row=h('div',{class:'row'});
+  a.f.forEach(function(f){
+    var el;
+    if(f.type==='issuer'){el=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){el.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});}
+    else if(f.type==='select'){el=h('select');f.opts.forEach(function(o){el.appendChild(h('option',{value:o,text:o}));});}
+    else if(f.type==='json'||f.type==='textarea'){el=h('textarea',{spellcheck:'false'});if(f.def)el.value=f.def;}
+    else if(f.type==='checkbox'){el=h('input',{type:'checkbox',style:'width:auto;min-height:0'});}
+    else el=h('input',{type:'text',autocomplete:'off',spellcheck:'false'});
+    inputs[f.name]=el;
+    var wide=f.type==='json'||f.type==='textarea';
+    var box=h('div',{style:wide?'grid-column:1/-1':null},h('label',{text:f.label}),el);row.appendChild(box);});
+  card.appendChild(row);
+  var otp=null;
+  if(a.crit){otp=h('input',{type:'text',inputmode:'numeric',maxlength:'6',placeholder:'000000',autocomplete:'one-time-code',style:'max-width:160px'});card.appendChild(h('label',{text:'Código TOTP novo (aguarde o próximo código de 30 s após o login/ação anterior)'}));card.appendChild(otp);}
+  var btn=h('button',{class:'b'+(a.danger?' dng':''),text:'Executar',onclick:async function(){
+    btn.disabled=true;
+    try{
+      if(a.needsToken)tk();
+      for(var k in inputs)vals[k]=inputs[k].type==='checkbox'?inputs[k].checked:inputs[k].value;
+      if(a.danger&&!confirm('Esta ação é crítica e pode ser irreversível. Confirmar?')){btn.disabled=false;return;}
+      var r=await a.run(vals,otp?otp.value.trim():undefined);
+      show(r,false);await loadLists();
+    }catch(e){show((e.code?e.code+': ':'')+e.message+(e.details?'\n'+JSON.stringify(e.details,null,2):''),true);}
+    btn.disabled=false;}});
+  card.appendChild(btn);return card;
+}
+
+async function renderSection(){
+  var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
+  main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()),h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
+  if(S.section==='overview'){
+    try{var o=await api('GET','/admin/overview');
+      main.appendChild(h('div',{class:'card'},h('h3',{text:'Resumo'}),h('p',{class:'d',text:'Emissores: '+o.issuers+' · Tokens: '+o.tokens+' · Solicitações de listagem: '+o.listings+' · Alertas de semelhança abertos: '+o.openReviewFlags}),
+        h('p',{class:'d',text:'Chave de assinatura: '+(o.signer||'NÃO CONFIGURADA')+' · Destinos de armazenamento: '+o.storages}),
+        renderTable(Object.keys(o.tokensByStatus).map(function(k){return{s:k,n:o.tokensByStatus[k]};}),[['s','Status do token',function(r){return statusTag(r.s);}],['n','Quantidade']])));
+      main.appendChild(h('div',{class:'card'},h('h3',{text:'Integrações com produtos Kiryat'}),h('p',{class:'d',text:'Sem adapter conectado o estado é "not_connected": nenhum dado é simulado.'}),renderTable(o.integrations,[['product','Produto'],['connected','Conectado',function(r){return r.connected?'sim':'não ('+(r.reason||'')+')';}]])));
+    }catch(e){show(e.message,true);}
+  }
+  if(sec.list==='tokens')main.appendChild(h('div',{class:'card'},h('h3',{text:'Tokens registrados'}),renderTable(S.tokens,[['symbol','Símbolo'],['name','Nome'],['network','Rede'],['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['status','Status',function(r){return statusTag(r.status);}],['contract','Contrato'],['metadata','Metadados'],['openFlags','Alertas']],function(r){S.sel=r.key;renderSection();})));
+  if(sec.list==='issuers')main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),renderTable(S.issuers,[['name','Nome'],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['authorizedNetworks','Redes',function(r){return r.authorizedNetworks.join(', ');}]])));
+  if(sec.list==='listings'){try{var l=await api('GET','/admin/listings?limit=100');main.appendChild(h('div',{class:'card'},h('h3',{text:'Solicitações'}),renderTable(l.data,[['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['platform','Plataforma'],['tokenKey','Token'],['status','Status',function(r){return statusTag(r.status);}],['integrationTest','Teste de integração',function(r){return r.integrationTest.status;}]])));}catch(e){}}
+  (sec.actions||[]).forEach(function(a){main.appendChild(actionCard(a));});
+  main.appendChild(h('div',{class:'card'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));
+}
+
+function renderApp(){
+  clear(app);
+  var nav=h('nav',{},h('h1',{text:'Kiryat Identity & Trust'},h('small',{text:S.user.name+' · '+S.user.role})));
+  Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){S.section=k;renderApp();}}));});
+  nav.appendChild(h('button',{text:'Sair',onclick:async function(){try{await api('DELETE','/admin/session');}catch(e){}S.token=null;renderLogin();}}));
+  app.appendChild(h('div',{class:'wrap'},nav,h('main',{id:'main'})));renderSection();
+}
+function renderLogin(){
+  clear(app);var key=h('input',{type:'password',autocomplete:'off',placeholder:'kyk_…'}),otp=h('input',{type:'text',inputmode:'numeric',maxlength:'6',autocomplete:'one-time-code',placeholder:'000000'}),msg=h('p',{class:'note'});
+  var btn=h('button',{class:'b',text:'Entrar',onclick:async function(){btn.disabled=true;try{var r=await api('POST','/admin/session',{apiKey:key.value.trim(),otp:otp.value.trim()});key.value='';S.token=r.token;S.user=r.user;await loadLists();renderApp();}catch(e){msg.textContent=e.message;}btn.disabled=false;}});
+  app.appendChild(h('div',{class:'login'},h('div',{class:'card'},h('h2',{text:'Kiryat Identity & Trust',style:'font-size:18px'}),h('p',{class:'d',text:'Acesso administrativo: chave de API + código TOTP. A sessão expira por inatividade e fica apenas na memória desta aba.'}),h('label',{text:'Chave de API'}),key,h('label',{text:'Código TOTP (6 dígitos)'}),otp,btn,msg)));
+}
+renderLogin();
+})();
+</script>
+</body>
+</html>

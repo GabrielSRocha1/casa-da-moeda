@@ -1,0 +1,18 @@
+# Price Intelligence
+
+Cinco categorias **sempre separadas**; nenhuma é preenchida por padrão e **não existe preço default de US$ 1**.
+
+1. **Nominal** — valor declarado pelo emissor (`declared_nominal`).
+2. **Resgate contratual** — valor e condições previstos em contrato.
+3. **Mercado** — agregado de cotações observadas.
+4. **Referência calculada** — só com ≥ 2 fontes frescas que não compartilhem o mesmo pool.
+5. **Estimado** — exige relatório de reservas publicado e atual + valor de resgate declarado; sempre `isEstimate: true`.
+
+## Agregação (`aggregateQuotes`)
+Descarta cotações: velhas (> 15 min), com liquidez < US$ 1.000, não-USD, do futuro, ou outliers (> 10% da mediana com ≥ 3 fontes). Cada cotação guarda fonte, horário, metodologia, pool e liquidez. Confiança: `none` / `low` / `medium` / `high`.
+
+## Fontes
+Adapters HTTP para GeckoTerminal, DexScreener e CoinGecko; qualquer função com a interface `{ id, fetch(token) }` pode ser injetada. Não há dependência de fonte única. **Testados apenas com respostas simuladas** — nenhuma chamada real foi feita.
+
+## Falhas
+Se a atualização falha, o último snapshot bom é mantido e a resposta traz o aviso `LATEST_REFRESH_WITHOUT_USABLE_QUOTES`. Sem cotação utilizável, `marketPrice` é `null`.

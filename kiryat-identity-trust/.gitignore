@@ -1,0 +1,7 @@
+node_modules/
+data/
+*.pem
+*.pem.pub
+.env
+.env.*
+*.log

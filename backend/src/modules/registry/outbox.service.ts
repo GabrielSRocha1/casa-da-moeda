@@ -164,11 +164,12 @@ export class RegistryOutbox {
     const fail = (code: string) => ({ kind: 'reject' as const, code, validation });
     // Identidade só existe se o token tem nome e símbolo NA REDE. O que o navegador declarou não substitui isso.
     if (!r.name || !r.symbol) return fail('TOKEN_WITHOUT_ONCHAIN_METADATA');
-    // O contrato corta nome (32) e símbolo (10) ao gravar: declarado mais longo que começa pelo valor da rede é o mesmo dado.
+    // O contrato corta nome (32) e símbolo (10) ao gravar. Só quando o valor da rede está NO LIMITE um declarado mais longo
+    // que começa por ele conta como o mesmo dado; abaixo do limite, qualquer diferença é divergência.
     const d = cap.declared ?? {};
-    const same = (name: string, declared: string | number | undefined, onchain: string | number) => { if (declared === undefined) return true; const ok = typeof declared === 'number' ? declared === onchain : norm(declared) === norm(String(onchain)) || (norm(String(onchain)).length >= 10 && norm(declared).startsWith(norm(String(onchain)))); checks.push({ name, ok, ...(ok ? {} : { detail: `declarado "${declared}" ≠ rede "${onchain}"` }) }); return ok; };
-    const okName = same('name_matches_declared', d.name, r.name);
-    const okSymbol = same('symbol_matches_declared', d.symbol, r.symbol);
+    const same = (name: string, declared: string | number | undefined, onchain: string | number, cut = 0) => { if (declared === undefined) return true; const ok = typeof declared === 'number' ? declared === onchain : norm(declared) === norm(String(onchain)) || (cut > 0 && String(onchain).length >= cut && norm(declared).startsWith(norm(String(onchain)))); checks.push({ name, ok, ...(ok ? {} : { detail: `declarado "${declared}" ≠ rede "${onchain}"` }) }); return ok; };
+    const okName = same('name_matches_declared', d.name, r.name, 32);
+    const okSymbol = same('symbol_matches_declared', d.symbol, r.symbol, 10);
     const okDecimals = same('decimals_match_declared', d.decimals, r.decimals);
     if (!okName || !okSymbol || !okDecimals) return fail('DECLARED_DATA_DIFFERS_FROM_CHAIN');
     try {

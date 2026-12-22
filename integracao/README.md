@@ -34,3 +34,9 @@ Portas alternativas: `INTEG_PORT_BACKEND`, `INTEG_PORT_IDENT`, `INTEG_PORT_SCAN`
 - O Scan só conhece a rede `solana` (mainnet). Tokens de devnet não aparecem nele.
 - O frontend do site não é servido por este script.
 - O painel do Ident nasce sem administrador; crie um com `scripts/bootstrap-admin.js` apontando para o arquivo de dados de `.local/ident/`.
+
+## Demonstração da Fase 06 (devnet)
+
+`cd backend && DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/fluxo-criacao-devnet.mts`
+
+Sobe o Bit e o Ident em memória, lê a devnet de verdade e percorre: criação → finalização → conferência on-chain → registro no Ident → reenvio → Ident fora do ar e recuperação. Com SOL de teste na carteira `integracao/.local/devnet-demo-keypair.json` (gerada na primeira execução, fora do Git) cria um token novo; sem saldo usa um token real já existente do contrato e avisa na saída.

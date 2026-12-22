@@ -100,7 +100,9 @@
 | Tokens BDC/VRC/ESCT "verificados" | **PENDENTE** — falta verificar domínio e assinar com as carteiras de controle |
 | Preço de mercado | **PARCIAL** — só BDC tem cotação utilizável (1 fonte, liquidez baixa) |
 | Prova de reservas, manifestos assinados, selos | implementados e testados offline; **sem dados reais publicados** |
-| Integrações com Casa da Moeda/Pool/Vault/Scan | **não conectadas** |
+| Kiryat Bit → Ident: token criado na página do contrato é registrado automaticamente após finalizar na rede | **IMPLEMENTADO, DESLIGADO** (`IDENT_ENABLED=false`) — testado com o Ident real e demonstrado na devnet com token existente em 2026-12-22; criação nova ao vivo e uso em produção **pendentes** |
+| Scan lê o registro do Ident | **IMPLEMENTADO, não publicado** |
+| Demais integrações (Pool/Vault) | **não conectadas** |
 | Publicação | **PENDENTE** — exige servidor com disco; não roda na Vercel como está |
 
 ## Pendências consolidadas (o que falta para "tudo real")

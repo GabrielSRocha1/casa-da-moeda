@@ -260,6 +260,11 @@ describe('Fase 06 — token criado no Bit é encaminhado ao Ident depois de conf
     // mas um nome curto diferente continua sendo divergência
     const n = mintOnChain({ name: 'Moeda A' });
     expect((await report(n, { name: 'Moeda A Falsa' })).body.data.stage).toBe('rejected');
+    // regressão: nome de 10+ caracteres que NÃO foi cortado pelo contrato não ganha tolerância de prefixo
+    const p = mintOnChain({ name: 'Moeda Original' });
+    expect((await report(p, { name: 'Moeda Original Falsificada' })).body.data.lastError).toContain('DECLARED_DATA_DIFFERS_FROM_CHAIN');
+    const s = mintOnChain({ symbol: 'ABCDEFGHIJ' });
+    expect((await report(s, { symbol: 'ABCDEFGHIJKL' })).body.data.stage).toBe('registered'); // símbolo no limite de 10: cortado pelo contrato
   });
 
   it('transação que nunca finaliza: depois do prazo a captura é encerrada (dead), sem nunca ter sido enviada', async () => {

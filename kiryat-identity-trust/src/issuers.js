@@ -60,7 +60,10 @@ export class IssuerService {
     if (i.verification.status === 'suspended' || i.verification.status === 'revoked') return;
     const domainOk = i.officialDomains.some((d) => d.verification.status === 'verified');
     const walletOk = i.wallets.some((w) => w.verification.status === 'verified');
-    i.verification.status = domainOk && walletOk ? 'technically_verified' : 'unverified';
+    // Pessoa física não tem domínio: a identidade pode ser comprovada por um atestado externo APROVADO por operador.
+    const identityOk = domainOk || (i.identityAttestations ?? []).some((a) => a.status === 'approved');
+    i.verification.status = identityOk && walletOk ? 'technically_verified' : 'unverified';
+    i.verification.identityBasis = domainOk ? 'domain' : identityOk ? 'attestation' : null;
     i.verification.checkedAt = this.#now();
   }
 
@@ -259,6 +262,41 @@ export class IssuerService {
     return this.#save(i, 'revoked', actor, before);
   }
 
+  /**
+   * Atestado de identidade vindo de um provedor de verificação (ex.: KYC de outra plataforma). NÃO carrega dado pessoal:
+   * só a referência opaca do provedor. Entra como `pending_review` e não muda nada até um operador decidir.
+   */
+  addIdentityAttestation(id, { provider, subjectRef, subjectType, level = null, approvedAt = null } = {}, actor) {
+    const i = this.#load(id); const before = structuredClone(i);
+    assert(typeof provider === 'string' && /^[a-z][a-z0-9-]{1,39}$/.test(provider), 'INVALID_ATTESTATION', 'provider: minúsculas, dígitos e hífen (2–40).');
+    // Referência OPACA: letras, dígitos e -_.: — precisa ter letra e nenhum trecho só de dígitos com 8+ casas, o que barra CPF/CNPJ (com ou sem pontuação ou prefixo), telefone, e-mail e nome. Quem envia deve usar um identificador aleatório ou derivado em base32/hex, nunca o documento.
+    assert(typeof subjectRef === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{7,79}$/.test(subjectRef) && /[A-Za-z]/.test(subjectRef) && !subjectRef.split(/[._:-]/).some((seg) => /^\d{8,}$/.test(seg)), 'INVALID_ATTESTATION', 'subjectRef deve ser um identificador opaco (8–80), nunca documento, e-mail ou nome.');
+    assert(['natural_person', 'legal_entity'].includes(subjectType), 'INVALID_ATTESTATION', 'subjectType: natural_person ou legal_entity.');
+    if (level !== null) assert(typeof level === 'string' && level.length <= 40, 'INVALID_ATTESTATION', 'level inválido.');
+    if (approvedAt !== null) assert(!Number.isNaN(Date.parse(approvedAt)), 'INVALID_ATTESTATION', 'approvedAt deve ser uma data ISO.');
+    const list = (i.identityAttestations ??= []);
+    if (list.some((a) => a.provider === provider && a.subjectRef === subjectRef && a.status !== 'rejected')) throw err('ATTESTATION_EXISTS', 'Atestado já registrado.', 409);
+    const a = { id: randomId('kat', 6), provider, subjectRef, subjectType, level, approvedAt, receivedAt: this.#now(), receivedFrom: actor ?? 'system', status: 'pending_review', review: null };
+    list.push(a);
+    this.#recompute(i);
+    this.#save(i, 'identity_attestation_added', actor, before);
+    return a;
+  }
+  /** Decisão humana sobre o atestado. Quem enviou não é quem aprova. */
+  reviewIdentityAttestation(id, attestationId, { approve, note = null } = {}, actor) {
+    const i = this.#load(id); const before = structuredClone(i);
+    const a = (i.identityAttestations ?? []).find((x) => x.id === attestationId);
+    if (!a) throw err('ATTESTATION_NOT_FOUND', 'Atestado não encontrado.', 404);
+    assert(a.status === 'pending_review', 'ATTESTATION_ALREADY_REVIEWED', 'Atestado já decidido.', 409);
+    assert(typeof approve === 'boolean', 'INVALID_REVIEW', 'approve deve ser true ou false.');
+    assert(actor && actor !== a.receivedFrom, 'SELF_REVIEW_NOT_ALLOWED', 'Quem enviou o atestado não pode aprová-lo.', 403);
+    a.status = approve ? 'approved' : 'rejected';
+    a.review = { by: actor, at: this.#now(), note };
+    this.#recompute(i);
+    this.#save(i, approve ? 'identity_attestation_approved' : 'identity_attestation_rejected', actor, before);
+    return a;
+  }
+
   isTechnicallyVerified(id) { return this.store.get('issuers', id)?.verification.status === 'technically_verified'; }
   isAuthorizedFor(id, network) {
     const i = this.store.get('issuers', id);
@@ -275,6 +313,8 @@ export class IssuerService {
       authorizedNetworks: i.authorizedNetworks,
       officialDomains: i.officialDomains.map((d) => ({ domain: d.domain, verification: d.verification })),
       wallets: i.wallets,
+      // Público só vê que existe uma identidade aprovada e por qual provedor — nunca a referência do titular.
+      identityAttestations: (i.identityAttestations ?? []).filter((a) => a.status === 'approved').map((a) => ({ provider: a.provider, subjectType: a.subjectType, level: a.level, reviewedAt: a.review?.at ?? null })),
       publicKeys: i.publicKeys.map(({ keyId, publicKeyPem, algorithm, status }) => ({ keyId, publicKeyPem, algorithm, status })),
       issuanceHistory: tokens,
       changeHistory: history,

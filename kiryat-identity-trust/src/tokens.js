@@ -58,6 +58,26 @@ export class TokenService {
     for (const d of input.documentation ?? []) { validateUri(d.uri, 'documentation.uri'); assert(d.title, 'INVALID_DOC', 'Documento precisa de título.'); }
   }
 
+  /**
+   * Proveniência DECLARADA por quem cadastra (ex.: a plataforma de criação). É pista para a conferência on-chain, nunca
+   * prova: fica marcada `source: 'declared'` até um leitor confirmá-la na rede.
+   */
+  #validateProvenance(p, network) {
+    if (p == null) return null;
+    assert(typeof p === 'object' && !Array.isArray(p), 'INVALID_PROVENANCE', 'provenance deve ser um objeto.');
+    const addr = (v, f) => (v == null || v === '' ? null : (() => { try { return this.networks.normalizeAddress(network, v); } catch { throw err('INVALID_PROVENANCE', `provenance.${f}: endereço inválido.`); } })());
+    const out = {
+      platform: p.platform == null ? null : String(p.platform),
+      programId: addr(p.programId, 'programId'), poolAddress: addr(p.poolAddress, 'poolAddress'),
+      creatorWallet: addr(p.creatorWallet, 'creatorWallet'), deployer: addr(p.deployer, 'deployer'),
+      creationSignature: p.creationSignature == null ? null : String(p.creationSignature),
+      source: 'declared', declaredAt: this.#now(),
+    };
+    if (out.platform !== null) assert(/^[a-z][a-z0-9-]{1,39}$/.test(out.platform), 'INVALID_PROVENANCE', 'provenance.platform: use minúsculas, dígitos e hífen (2–40).');
+    if (out.creationSignature !== null) assert(/^[1-9A-HJ-NP-Za-km-z]{64,90}$|^0x[0-9a-fA-F]{64}$/.test(out.creationSignature), 'INVALID_PROVENANCE', 'provenance.creationSignature: assinatura/hash de transação inválido.');
+    return out;
+  }
+
   /** Registra token. Nunca "verifica" automaticamente. */
   register(input, actor) {
     const net = this.networks.get(input.network);
@@ -94,6 +114,8 @@ export class TokenService {
       pricing: this.#validatePricing(input.pricing),
       verification: { contract: { status: 'not_checked', checkedAt: null, observed: null, mismatches: [], warnings: [] } },
       reviewFlags: [],
+      provenance: this.#validateProvenance(input.provenance, input.network),
+      authorityHistory: [],
       metadata: null,
       badges: {},
       version: 0,
@@ -247,6 +269,21 @@ export class TokenService {
     if (obs.metadata?.uri && t.metadata && !t.metadata.uris.includes(obs.metadata.uri)) warnings.push({ code: 'ONCHAIN_METADATA_URI_DIFFERS', onchain: obs.metadata.uri });
 
     const fresh = this.#load(key); const before = structuredClone(fresh);
+    // Histórico de autoridades: só de acréscimo. A primeira leitura grava a linha de base; depois, cada diferença entre a
+    // leitura anterior e a atual vira um registro (troca ou revogação), com o slot em que foi observada.
+    const prevAuth = fresh.verification.contract.observed?.authorities ?? null;
+    const history = (fresh.authorityHistory ??= []);
+    const authChanges = [];
+    for (const [role, to] of Object.entries(obs.authorities ?? {})) {
+      const entry = { role, to: to ?? null, slot: obs.observedAt?.slot ?? null, observedAt: this.#now() };
+      if (!prevAuth || !(role in prevAuth)) history.push({ kind: 'baseline', from: null, ...entry });
+      else if ((prevAuth[role] ?? null) !== (to ?? null)) { const e = { kind: to ? 'changed' : 'revoked', from: prevAuth[role] ?? null, ...entry }; history.push(e); authChanges.push(e); }
+    }
+    if (authChanges.length) {
+      this.audit.record({ actor, action: 'token.authority_changed', target: key, details: { changes: authChanges.map(({ kind, role, from, to, slot }) => ({ kind, role, from, to, slot })) } });
+      // Em token já verificado, mudança de autoridade não passa em silêncio: abre revisão.
+      if (fresh.status === 'verified') fresh.reviewFlags.push({ id: randomId('krf', 6), type: 'authority_changed', status: 'open', changes: authChanges, openedAt: this.#now() });
+    }
     fresh.verification.contract = {
       status: mismatches.length ? 'failed' : 'verified',
       checkedAt: this.#now(), standard: obs.standard, observed: obs, mismatches, warnings, control,
@@ -255,6 +292,26 @@ export class TokenService {
     if (!mismatches.length) { fresh.totalSupplyRaw = obs.totalSupplyRaw; fresh.supplySource = { source: 'onchain', observedAt: obs.observedAt ?? null, readAt: this.#now() }; }
     this.#save(fresh, mismatches.length ? 'contract_check_failed' : 'contract_verified', actor, before);
     return fresh.verification.contract;
+  }
+
+  /**
+   * Os quatro papéis, SEMPRE separados: quem criou, quem é o emissor oficial (só depois de verificado), quem fez o deploy
+   * técnico e quem detém a autoridade de cunhagem agora. A plataforma de criação é infraestrutura, nunca emissor.
+   */
+  roles(t) {
+    const issuer = this.store.get('issuers', t.issuerId);
+    const verified = issuer?.verification.status === 'technically_verified';
+    const ref = issuer ? { issuerId: issuer.id, name: issuer.name, verificationStatus: issuer.verification.status } : null;
+    const p = t.provenance ?? null;
+    const c = t.verification.contract;
+    return {
+      creator: p?.creatorWallet ? { wallet: p.creatorWallet, source: p.source } : null,
+      officialIssuer: verified ? ref : null,
+      issuerCandidate: verified ? null : ref,
+      technicalDeployer: p && (p.deployer || p.programId) ? { wallet: p.deployer, programId: p.programId, source: p.source } : null,
+      currentMintAuthority: c.observed ? { address: c.observed.authorities?.mintAuthority ?? null, revoked: !c.observed.authorities?.mintAuthority, checkedAt: c.checkedAt, slot: c.observed.observedAt?.slot ?? null } : { status: 'not_checked' },
+      platform: p?.platform ? { id: p.platform, role: 'creation_infrastructure', isIssuer: false } : null,
+    };
   }
 
   /** Promove a "verified" somente se TODAS as condições forem atendidas. */

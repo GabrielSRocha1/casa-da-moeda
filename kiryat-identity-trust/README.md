@@ -58,6 +58,23 @@ Hoje a única rota de serviço é `GET /api/v1/service/whoami` (teste de credenc
 
 Limite conhecido: a memória de assertions já usadas não sobrevive a reinício; por isso assertions emitidas antes de o processo subir são recusadas (o cliente gera outra).
 
+## Quem é quem num token (quatro papéis separados)
+
+O detalhe do token (`GET /api/v1/tokens/:rede/:endereço`, campo `roles`) nunca mistura:
+
+| Papel | Significado | Origem |
+|---|---|---|
+| `creator` | carteira de quem criou | declarada no cadastro (`provenance`), marcada `source: declared` |
+| `officialIssuer` | pessoa física ou jurídica **verificada** | só aparece quando o emissor está `technically_verified`; antes disso fica em `issuerCandidate` |
+| `technicalDeployer` | quem fez o deploy e com qual programa | declarada em `provenance` |
+| `currentMintAuthority` | quem pode cunhar agora | lida da rede na última conferência |
+
+`platform` identifica a infraestrutura de criação (ex.: `kiryat-bit`) com `isIssuer: false` — a plataforma nunca é o emissor.
+
+**Histórico de autoridades** (`authorityHistory`): lista só de acréscimo. A primeira conferência grava a linha de base; cada troca ou revogação vira um registro com o slot observado. Em token já verificado, a mudança abre uma revisão (`authority_changed`).
+
+**Identidade de pessoa física:** quem não tem domínio pode ser verificado por um *atestado de identidade* enviado por um provedor (ex.: KYC de outra plataforma) e **aprovado por um operador** (`POST /api/v1/admin/issuers/:id/attestations/:attestationId/review`). O atestado não carrega dado pessoal — só uma referência opaca; documentos, e-mails e nomes são recusados. Quem envia não aprova.
+
 ## Como um token vira "verificado"
 
 1. Emissor cadastrado, com **domínio** verificado (DNS TXT ou `.well-known`) e **carteira verificada por assinatura** de um desafio.

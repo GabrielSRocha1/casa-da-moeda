@@ -1,5 +1,12 @@
 # Verificação ao vivo e correções — Kiryat Identity & Trust
 
+## Papéis, proveniência e histórico de autoridades (2026-12-22)
+
+- `npm test`: **137/137** (8 casos novos em `test/roles-provenance.test.js`).
+- `npm run smoke` (Solana mainnet, BDC/VRC/ESCT): saída 0, contrato `verified`, zero divergências — a conferência ao vivo não regrediu.
+- Falha achada pelo teste e corrigida na etapa: CPF formatado (`529.982.247-25`) e com prefixo (`cpf-52998224725`) eram aceitos como referência opaca do atestado.
+- **Não testado ao vivo:** mudança real de autoridade num token (só com leitor de teste); a proveniência ainda é só declarada — a conferência on-chain dela entra na etapa 3.3.
+
 ## Autenticação servidor-servidor (2026-12-22)
 
 - `npm test`: **129/129** (18 casos novos em `test/service-auth.test.js`: fluxo feliz, scopes, JWKS, 14 assertions forjadas — `alg=none`, HS256 com a chave pública, chave trocada, `aud` errado, expirada, futura, longa demais, sem `jti` —, replay, corte pós-reinício, adulteração do access token, revogação imediata inclusive no mesmo segundo, rotação, separação entre sessão de operador e credencial de serviço, HTTPS obrigatório, serviço desligado, limite de taxa, OpenAPI).

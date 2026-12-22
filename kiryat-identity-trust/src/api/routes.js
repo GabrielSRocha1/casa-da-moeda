@@ -42,6 +42,9 @@ export function tokenDetail(k, t) {
     reserveAddresses: t.reserveAddresses.map(pubAddr), pools: t.pools.map(pubAddr),
     metadata: t.metadata ? { version: t.metadata.version, standard: t.metadata.standard, sha256: t.metadata.sha256, uris: t.metadata.uris, logo: t.metadata.logo, publishedAt: t.metadata.publishedAt, verification: { status: t.metadata.verification.status, checkedAt: t.metadata.verification.checkedAt } } : null,
     supplySource: t.supplySource ?? null,
+    roles: k.tokens.roles(t),
+    provenance: t.provenance ?? null,
+    authorityHistory: t.authorityHistory ?? [],
     contractVerification: { status: c.status, checkedAt: c.checkedAt, standard: c.standard ?? null, mismatches: c.mismatches, warnings: c.warnings, control: c.control ?? null },
     openReviewFlags: t.reviewFlags.filter((f) => f.status === 'open').length,
     notice: 'Registro oficial Kiryat. Verificação técnica: não é recomendação de investimento nem certificação jurídica.',
@@ -187,6 +190,7 @@ export function buildRoutes(k, options = {}) {
   A('POST', '/issuers/:id/wallets/challenge', 'issuer.verify', 'Criar desafio de assinatura', ({ k, params, body }) => ({ body: k.issuers.createWalletChallenge(params.id, body) }));
   A('POST', '/issuers/:id/wallets/verify-signature', 'issuer.verify', 'Verificar carteira por assinatura (Solana)', ({ k, params, body, user }) => ({ body: k.issuers.verifyWalletSignature(params.id, body, user.id) }));
   A('POST', '/issuers/:id/wallets/attest', 'issuer.verify', 'Atestar carteira manualmente (exige evidência)', ({ k, params, body, user }) => ({ body: k.issuers.attestWalletManually(params.id, body, user.id) }));
+  A('POST', '/issuers/:id/attestations/:attestationId/review', 'issuer.verify', 'Aprovar ou rejeitar atestado de identidade', ({ k, params, body, user }) => ({ body: k.issuers.reviewIdentityAttestation(params.id, params.attestationId, body, user.id) }));
   A('POST', '/issuers/:id/keys', 'issuer.write', 'Cadastrar chave pública do emissor (Ed25519)', ({ k, params, body, user }) => ({ status: 201, body: k.issuers.addPublicKey(params.id, body.publicKeyPem, user.id) }));
   A('POST', '/issuers/:id/keys/revoke', 'revoke', 'Revogar chave pública do emissor', ({ k, params, body, user }) => ({ body: k.issuers.revokePublicKey(params.id, body.keyId, body.reason, user.id) }));
   A('POST', '/issuers/:id/suspend', 'suspend', 'Suspender emissor', ({ k, params, body, user }) => ({ body: k.issuers.suspend(params.id, body.reason, user.id) }));

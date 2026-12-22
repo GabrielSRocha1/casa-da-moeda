@@ -155,6 +155,15 @@
 
 ---
 
+## ERR-021 — Ident não recebe o preço do Scan (SOURCE_TIMEOUT)
+- **Data:** 2026-12-22 · **Componente:** Kiryat Ident (fonte de preço `kiryat-scan`) ↔ Kiryat Scan (motor de preço)
+- **Erro:** no ensaio `integracao/motor-de-preco.ts`, a verificação "Kiryat Ident recebe do Scan o preço de mercado" falha; o Ident registra `SOURCE_ERROR / SOURCE_TIMEOUT` para a fonte `kiryat-scan`. Reproduzido 2 vezes.
+- **Causa raiz:** [HIPÓTESE] quando o Scan precisa recalcular o relatório (`/api/v1/price/tokens/{mint}`), a resposta passa dos 8 s de `sourceTimeoutMs` do Ident (`kiryat-identity-trust/src/price.js`). Com o cálculo pronto a rota responde em ≤ 0,3 s (medido). RPC público e limites de taxa por provedor (Fase 11) alongam o cálculo.
+- **Solução:** **ABERTO — não corrigido.** Opções: Scan responder com o último cálculo enquanto atualiza; tempo de espera maior para essa fonte no Ident; RPC dedicado.
+- **Arquivos:** `kiryat-identity-trust/src/price.js`, `kiryat-identity-trust/src/integrations/scan-price.js`, `kiryat-scan/src/price/engine.ts`
+- **Testes/validação:** `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/motor-de-preco.ts` → 27 ok, 1 FALHA (2026-12-22). As suítes offline não pegam: usam transporte simulado, sem latência.
+- **Prevenção:** rodar os ensaios ao vivo em toda homologação, não só as suítes offline.
+
 ## Modelo para novas entradas
 
 ```markdown

@@ -102,3 +102,7 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 - Ao vivo (mainnet, só leitura, Fase 08): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/indexador-token.ts [MINT]`.
 - Ao vivo (mainnet, só leitura, Fase 07): `cd kiryat-scan && node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts` (`--serve` deixa o Scan em 127.0.0.1:8190 para ver a tela).
 - Ao vivo (mainnet, só leitura): `cd backend && node --import tsx ../integracao/registro-ao-vivo.mts`.
+
+## Homologação final (Fase 14)
+
+Última execução completa de todas as suítes e dos ensaios ao vivo: **2026-12-22**, resultados em [RELATORIO_TESTES.md](RELATORIO_TESTES.md).

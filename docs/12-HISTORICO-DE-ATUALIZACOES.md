@@ -353,3 +353,11 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Não feito, de propósito:** nenhuma submissão, nenhuma conta criada, nenhum pagamento, nenhuma alteração em token ou autoridade.
 - **Não verificado:** Birdeye (sem chave), OKX Wallet (sem consulta pública), exibição dentro das carteiras (teste manual pendente), causa da ausência na DexScreener.
 - **Código de produto:** nenhuma mudança nos três sistemas nesta fase.
+
+## 2026-12-22 — Fase 14: homologação final e liberação controlada
+- **Regressão:** backend typecheck limpo e 245/245; Ident 176/176; Scan tsc limpo, 641/641 e build; Supabase 86/86 + 37/37; `ambiente.mjs check` OK. Não executados: testes Python do site (sem Python na máquina), `cargo test` (contratos não alterados), site no navegador.
+- **Integração ao vivo:** registro 15/15, identidade no Scan 17/17, indexador 22/22, pools 20/20, provedores 19/19, API universal 28/28, fluxo de criação na devnet 16/16 (com token já existente). **Motor de preço 27 ok e 1 FALHA** → ERR-021 (Ident não recebe o preço do Scan; aberto).
+- **Segurança:** revisão independente do código, achados altos e médios reconferidos. Nenhum crítico; 2 altos pré-existentes (segredo do webhook), 4 médios, 8 baixos. Nada corrigido nesta fase.
+- **Staging:** incompleto. Não há staging provisionado; carteira de teste da devnet sem SOL (torneira do RPC fechada); o Scan não lê a devnet. Passos 1–3 com token de teste da devnet; 4–9 com tokens reais da mainnet.
+- **Parecer:** liberação para produção NÃO recomendada. Nenhum deploy, nenhum push, nenhum código de produto alterado.
+- **Entregas:** seis relatórios em `docs/` (final, testes, segurança, carteiras, manual de deploy, plano de rollback).

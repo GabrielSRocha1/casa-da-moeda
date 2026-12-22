@@ -43,6 +43,12 @@ docs/
   13-DECISOES-TECNICAS.md      ADRs (D-01…) + decisões pendentes do responsável
   14-RECUPERACAO-E-ROLLBACK.md Runbook de reversão e incidentes
   MATRIZ_DE_COMPATIBILIDADE_CARTEIRAS.md  Situação comprovada dos tokens em carteiras e plataformas externas
+  RELATORIO_FINAL_KIRYAT.md        Homologação final da integração Kiryat (parecer, pendências, riscos, custos)
+  RELATORIO_TESTES.md              Regressão, integração ao vivo e teste de staging (resultados reais)
+  RELATORIO_SEGURANCA.md           Achados de segurança da homologação
+  RELATORIO_COMPATIBILIDADE_CARTEIRAS.md  Resumo do reconhecimento em carteiras
+  MANUAL_DEPLOY.md                 Como publicar a integração (não ensaiado)
+  PLANO_ROLLBACK.md                Como desfazer cada passo da liberação
   kusp/                        Documentação específica do protocolo KUSP (14 arquivos)
   security/admin-auth-review.md  Relatório de segurança administrativa (achados A1–A10)
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)

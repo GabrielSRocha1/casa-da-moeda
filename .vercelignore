@@ -11,3 +11,4 @@ frontend/tests
 !.env.example
 kiryat-scan
 kiryat-identity-trust
+integracao

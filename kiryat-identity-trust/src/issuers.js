@@ -85,6 +85,8 @@ export class IssuerService {
       id,
       name: input.name.trim(),
       legalName: input.legalName ?? null,
+      // Quem cadastrou por integração (cliente de serviço + referência opaca dele). null = cadastrado por operador.
+      origin: input.origin ? { clientId: String(input.origin.clientId), externalRef: String(input.origin.externalRef), subjectType: input.origin.subjectType ?? null } : null,
       createdAt: this.#now(),
       updatedAt: this.#now(),
       authorizedNetworks,
@@ -308,6 +310,7 @@ export class IssuerService {
     const i = this.#load(id);
     return {
       id: i.id, name: i.name, legalName: i.legalName,
+      registeredVia: i.origin ? { platform: i.origin.clientId, subjectType: i.origin.subjectType } : null, // a plataforma que cadastrou; nunca a referência do titular
       verification: i.verification,
       legalCertification: i.legalCertification,
       authorizedNetworks: i.authorizedNetworks,

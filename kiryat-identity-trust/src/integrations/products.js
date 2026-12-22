@@ -54,7 +54,7 @@ export async function handleTokenIssued(event, kiryat, actor = 'integration:casa
   };
 
   const tok = event.token;
-  const reg = await step('register', () => kiryat.tokens.register({ ...tok, issuerId: event.issuerId }, actor));
+  const reg = await step('register', () => kiryat.tokens.register({ ...tok, issuerId: event.issuerId, ...(event.provenance ? { provenance: event.provenance } : {}) }, actor));
   if (!reg) { const out = { eventId: event.eventId, tokenKey: null, steps }; store.put('integrationEvents', event.eventId, out); return out; }
   const key = reg.key;
   for (const a of event.reserveAddresses ?? []) await step(`address:${a.role ?? 'reserve'}`, () => kiryat.tokens.addAddress(key, a.role ?? 'reserve', a, actor));

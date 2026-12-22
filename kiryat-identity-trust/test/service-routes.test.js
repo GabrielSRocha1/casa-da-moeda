@@ -1,0 +1,182 @@
+// Etapa 3.4 — rotas servidor-servidor: cadastro de candidato a emissor, vínculo de carteira, atestado, evento de token
+// criado e consulta da prova de controle. Fluxo completo pela API, com o token OAuth de verdade.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { createKiryat } from '../src/index.js';
+import { Store } from '../src/core/store.js';
+import { createApp } from '../src/api/app.js';
+import { generateEd25519KeyPair, keyIdOf, base58Decode } from '../src/core/crypto.js';
+import { signJwt, ASSERTION_TYPE } from '../src/service-auth.js';
+import { findProgramAddress } from '../src/chain/solana-pda.js';
+import { DEFAULT_VAULT_PROGRAMS, UPGRADEABLE_LOADER } from '../src/chain/control-proofs.js';
+import { makeClock, newSolWallet, fakeReader } from './helpers.js';
+
+const ISSUER = 'https://ident.exemplo.test';
+const PROGRAM = DEFAULT_VAULT_PROGRAMS.solana[0].programId;
+const b = (a) => Buffer.from(base58Decode(a));
+const DISC = crypto.createHash('sha256').update('account:Pool').digest().subarray(0, 8);
+const SIG = '3'.repeat(88);
+
+function world() {
+  const clock = makeClock();
+  const readerState = { tokens: {}, balances: {} }; const reader = fakeReader(readerState);
+  const raw = new Map(); const txs = new Map(); const programData = newSolWallet().address;
+  raw.set(PROGRAM, { owner: UPGRADEABLE_LOADER, executable: true, data: Buffer.concat([Buffer.from([2, 0, 0, 0]), b(programData)]) });
+  const pd = Buffer.alloc(45); pd.writeUInt32LE(3, 0); pd[12] = 1; b(newSolWallet().address).copy(pd, 13); raw.set(programData, { owner: UPGRADEABLE_LOADER, data: pd });
+  reader.readAccountRaw = async ({ address }) => { const a = raw.get(address); return a ? { lamports: 1, slot: 900, executable: false, ...a } : null; };
+  reader.readTransaction = async ({ signature }) => txs.get(signature) ?? null;
+  const k = createKiryat({ store: new Store(), clock: clock.fn, chainReaders: { solana: reader }, dataKey: 'cd'.repeat(32), serviceAuth: { signingKeyPem: generateEd25519KeyPair().privateKeyPem, issuer: ISSUER } });
+  const app = createApp(k);
+  const req = async (method, url, { body, form, token } = {}) => {
+    const h = {}; let rawBody = null;
+    if (form) { rawBody = new URLSearchParams(form).toString(); h['content-type'] = 'application/x-www-form-urlencoded'; } else if (body !== undefined) { rawBody = JSON.stringify(body); h['content-type'] = 'application/json'; }
+    if (token) h.authorization = `Bearer ${token}`;
+    const r = await app.handleRequest({ method, url, headers: h, body: rawBody, ip: '10.1.1.1' });
+    return { status: r.status, json: r.body ? JSON.parse(r.body) : null };
+  };
+  const client = async (clientId, allowedScopes) => {
+    const kp = generateEd25519KeyPair(); k.serviceAuth.createClient({ clientId, name: clientId, allowedScopes, publicKeyPem: kp.publicKeyPem }, 'adm');
+    const now = Math.floor(clock.now / 1000);
+    const assertion = signJwt({ header: { kid: keyIdOf(kp.publicKeyPem) }, payload: { iss: clientId, sub: clientId, aud: `${ISSUER}/oauth/token`, iat: now, exp: now + 60, jti: crypto.randomBytes(12).toString('hex') }, privateKey: kp.privateKeyPem });
+    const t = await req('POST', '/oauth/token', { form: { grant_type: 'client_credentials', client_assertion_type: ASSERTION_TYPE, client_assertion: assertion } });
+    assert.equal(t.status, 200, JSON.stringify(t.json));
+    return t.json.access_token;
+  };
+  /** Publica "na rede" um mint com cofre do verum_protocol administrado por `authority`. */
+  const mintWithVault = (authority, { name = 'Moeda Teste', symbol = 'MTS' } = {}) => {
+    const mint = newSolWallet().address; const pool = findProgramAddress([Buffer.from('mf_pool'), b(mint)], PROGRAM).address;
+    raw.set(pool, { owner: PROGRAM, data: Buffer.concat([DISC, b(authority), Buffer.alloc(32), b(mint), b(newSolWallet().address), b(newSolWallet().address), b(newSolWallet().address), Buffer.from([9, 6]), Buffer.alloc(64)]) });
+    readerState.tokens[mint] = { standard: 'SPL Token', decimals: 9, name, symbol, totalSupplyRaw: '1000000000000000', authorities: { mintAuthority: null, freezeAuthority: null, updateAuthority: pool }, metadata: null, observedAt: { slot: 900 } };
+    return { mint, pool };
+  };
+  return { k, clock, req, client, mintWithVault, txs };
+}
+const BIT = ['issuers:register', 'tokens:register', 'tokens:read'];
+const SCAN = ['tokens:read', 'verification:read'];
+
+test('fluxo completo Bit → Ident: candidato, carteira assinada, atestado, evento, decisão do operador, prova por PDA', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT); const scan = await w.client('kiryat-scan', SCAN);
+  const creator = newSolWallet(); const { mint, pool } = w.mintWithVault(creator.address);
+
+  // 1) candidato a emissor — nasce NÃO verificado; repetir é idempotente
+  const body = { externalRef: 'usr_mfrggzdfmztwq2lk', name: 'Criadora Exemplo', subjectType: 'natural_person', authorizedNetworks: ['solana'] };
+  const c1 = await w.req('POST', '/api/v1/service/issuers', { token: bit, body });
+  assert.equal(c1.status, 201, JSON.stringify(c1.json)); assert.equal(c1.json.created, true); assert.equal(c1.json.verification.status, 'unverified');
+  const c2 = await w.req('POST', '/api/v1/service/issuers', { token: bit, body });
+  assert.equal(c2.status, 200); assert.equal(c2.json.created, false); assert.equal(c2.json.issuerId, c1.json.issuerId);
+  const issuerId = c1.json.issuerId;
+
+  // 2) evento de token criado — registra, confere na rede, NÃO promove
+  const event = { schema: 'kiryat.token.issued/2', eventId: `kiryat.token.issued:solana:${mint}`, issuerId, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1' },
+    provenance: { platform: 'outra-plataforma', programId: PROGRAM, poolAddress: pool, creatorWallet: creator.address, deployer: creator.address, creationSignature: SIG } };
+  w.txs.set(SIG, { slot: 880, blockTime: '2026-12-21T09:00:00.000Z', err: null, accountKeys: [{ pubkey: creator.address, signer: true }, { pubkey: mint, signer: true }, { pubkey: PROGRAM, signer: false }] });
+  const e1 = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: event });
+  assert.equal(e1.status, 201, JSON.stringify(e1.json));
+  assert.equal(e1.json.eventId, event.eventId); assert.equal(e1.json.status, 'pending_verification');
+  const step = (n) => e1.json.steps.find((s) => s.step === n);
+  assert.equal(step('register').status, 'ok'); assert.equal(step('verify_contract').status, 'ok');
+  assert.deepEqual(step('promote'), { step: 'promote', status: 'skipped', reason: 'REQUIRES_TOKEN_VERIFY_PERMISSION' });
+  const e2 = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: event });
+  assert.equal(e2.status, 200); assert.equal(e2.json.idempotent, true);
+
+  // 3) o Scan consulta: estrutura do cofre conferida, mas controle ainda NÃO provado (carteira não assinou)
+  let ctl = await w.req('GET', `/api/v1/service/tokens/solana/${mint}/control`, { token: scan });
+  assert.equal(ctl.status, 200);
+  assert.equal(ctl.json.control.pda.ok, true); assert.equal(ctl.json.control.proven, false);
+  assert.equal(ctl.json.control.reason, 'PDA_CONTROLLER_NOT_A_SIGNATURE_VERIFIED_ISSUER_WALLET');
+  assert.equal(ctl.json.roles.platform.id, 'kiryat-bit', 'a plataforma é quem autenticou, não o que o corpo declarou');
+  assert.equal(ctl.json.roles.platform.isIssuer, false); assert.equal(ctl.json.roles.officialIssuer, null);
+  assert.equal(ctl.json.roles.creator.source, 'onchain'); assert.equal(ctl.json.supply, undefined);
+  assert.deepEqual(ctl.json.promotionBlockers.sort(), ['ISSUER_CONTROL_NOT_PROVEN', 'ISSUER_NOT_TECHNICALLY_VERIFIED']);
+  // o supply declarado pelo Bit ("1") foi substituído pelo lido da rede
+  assert.equal((await w.req('GET', `/api/v1/service/tokens/solana/${mint}`, { token: scan })).json.totalSupplyRaw, '1000000000000000');
+
+  // 4) vínculo da carteira: desafio do Ident, assinatura feita pela carteira do criador
+  const ch = await w.req('POST', `/api/v1/service/issuers/${issuerId}/wallets/challenge`, { token: bit, body: { network: 'solana', address: creator.address } });
+  assert.equal(ch.status, 200); assert.match(ch.json.message, /kiryat-issuer-wallet-verification/);
+  const falsa = await w.req('POST', `/api/v1/service/issuers/${issuerId}/wallets/verify`, { token: bit, body: { network: 'solana', address: creator.address, signature: newSolWallet().sign(ch.json.message) } });
+  assert.equal(falsa.status >= 400, true, 'assinatura de outra chave é recusada');
+  const vw = await w.req('POST', `/api/v1/service/issuers/${issuerId}/wallets/verify`, { token: bit, body: { network: 'solana', address: creator.address, signature: creator.sign(ch.json.message) } });
+  assert.equal(vw.status, 200, JSON.stringify(vw.json));
+  assert.deepEqual(vw.json.wallets[0].verification, { status: 'verified', method: 'challenge_signature' });
+  assert.equal(vw.json.verification.status, 'unverified', 'carteira sozinha não faz emissor oficial');
+
+  // 5) atestado de identidade: pendente; o cliente não consegue aprovar
+  const at = await w.req('POST', `/api/v1/service/issuers/${issuerId}/attestations`, { token: bit, body: { provider: 'forjado', subjectRef: 'kyc_mfrggzdfmztwq2lk', subjectType: 'natural_person', level: 'kyc-approved' } });
+  assert.equal(at.status, 201); assert.equal(at.json.status, 'pending_review');
+  assert.equal(w.k.issuers.get(issuerId).identityAttestations[0].provider, 'kiryat-bit', 'provedor = cliente autenticado');
+  assert.equal((await w.req('POST', `/api/v1/admin/issuers/${issuerId}/attestations/${at.json.id}/review`, { token: bit, body: { approve: true } })).status, 401);
+  w.k.issuers.reviewIdentityAttestation(issuerId, at.json.id, { approve: true }, 'operador-humano');
+
+  // 6) reconferência pedida pelo Bit → prova por PDA concluída; promoção continua sendo ato de operador
+  const rv = await w.req('POST', `/api/v1/service/tokens/solana/${mint}/verify-contract`, { token: bit });
+  assert.equal(rv.status, 200, JSON.stringify(rv.json));
+  assert.equal(rv.json.contract.control.proven, true); assert.equal(rv.json.contract.control.method, 'pda');
+  assert.equal(rv.json.status, 'pending_verification', 'serviço nunca promove');
+  ctl = await w.req('GET', `/api/v1/service/tokens/solana/${mint}/control`, { token: scan });
+  assert.deepEqual(ctl.json.promotionBlockers, []);
+  assert.equal(ctl.json.roles.officialIssuer.issuerId, issuerId); assert.equal(ctl.json.roles.issuerCandidate, null);
+  assert.equal(w.k.tokens.promote(`solana:${mint}`, 'operador-humano').promoted, true);
+  // trilha: escritas de serviço ficam registradas
+  assert.ok(w.k.audit.list({ limit: 500 }).filter((e) => e.action === 'service.call' && e.actor === 'svc:kiryat-bit').length >= 6);
+});
+
+test('scopes: o Scan só consulta; o Bit não lê o detalhe da prova', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT); const scan = await w.client('kiryat-scan', SCAN);
+  const neg = async (method, url, token, body) => { const r = await w.req(method, url, { token, body }); assert.equal(r.status, 403, `${method} ${url}`); assert.equal(r.json.error.code, 'INSUFFICIENT_SCOPE'); };
+  await neg('POST', '/api/v1/service/issuers', scan, { externalRef: 'usr_aaaaaaaaaaaa', name: 'X Y', subjectType: 'natural_person' });
+  await neg('POST', '/api/v1/service/tokens/issued', scan, { eventId: 'evento-qualquer', issuerId: 'x', token: {} });
+  await neg('POST', '/api/v1/service/tokens/solana/' + newSolWallet().address + '/verify-contract', scan);
+  await neg('GET', '/api/v1/service/tokens/solana/' + newSolWallet().address + '/control', bit);
+  assert.equal(w.k.audit.list({ limit: 100 }).filter((e) => e.action === 'service.forbidden').length, 4);
+});
+
+test('isolamento: um cliente não mexe no emissor nem no token cadastrado por outro, nem nos do operador', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT); const outro = await w.client('outra-plataforma', BIT);
+  const creator = newSolWallet(); const { mint } = w.mintWithVault(creator.address);
+  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_bbbbbbbbbbbb', name: 'Criador B', subjectType: 'legal_entity', authorizedNetworks: ['solana'] } })).json.issuerId;
+  await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { eventId: `evt:${mint}`, issuerId: iss, token: { network: 'solana', address: mint, name: 'Moeda Teste', symbol: 'MTS', decimals: 9, totalSupplyRaw: '1' } } });
+  const doOperador = w.k.issuers.create({ name: 'Emissor do operador', authorizedNetworks: ['solana'] }, 'operador').id;
+  for (const [m, u, bd] of [
+    ['GET', `/api/v1/service/issuers/${iss}`], ['POST', `/api/v1/service/issuers/${iss}/wallets/challenge`, { network: 'solana', address: creator.address }],
+    ['POST', `/api/v1/service/issuers/${iss}/attestations`, { subjectRef: 'kyc_cccccccccccc', subjectType: 'legal_entity' }],
+    ['POST', '/api/v1/service/tokens/issued', { eventId: 'evt-de-outro-1', issuerId: iss, token: { network: 'solana', address: newSolWallet().address, name: 'Y', symbol: 'YY', decimals: 9, totalSupplyRaw: '1' } }],
+    ['POST', `/api/v1/service/tokens/solana/${mint}/verify-contract`],
+  ]) { const r = await w.req(m, u, { token: outro, body: bd }); assert.equal(r.status, 403, `${m} ${u}`); assert.equal(r.json.error.code, 'FORBIDDEN_ISSUER'); }
+  assert.equal((await w.req('GET', `/api/v1/service/issuers/${doOperador}`, { token: bit })).status, 403);
+  // mesma externalRef em clientes diferentes → emissores diferentes; mesmo eventId em clientes diferentes não colide
+  const a = (await w.req('POST', '/api/v1/service/issuers', { token: outro, body: { externalRef: 'usr_bbbbbbbbbbbb', name: 'Homônimo', subjectType: 'legal_entity', authorizedNetworks: ['solana'] } })).json;
+  assert.notEqual(a.issuerId, iss); assert.equal(a.created, true);
+  const { mint: m2 } = w.mintWithVault(newSolWallet().address, { name: 'Outra Moeda', symbol: 'OTR' });
+  const ev = await w.req('POST', '/api/v1/service/tokens/issued', { token: outro, body: { eventId: `evt:${mint}`, issuerId: a.issuerId, token: { network: 'solana', address: m2, name: 'Outra Moeda', symbol: 'OTR', decimals: 9, totalSupplyRaw: '1' } } });
+  assert.equal(ev.status, 201); assert.equal(ev.json.idempotent, undefined);
+});
+
+test('validação: externalRef com cara de documento, schema desconhecido, dado declarado que diverge da rede', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT);
+  for (const ref of ['52998224725', '529.982.247-25', 'cpf-52998224725', 'ana@exemplo.com', 'curto']) {
+    const r = await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: ref, name: 'Nome', subjectType: 'natural_person' } });
+    assert.equal(r.status, 400, ref); assert.equal(r.json.error.code, 'INVALID_EXTERNAL_REF', ref);
+  }
+  assert.equal((await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_dddddddddddd', name: 'Nome', subjectType: 'robo' } })).json.error.code, 'INVALID_SUBJECT_TYPE');
+  const iss = (await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_dddddddddddd', name: 'Criador D', subjectType: 'natural_person', authorizedNetworks: ['solana'] } })).json.issuerId;
+  const { mint } = w.mintWithVault(newSolWallet().address);
+  const base = { issuerId: iss, token: { network: 'solana', address: mint, name: 'Nome Inventado', symbol: 'FAKE', decimals: 9, totalSupplyRaw: '1' } };
+  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'evento-schema-x', schema: 'kiryat.token.issued/9' } })).json.error.code, 'UNSUPPORTED_SCHEMA');
+  assert.equal((await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'x' } })).json.error.code, 'INVALID_EVENT');
+  // nome/símbolo declarados ≠ rede → o token fica registrado com o contrato "failed": dado declarado não vira verdade
+  const ev = await w.req('POST', '/api/v1/service/tokens/issued', { token: bit, body: { ...base, eventId: 'evento-divergente-1' } });
+  assert.equal(ev.status, 201);
+  const t = w.k.tokens.getByKey(`solana:${mint}`);
+  assert.equal(t.verification.contract.status, 'failed');
+  assert.deepEqual(t.verification.contract.mismatches.map((m) => m.field).sort(), ['name', 'symbol']);
+});
+
+test('rotas de serviço não aceitam requisição sem token nem com sessão vencida', async () => {
+  const w = world(); const bit = await w.client('kiryat-bit', BIT);
+  assert.equal((await w.req('POST', '/api/v1/service/issuers', { body: { externalRef: 'usr_eeeeeeeeeeee', name: 'N N', subjectType: 'natural_person' } })).status, 401);
+  w.clock.advance(301_000);
+  assert.equal((await w.req('POST', '/api/v1/service/issuers', { token: bit, body: { externalRef: 'usr_eeeeeeeeeeee', name: 'N N', subjectType: 'natural_person' } })).status, 401);
+  assert.equal(w.k.issuers.list().length, 0);
+});

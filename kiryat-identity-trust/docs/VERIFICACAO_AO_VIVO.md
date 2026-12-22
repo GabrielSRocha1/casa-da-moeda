@@ -1,5 +1,11 @@
 # Verificação ao vivo e correções — Kiryat Identity & Trust
 
+## Rotas de serviço (2026-12-22)
+
+- `npm test`: **156/156** (5 casos novos em `test/service-routes.test.js`, incluindo o fluxo completo pela API: candidato → evento → consulta do Scan → carteira assinada → atestado → decisão de operador → prova por PDA concluída → promoção por operador).
+- `npm run e2e:service`: 17/17, sem regressão.
+- **Não testado:** nenhum cliente real chama estas rotas ainda (o lado do Kiryat Bit e do Scan são as próximas etapas); o fluxo completo usa leitor de teste para a rede — a leitura real de cofres foi conferida à parte em `smoke:proofs`.
+
 ## Provas de controle por PDA e multisig (2026-12-22)
 
 - `npm test`: **151/151** (14 casos novos em `test/control-proofs.test.js`).

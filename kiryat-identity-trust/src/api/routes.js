@@ -284,6 +284,65 @@ export function buildRoutes(k, options = {}) {
   R.push({ method: 'POST', path: '/oauth/token', oauth: true, noAuth: true, form: true, body: true, summary: 'OAuth 2.0 client credentials (private_key_jwt) → access token JWT de curta duração', tags: ['Service'],
     handler: ({ k, body, ip }) => ({ body: k.serviceAuth.issueToken({ grantType: body.grant_type, assertionType: body.client_assertion_type, assertion: body.client_assertion, scope: body.scope, ip }), headers: { pragma: 'no-cache' } }) });
   R.push({ method: 'GET', path: '/.well-known/jwks.json', public: true, cacheSec: 300, summary: 'Chave pública que assina os access tokens de serviço (JWKS)', tags: ['Service'], handler: ({ k }) => ({ body: k.serviceAuth.jwks() }) });
+  // ---- rotas de serviço (o cliente só enxerga e altera o que ELE cadastrou) ----
+  const EXT_REF = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,79}$/;
+  const ownIssuer = (k, user, id) => {
+    const i = k.issuers.get(id);
+    if (i.origin?.clientId !== user.clientId) throw err('FORBIDDEN_ISSUER', 'Este emissor não foi cadastrado por este cliente.', 403);
+    return i;
+  };
+  const svcIssuerView = (i) => ({ issuerId: i.id, name: i.name, verification: { status: i.verification.status, identityBasis: i.verification.identityBasis ?? null }, wallets: i.wallets.map((w) => ({ network: w.network, address: w.address, verification: { status: w.verification.status, method: w.verification.method } })), identityAttestations: (i.identityAttestations ?? []).map((a) => ({ id: a.id, provider: a.provider, status: a.status })) });
+
+  S('POST', '/issuers', 'issuers:register', 'Cadastrar candidato a emissor (idempotente por externalRef); nasce NÃO verificado', ({ k, body, user }) => {
+    if (typeof body.externalRef !== 'string' || !EXT_REF.test(body.externalRef) || !/[A-Za-z]/.test(body.externalRef) || body.externalRef.split(/[._:-]/).some((s) => /^\d{8,}$/.test(s))) throw err('INVALID_EXTERNAL_REF', 'externalRef deve ser um identificador opaco (8–80), nunca documento, e-mail ou nome.');
+    if (!['natural_person', 'legal_entity'].includes(body.subjectType)) throw err('INVALID_SUBJECT_TYPE', 'subjectType: natural_person ou legal_entity.');
+    const id = 'kiss_' + sha256Hex(`${user.clientId}|${body.externalRef}`).slice(0, 20);
+    let created = false;
+    if (!k.store.has('issuers', id)) {
+      k.issuers.create({ id, name: body.name, authorizedNetworks: body.authorizedNetworks ?? [], origin: { clientId: user.clientId, externalRef: body.externalRef, subjectType: body.subjectType } }, user.id);
+      created = true;
+    }
+    return { status: created ? 201 : 200, body: { ...svcIssuerView(ownIssuer(k, user, id)), created } };
+  });
+  S('GET', '/issuers/:id', 'issuers:register', 'Situação do candidato a emissor cadastrado por este cliente', ({ k, params, user }) => ({ body: svcIssuerView(ownIssuer(k, user, params.id)) }));
+  S('POST', '/issuers/:id/wallets/challenge', 'issuers:register', 'Gerar o desafio que a carteira do emissor deve assinar (cadastra a carteira se ainda não existir)', ({ k, params, body, user }) => {
+    const i = ownIssuer(k, user, params.id);
+    const addr = k.networks.normalizeAddress(body.network, body.address);
+    if (!i.wallets.some((w) => w.network === body.network && w.address === addr)) k.issuers.addWallet(i.id, { network: body.network, address: addr, label: body.label ?? null }, user.id);
+    return { body: k.issuers.createWalletChallenge(i.id, { network: body.network, address: addr }) };
+  });
+  S('POST', '/issuers/:id/wallets/verify', 'issuers:register', 'Entregar a assinatura feita pela carteira (a conferência é criptográfica, feita aqui)', ({ k, params, body, user }) => {
+    const i = ownIssuer(k, user, params.id);
+    k.issuers.verifyWalletSignature(i.id, { network: body.network, address: body.address, signature: body.signature }, user.id);
+    return { body: svcIssuerView(k.issuers.get(i.id)) };
+  });
+  S('POST', '/issuers/:id/attestations', 'issuers:register', 'Enviar atestado de identidade (sem dado pessoal); fica pendente até decisão de operador', ({ k, params, body, user }) => {
+    const i = ownIssuer(k, user, params.id);
+    // O provedor do atestado é sempre o próprio cliente: um sistema não atesta em nome de outro.
+    const a = k.issuers.addIdentityAttestation(i.id, { ...body, provider: user.clientId }, user.id);
+    return { status: 201, body: { id: a.id, status: a.status } };
+  });
+  const ISSUED_SCHEMAS = ['kiryat.token.issued/1', 'kiryat.token.issued/2'];
+  S('POST', '/tokens/issued', 'tokens:register', 'Evento de token criado e confirmado (kiryat.token.issued/2). Idempotente; tudo é reconferido na rede; nunca promove', async ({ k, body, user }) => {
+    if (body.schema !== undefined && !ISSUED_SCHEMAS.includes(body.schema)) throw err('UNSUPPORTED_SCHEMA', `schema aceito: ${ISSUED_SCHEMAS.join(', ')}`);
+    if (typeof body.eventId !== 'string' || body.eventId.length < 8 || body.eventId.length > 200) throw err('INVALID_EVENT', 'eventId obrigatório (8–200).');
+    ownIssuer(k, user, body.issuerId);
+    // A plataforma de origem é quem está autenticado — o corpo não escolhe outra. A idempotência é por cliente.
+    const event = { ...body, eventId: `${user.clientId}:${body.eventId}`, ...(body.provenance ? { provenance: { ...body.provenance, platform: user.clientId } } : {}) };
+    const out = await handleTokenIssued(event, k, user.id, { allowPromote: false });
+    return { status: out.idempotent ? 200 : 201, body: { ...out, eventId: body.eventId } };
+  });
+  const ownToken = (k, user, params) => { const t = resolveToken(k, params); ownIssuer(k, user, t.issuerId); return t; };
+  S('POST', '/tokens/:network/:address/verify-contract', 'tokens:register', 'Refazer a conferência on-chain de um token cadastrado por este cliente (ex.: após o emissor assinar a carteira)', async ({ k, params, user }) => {
+    const t = ownToken(k, user, params);
+    const contract = await k.tokens.verifyContract(t.key, user.id);
+    return { body: { tokenKey: t.key, status: k.tokens.getByKey(t.key).status, contract: { status: contract.status, checkedAt: contract.checkedAt, mismatches: contract.mismatches, control: contract.control } } };
+  }, { noBody: true });
+  S('GET', '/tokens/:network/:address', 'tokens:read', 'Identidade, papéis e status de um token (sem cache)', ({ k, params }) => ({ body: tokenDetail(k, resolveToken(k, params)) }));
+  S('GET', '/tokens/:network/:address/control', 'verification:read', 'Detalhe da prova de controle: método, evidências on-chain, histórico de autoridades e proveniência', ({ k, params }) => {
+    const t = resolveToken(k, params); const c = t.verification.contract;
+    return { body: { tokenKey: t.key, status: k.tokens.effectiveStatus(t), contract: { status: c.status, checkedAt: c.checkedAt, standard: c.standard ?? null, mismatches: c.mismatches, warnings: c.warnings }, control: c.control ?? null, roles: k.tokens.roles(t), authorityHistory: t.authorityHistory ?? [], provenance: t.provenance ?? null, promotionBlockers: k.tokens.promotionBlockers(t) } };
+  });
   S('GET', '/whoami', null, 'Identidade e scopes do token apresentado (teste de credencial)', ({ user }) => ({ body: { clientId: user.clientId, name: user.name, scopes: user.scopes } }));
 
   A('GET', '/service-clients', 'read.admin', 'Clientes de serviço (só chaves públicas)', ({ k }) => ({ body: { enabled: k.serviceAuth.enabled, issuer: k.serviceAuth.issuer, clients: k.serviceAuth.list() } }));

@@ -54,7 +54,22 @@ Outros sistemas Kiryat (Bit, Scan) falam com este serviço por **OAuth 2.0 Clien
 
 Regras: só EdDSA; nenhuma chave privada ou segredo de cliente fica neste serviço; uma assertion vale uma vez; revogar cliente, chave ou scope derruba na hora os tokens já emitidos; credencial de serviço **nunca** promove token, publica manifesto, concede selo, suspende ou revoga. Rotação: cadastre a chave nova (`…/keys`), troque no sistema, revogue a antiga (`…/keys/revoke`) — até 2 chaves ativas.
 
-Hoje a única rota de serviço é `GET /api/v1/service/whoami` (teste de credencial); as de registro e consulta entram nas próximas etapas. Chave pública do emissor dos tokens: `GET /.well-known/jwks.json`.
+Rotas de serviço (`/api/v1/service`):
+
+| Rota | Scope | Função |
+|---|---|---|
+| `GET /whoami` | qualquer | teste de credencial |
+| `POST /issuers` | `issuers:register` | cadastra candidato a emissor (idempotente por `externalRef` opaco); nasce não verificado |
+| `GET /issuers/:id` | `issuers:register` | situação do candidato |
+| `POST /issuers/:id/wallets/challenge` | `issuers:register` | desafio que a carteira deve assinar |
+| `POST /issuers/:id/wallets/verify` | `issuers:register` | entrega a assinatura feita pela carteira |
+| `POST /issuers/:id/attestations` | `issuers:register` | atestado de identidade sem dado pessoal; fica pendente até operador decidir |
+| `POST /tokens/issued` | `tokens:register` | evento `kiryat.token.issued/2`; idempotente; tudo reconferido na rede; nunca promove |
+| `POST /tokens/:rede/:endereço/verify-contract` | `tokens:register` | refaz a conferência on-chain |
+| `GET /tokens/:rede/:endereço` | `tokens:read` | identidade, papéis e status |
+| `GET /tokens/:rede/:endereço/control` | `verification:read` | prova de controle, histórico de autoridades e proveniência |
+
+Um cliente só enxerga e altera o emissor e os tokens que **ele** cadastrou (`FORBIDDEN_ISSUER` para os demais, inclusive os cadastrados por operador). A plataforma de origem e o provedor do atestado são sempre o cliente autenticado — o corpo da requisição não escolhe outro. Chave pública do emissor dos tokens: `GET /.well-known/jwks.json`.
 
 Limite conhecido: a memória de assertions já usadas não sobrevive a reinício; por isso assertions emitidas antes de o processo subir são recusadas (o cliente gera outra).
 

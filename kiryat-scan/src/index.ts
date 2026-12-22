@@ -59,3 +59,4 @@ export * from './pools/index.ts';
 
 // ── Motor de preço (referência, mercado, reservas, liquidez, circulação) ──
 export * from './price/index.ts';
+export * from './external/index.ts';

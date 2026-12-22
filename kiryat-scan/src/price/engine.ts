@@ -1,4 +1,5 @@
 import { isChainError } from '../model/errors.ts';
+import type { ExternalListingSource } from '../external/jupiter-tokens.ts';
 import { realClock, type Clock } from '../providers/resilience.ts';
 import { RpcError } from '../transport/http.ts';
 import { DEFAULT_CATALOG, type ProgramCatalog } from '../indexer/programs.ts';
@@ -66,7 +67,7 @@ interface PoolCalc {
   counterSide: bigint; counterSideUsd: bigint | null; liquidityUsd: bigint | null; feeBps: number; feeSource: string;
   depth: { sizeUsd: number; buyImpactPct: number | null; sellImpactPct: number | null }[]; invariant: { swapsChecked: number; violations: number }; lastTradeMovePct: number | null;
 }
-export interface PriceEngineOptions { discovery: PoolDiscovery; sources: UsdQuoteSource[]; catalog?: ProgramCatalog; clock?: Clock; config?: Partial<PriceConfig> }
+export interface PriceEngineOptions { discovery: PoolDiscovery; sources: UsdQuoteSource[]; catalog?: ProgramCatalog; clock?: Clock; config?: Partial<PriceConfig>; /** Ficha do token num provedor externo (informação declarada; não entra em nenhum cálculo). */ listing?: ExternalListingSource }
 export type PriceReport = Record<string, unknown> & { state: PriceState; mint: string };
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
 const usdF = (x: bigint | null): string | null => (x === null ? null : fmtF(x));
@@ -83,6 +84,7 @@ export class PriceEngine {
   private readonly sources: UsdQuoteSource[];
   private readonly catalog: ProgramCatalog;
   private readonly clock: Clock;
+  private readonly listing: ExternalListingSource | undefined;
   readonly cfg: PriceConfig;
   private readonly cache = new Map<string, { key: string; at: number; report: PriceReport }>();
   private readonly inFlight = new Map<string, Promise<PriceReport>>();
@@ -90,9 +92,10 @@ export class PriceEngine {
   constructor(o: PriceEngineOptions) {
     this.d = o.discovery; this.sources = o.sources; this.catalog = o.catalog ?? DEFAULT_CATALOG; this.clock = o.clock ?? realClock;
     this.cfg = { ...DEFAULT_PRICE_CONFIG, ...(o.config ?? {}) };
+    this.listing = o.listing;
   }
   info(): Record<string, unknown> {
-    return { states: PRICE_STATE_INFO, quoteSources: this.sources.map((s) => s.id), config: this.cfg, circulatingCriteria: CIRCULATING_CRITERIA, notice: PRICE_NOTICE };
+    return { states: PRICE_STATE_INFO, quoteSources: this.sources.map((s) => s.id), listingSource: this.listing?.id ?? null, config: this.cfg, circulatingCriteria: CIRCULATING_CRITERIA, notice: PRICE_NOTICE };
   }
   async report(mint: string): Promise<PriceReport> {
     const tp = await this.d.ensure(mint); // só mints acompanhados; recusa o resto
@@ -327,6 +330,13 @@ export class PriceEngine {
       };
     }
 
+    let externalListing: Record<string, unknown> | null = null;
+    if (this.listing) {
+      const note = 'O que o provedor declara sobre o token. Não é verificação do Kiryat e não entra em nenhum cálculo de preço.';
+      try { externalListing = { note, state: 'ok', ...(await this.listing.get(mint, now)) }; }
+      catch (e) { externalListing = { note, state: 'error', source: this.listing.id, error: (isChainError(e) ? `${e.code}: ${e.message}` : 'error').slice(0, 160) }; }
+    }
+
     return {
       assetId: tp.assetId, network: 'solana', mint, official: tp.official, identityStatus: tp.identityStatus, generatedAt: iso(now),
       state, stateMeaning: PRICE_STATE_INFO[state], stateReasons: [...new Set(reasons)],
@@ -337,6 +347,9 @@ export class PriceEngine {
       circulatingSupply: circulating,
       externalQuotesForToken: { note: 'O que provedores externos informam para este token. Serve de comparação; sozinho NÃO é publicado como preço de mercado.', ...anchorView(mint) },
       usdQuotes: { note: 'Cotação em dólar dos ativos usados na conversão, por provedor. Nenhum ativo é presumido igual a US$ 1.', assets: mints.filter((m) => m !== mint).map(anchorView), sources: q.runs },
+      externalListing,
+      // crédito exigido pela licença do provedor quando os dados dele aparecem para o usuário
+      attribution: this.sources.some((s) => s.id === 'jupiter') || this.listing?.id === 'jupiter-tokens' ? ['Powered by Jupiter'] : [],
       pools: { status: tp.status, stale: tp.stale, checkedAt: tp.checkedAt, count: tp.pools.length },
       notice: PRICE_NOTICE,
     };

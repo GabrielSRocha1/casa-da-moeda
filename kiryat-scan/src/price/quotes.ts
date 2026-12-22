@@ -23,6 +23,12 @@ export interface UsdQuote {
 }
 export interface UsdQuoteSource { readonly id: string; quote(mints: string[], now: number): Promise<Map<string, UsdQuote>> }
 interface Options { transport: Transport; baseUrl?: string; timeoutMs?: number }
+/** HTTP → erro com a causa certa (chave recusada, limite, fora do ar), para o relatório dizer por que a fonte ficou de fora. */
+const gate = (name: string, status: number): void => {
+  if (status === 401 || status === 403) throw new ChainIntelError('upstream_error', `${name} refused the API key`, { retriable: false });
+  if (status === 429) throw new ChainIntelError('rate_limited', `${name} rate limit reached`, { retriable: true });
+  if (status >= 500) throw new ChainIntelError('upstream_unavailable', `${name} unavailable (HTTP ${status})`, { retriable: true });
+};
 const check = (mints: string[]): void => { if (!mints.length || mints.length > 30 || mints.some((m) => !B58.test(m))) throw new ChainIntelError('invalid_input', 'mints must be 1–30 Solana addresses'); };
 const positive = (x: unknown): string | null => { const s = num(x); return s !== null && Number(s) > 0 ? s : null; };
 
@@ -36,6 +42,7 @@ export class JupiterPriceSource implements UsdQuoteSource {
     const u = new URL(this.o.baseUrl);
     u.searchParams.set('ids', mints.join(','));
     const { status, json } = await getJson(this.o.transport, u.toString(), this.o.timeoutMs);
+    gate('Jupiter', status);
     if (status !== 200 || json === null || typeof json !== 'object' || Array.isArray(json)) throw bad('unexpected Jupiter price response');
     const out = new Map<string, UsdQuote>();
     for (const m of mints) { const r = obj(obj(json)[m]); const usd = positive(r.usdPrice); if (usd) out.set(m, { source: this.id, usd, at: now, basis: 'fetched', liquidityUsd: num(r.liquidity) }); }
@@ -54,6 +61,7 @@ export class RaydiumPriceSource implements UsdQuoteSource {
     u.searchParams.set('mints', mints.join(','));
     const { status, json } = await getJson(this.o.transport, u.toString(), this.o.timeoutMs);
     const data = obj(json).data;
+    gate('Raydium', status);
     if (status !== 200 || obj(json).success !== true || data === null || typeof data !== 'object' || Array.isArray(data)) throw bad('unexpected Raydium price response');
     const out = new Map<string, UsdQuote>();
     for (const m of mints) { const usd = positive(obj(data)[m]); if (usd) out.set(m, { source: this.id, usd, at: now, basis: 'fetched', liquidityUsd: null }); }
@@ -69,6 +77,7 @@ export class DexScreenerPriceSource implements UsdQuoteSource {
   async quote(mints: string[], now: number): Promise<Map<string, UsdQuote>> {
     check(mints);
     const { status, json } = await getJson(this.o.transport, new URL(`/tokens/v1/solana/${mints.join(',')}`, this.o.baseUrl).toString(), this.o.timeoutMs);
+    gate('DexScreener', status);
     if (status !== 200 || !Array.isArray(json)) throw bad('unexpected DexScreener response');
     const best = new Map<string, { usd: string; liq: number }>();
     for (const r of json) {
@@ -87,10 +96,11 @@ export class DexScreenerPriceSource implements UsdQuoteSource {
 export class BirdeyePriceSource implements UsdQuoteSource {
   readonly id = 'birdeye';
   private readonly o: Required<Options>;
-  private readonly key: string;
-  constructor(o: Options & { apiKey: string }) {
-    if (!o.apiKey || /\s/.test(o.apiKey)) throw new Error('Birdeye: chave de API ausente ou inválida');
-    this.key = o.apiKey;
+  private readonly key: string | null;
+  /** `authByTransport`: a chave é posta pelo adaptador do provedor (cabeçalho), e a fonte não a conhece. */
+  constructor(o: Options & { apiKey?: string; authByTransport?: boolean }) {
+    if (!o.authByTransport && (!o.apiKey || /\s/.test(o.apiKey))) throw new Error('Birdeye: chave de API ausente ou inválida');
+    this.key = o.authByTransport ? null : o.apiKey!;
     this.o = { baseUrl: MARKET_ENDPOINTS.birdeye, timeoutMs: 10_000, transport: o.transport, ...(o.baseUrl ? { baseUrl: o.baseUrl } : {}), ...(o.timeoutMs ? { timeoutMs: o.timeoutMs } : {}) };
   }
   async quote(mints: string[], now: number): Promise<Map<string, UsdQuote>> {
@@ -101,8 +111,9 @@ export class BirdeyePriceSource implements UsdQuoteSource {
       const u = new URL('/defi/price', this.o.baseUrl);
       u.searchParams.set('address', m);
       u.searchParams.set('include_liquidity', 'true');
-      const { status, json } = await getJson(this.o.transport, u.toString(), this.o.timeoutMs, { 'x-api-key': this.key, 'x-chain': 'solana' });
+      const { status, json } = await getJson(this.o.transport, u.toString(), this.o.timeoutMs, { ...(this.key ? { 'x-api-key': this.key } : {}), 'x-chain': 'solana' });
       if (status === 401 || status === 403) throw new ChainIntelError('upstream_error', 'Birdeye refused the API key', { retriable: false });
+      if (status === 429) throw new ChainIntelError('rate_limited', 'Birdeye rate limit reached', { retriable: true });
       if (status !== 200 || obj(json).success !== true) continue;
       answered++;
       const d = obj(obj(json).data), usd = positive(d.value), t = Number(d.updateUnixTime);

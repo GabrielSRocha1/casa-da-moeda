@@ -3,6 +3,7 @@ import type { RegistryView } from '../registry/service.ts';
 import type { TokenFollower } from '../indexer/follow.ts';
 import type { PoolsView } from '../pools/view.ts';
 import type { PriceEngine } from '../price/engine.ts';
+import type { ExternalProviders } from '../external/providers.ts';
 import type { TokenIndexQuery } from '../indexer/token-query.ts';
 import { createServer, type Server } from 'node:http';
 import { hardenServer } from '../shared/guard.ts';
@@ -35,6 +36,8 @@ export interface ScanAppOptions {
   pools?: PoolsView;
   /** Motor de preço (cinco indicadores independentes). Sem ele, /price* responde not_configured. */
   price?: PriceEngine;
+  /** Provedores externos (estado e limites). Só leitura; nunca expõe chave. */
+  external?: ExternalProviders;
   host?: string;
   port?: number;
   /** Requisições por IP por janela (padrão 120 / 60 s). */
@@ -49,7 +52,7 @@ export interface ScanAppOptions {
 }
 
 export interface ParamDoc { name: string; in: 'path' | 'query'; description: string; required?: boolean; schema?: string; example?: string }
-interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine }
+interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine; ext?: ExternalProviders }
 interface RouteDef { pattern: string; summary: string; description?: string; params: ParamDoc[]; ttl: number; run: (c: Ctx) => Promise<unknown> }
 
 const NET: ParamDoc = { name: 'network', in: 'path', description: 'Network id (see /networks), e.g. ethereum, solana.', required: true, example: 'solana' };
@@ -110,6 +113,7 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/registry/identified', summary: 'Identified assets (synchronized from Kiryat Ident)', description: 'Assets listed in the Kiryat Ident registry that this Scan synchronized and validated on-chain by itself (mint exists, token program, decimals, name/symbol, metadata). On-chain values and identity values are kept in separate fields, each with its origin; displayed name/symbol come from the chain. Status: IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED (INDEXED applies only to assets without a registered identity, see the per-asset route). VERIFIED_BY_KIRYAT is a verification by Kiryat itself, not a third-party certification. Read-only.', params: [{ name: 'status', in: 'query', description: 'IDENTIFIED | VERIFIED_BY_KIRYAT | UNVERIFIED | SUSPENDED' }, { name: 'network', in: 'query', description: 'solana | solana-devnet' }, CURSOR, LIMIT], ttl: 10, run: (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); const st = qs(c.q, 'status', 30); const nw = qs(c.q, 'network', 30); const lim = qi(c.q, 'limit'); const cur = qs(c.q, 'cursor', 120); return c.reg.identified({ ...(st ? { status: st } : {}), ...(nw ? { network: nw } : {}), ...(lim ? { limit: lim } : {}), ...(cur ? { cursor: cur } : {}) }); } },
   { pattern: '/registry/sync', summary: 'Identity synchronization status', description: 'When the registry was last synchronized from Kiryat Ident, whether the stored data is current or stale (source unreachable), how many items were rejected for being outside the contract, and counts per status.', params: [], ttl: 5, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.syncStatus(); } },
   { pattern: '/registry/assets/{network}/{mint}/history', summary: 'Identified asset change history', description: 'Changes detected between synchronizations, newest first. Each entry says where the change came from: onchain (read by this Scan), kiryat-ident (identity record) or kiryat-scan (status/validation computed here).', params: [{ name: 'network', in: 'path', description: 'Registry network: solana | solana-devnet.', required: true, example: 'solana' }, { name: 'mint', in: 'path', description: 'Mint address.', required: true }], ttl: 10, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.history(c.p.network!, c.p.mint!); } },
+  { pattern: '/providers/external', summary: 'External data providers: health, limits and usage', description: 'One independent adapter per provider (Helius RPC, Raydium API V3, Jupiter Token API, Jupiter Price API, Birdeye, DexScreener): health, circuit breaker, counters, rate limit, plan budget in use, the plan facts read from the official documentation and the required attribution. Never returns keys, headers or query strings.', params: [], ttl: 5, run: async (c) => { if (!c.ext) throw new ChainIntelError('not_configured', 'external providers are not enabled on this server'); return c.ext.status(); } },
   { pattern: '/price/info', summary: 'Price engine: states, sources, thresholds and criteria', description: 'The five price states, the enabled USD quote providers, every threshold in use (liquidity, staleness, divergence, TWAP window) and the documented criteria for circulating supply.', params: [], ttl: 60, run: async (c) => pr(c).info() },
   { pattern: '/price/tokens/{mint}', summary: 'Price report of a token (five independent indicators)', description: 'For a tracked mint: referencePrice (the policy applied by the vault contract, read on-chain), marketPrice (computed from AMM pools validated on-chain; spot and TWAP), reserveValue (vault balance verified on-chain), poolLiquidity (tradable depth in validated pools) and circulatingSupply (documented criteria). They are never mixed. state is one of PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED. Every value carries usd, source, mint, pool, timestamp, method and reliability. External providers only convert the counter asset to USD and serve as comparison; no price is invented and no asset is assumed to be worth US$ 1.', params: [MINT], ttl: 5, run: async (c) => pr(c).report(c.p.mint ?? '') },
   { pattern: '/pools', summary: 'AMM pools known to this server', description: 'Tokens tracked for pool discovery with their status (POOLS_FOUND, POOL_NOT_FOUND, UNAVAILABLE) and validated pools. ' + PL_NOTE, params: [], ttl: 5, run: async (c) => pl(c).list() },
@@ -259,7 +263,7 @@ export class ScanApp {
       const p: Record<string, string> = {};
       try { for (const [k, v] of Object.entries(m.groups ?? {})) p[k] = decodeURIComponent(v); } catch { return ScanApp.err(400, 'invalid_input', 'bad percent-encoding', {}, rlh); }
       try {
-        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
+        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.external ? { ext: this.o.external } : {}), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
         const body = JSON.stringify({ data, meta: meta(data, p.network) });
         const tag = etag(JSON.stringify(data)); // ETag só do conteúdo: meta.generatedAt muda a cada resposta e anularia o 304
         const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${r.ttl}`, etag: tag, ...rlh };

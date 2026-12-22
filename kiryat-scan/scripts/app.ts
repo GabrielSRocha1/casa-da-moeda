@@ -36,6 +36,10 @@
  *   KIRYAT_PRICE          jupiter,raydium,dexscreener,birdeye — liga o motor de preço (exige KIRYAT_POOLS). São os provedores
  *                         da cotação em dólar; o preço de mercado em si sai dos pools conferidos na rede.
  *   KIRYAT_BIRDEYE_KEY_FILE / KIRYAT_BIRDEYE_KEY  chave da Birdeye (só se "birdeye" estiver em KIRYAT_PRICE)
+ *   KIRYAT_HELIUS_KEY_FILE / KIRYAT_HELIUS_KEY    chave da Helius: põe o RPC da Helius como primeiro endpoint da rede solana
+ *                         (a chave vai em cabeçalho, nunca na URL); os endpoints de KIRYAT_NETWORKS ficam de reserva
+ *   KIRYAT_JUPITER_KEY_FILE / KIRYAT_JUPITER_KEY  chave da Jupiter (opcional; sem ela vale o limite sem chave)
+ *   KIRYAT_PROVIDER_LOG   1 = uma linha de log por chamada a provedor externo (sem chave, sem query)
  *   KIRYAT_PRICE_MIN_LIQUIDITY_USD  liquidez mínima para um pool valer como referência de mercado (padrão 1000)
  *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
@@ -48,6 +52,8 @@ import { FilePoolStore, PoolDiscovery, PoolsView, RaydiumPoolSource, DexScreener
 import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
+import { ExternalProviders, JupiterTokenSource } from '../src/external/index.ts';
+import { MARKET_ENDPOINTS } from '../src/providers/modules/market-endpoints.ts';
 import { allowlistedFiles, parseHosts } from './file-source.ts';
 import { identSigner } from './ident-signer.ts';
 
@@ -62,11 +68,25 @@ export function loadNetworks(env: Env): NetworkConfig[] {
   return networks as NetworkConfig[];
 }
 
-export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number; /** Índice por token (só com KIRYAT_INDEX_TOKENS). */ tokenFollower: TokenFollower | undefined; indexPollSeconds: number; indexReconcileMinutes: number; /** Descoberta de pools AMM (só com KIRYAT_POOLS). */ poolDiscovery: PoolDiscovery | undefined; poolSyncSeconds: number }
+export interface BuiltScan { external: ExternalProviders; app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number; /** Índice por token (só com KIRYAT_INDEX_TOKENS). */ tokenFollower: TokenFollower | undefined; indexPollSeconds: number; indexReconcileMinutes: number; /** Descoberta de pools AMM (só com KIRYAT_POOLS). */ poolDiscovery: PoolDiscovery | undefined; poolSyncSeconds: number }
 
 export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltScan {
   const networks = loadNetworks(env);
-  const backend = createChainIntelligence({ networks, transport: new FetchTransport() });
+  // Provedores externos: um adaptador por provedor (chave em cabeçalho, limite, cota, cache, disjuntor, log).
+  const secret = (name: string): string => (env[`${name}_FILE`] ? readFileSync(env[`${name}_FILE`]!, 'utf8') : env[name] ?? '').trim();
+  const keys = { helius: secret('KIRYAT_HELIUS_KEY'), jupiter: secret('KIRYAT_JUPITER_KEY'), birdeye: secret('KIRYAT_BIRDEYE_KEY') };
+  const external = new ExternalProviders({
+    transport: new FetchTransport(),
+    keys: { ...(keys.helius ? { helius: keys.helius } : {}), ...(keys.jupiter ? { jupiter: keys.jupiter } : {}), ...(keys.birdeye ? { birdeye: keys.birdeye } : {}) },
+    ...(env.KIRYAT_PROVIDER_LOG === '1' ? { log: (e) => console.log(JSON.stringify({ kind: 'external-provider', ...e })) } : {}),
+  });
+  if (keys.helius) {
+    const s = networks.find((n) => n.networkId === 'solana');
+    if (!s) throw new Error('KIRYAT_HELIUS_KEY exige a rede "solana" em KIRYAT_NETWORKS');
+    const h = new URL(MARKET_ENDPOINTS.heliusMainnet).host;
+    if (!s.endpoints.some((e) => new URL(e.url).host === h)) s.endpoints.unshift({ url: MARKET_ENDPOINTS.heliusMainnet, maxRequestsPerSecond: 8 });
+  }
+  const backend = createChainIntelligence({ networks, transport: external });
 
   const idxDir = join(env.KIRYAT_DATA_DIR ?? './kiryat-data', 'index');
   const local: Record<string, { query: IndexQuery }> = existsSync(idxDir) ? { solana: { query: new IndexQuery(new FileIndexStore(idxDir)) } } : {};
@@ -83,7 +103,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   let market: MarketService | undefined;
   if (env.KIRYAT_MARKET) {
     const on = new Set(env.KIRYAT_MARKET.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
-    const http = new MarketHttp({ transport: new FetchTransport() });
+    const http = new MarketHttp({ transport: external });
     const exchanges: ExchangeSource[] = [];
     if (on.has('binance')) exchanges.push(new BinanceSource({ http }));
     if (on.has('kraken')) exchanges.push(new KrakenSource({ http }));
@@ -117,7 +137,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   const sol = networks.find((n) => n.networkId === 'solana');
   if ((indexMints.length || poolSourceIds.length) && (!sol || !sol.endpoints?.length)) throw new Error('KIRYAT_INDEX_TOKENS e KIRYAT_POOLS exigem a rede "solana" com ao menos um endpoint em KIRYAT_NETWORKS');
   const rps = sol?.endpoints?.length ? Math.min(...sol.endpoints.map((e) => e.maxRequestsPerSecond ?? 10)) : 10;
-  const solRpc = (): RpcManager => new RpcManager({ endpoints: sol!.endpoints.map((e, i) => ({ id: `solana-${i + 1}`, url: e.url, ...(e.headers ? { headers: e.headers } : {}) })), transport: new FetchTransport() });
+  const solRpc = (): RpcManager => new RpcManager({ endpoints: sol!.endpoints.map((e, i) => ({ id: `solana-${i + 1}`, url: e.url, ...(e.headers ? { headers: e.headers } : {}) })), transport: external });
   if (indexMints.length) {
     const rpc = solRpc();
     const store = env.KIRYAT_DATA_DIR ? new FileIndexStore(join(env.KIRYAT_DATA_DIR, 'token-index')) : new MemoryIndexStore();
@@ -130,7 +150,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   // Pools AMM: fontes externas como pista + conferência on-chain. Opcional.
   let poolDiscovery: PoolDiscovery | undefined;
   if (poolSourceIds.length) {
-    const t = new FetchTransport();
+    const t = external;
     const mk: Record<string, () => PoolLeadSource> = { raydium: () => new RaydiumPoolSource({ transport: t }), dexscreener: () => new DexScreenerPoolSource({ transport: t }), jupiter: () => new JupiterRouteSource({ transport: t }) };
     for (const id of poolSourceIds) if (!mk[id]) throw new Error(`KIRYAT_POOLS: fonte desconhecida "${id}" (use raydium, dexscreener, jupiter)`);
     poolDiscovery = new PoolDiscovery({
@@ -146,12 +166,12 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   const priceIds = (env.KIRYAT_PRICE ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (priceIds.length) {
     if (!poolDiscovery) throw new Error('KIRYAT_PRICE exige KIRYAT_POOLS (o preço de mercado sai dos pools conferidos na rede)');
-    const t = new FetchTransport();
-    const birdeyeKey = (env.KIRYAT_BIRDEYE_KEY_FILE ? readFileSync(env.KIRYAT_BIRDEYE_KEY_FILE, 'utf8') : env.KIRYAT_BIRDEYE_KEY ?? '').trim();
-    const mk: Record<string, () => UsdQuoteSource> = { jupiter: () => new JupiterPriceSource({ transport: t }), raydium: () => new RaydiumPriceSource({ transport: t }), dexscreener: () => new DexScreenerPriceSource({ transport: t }), birdeye: () => { if (!birdeyeKey) throw new Error('KIRYAT_PRICE inclui "birdeye" mas falta KIRYAT_BIRDEYE_KEY_FILE (ou KIRYAT_BIRDEYE_KEY)'); return new BirdeyePriceSource({ transport: t, apiKey: birdeyeKey }); } };
+    const t = external;
+    const birdeyeKey = keys.birdeye;
+    const mk: Record<string, () => UsdQuoteSource> = { jupiter: () => new JupiterPriceSource({ transport: t }), raydium: () => new RaydiumPriceSource({ transport: t }), dexscreener: () => new DexScreenerPriceSource({ transport: t }), birdeye: () => { if (!birdeyeKey) throw new Error('KIRYAT_PRICE inclui "birdeye" mas falta KIRYAT_BIRDEYE_KEY_FILE (ou KIRYAT_BIRDEYE_KEY)'); return new BirdeyePriceSource({ transport: t, authByTransport: true }); } };
     for (const id of priceIds) if (!mk[id]) throw new Error(`KIRYAT_PRICE: fonte desconhecida "${id}" (use jupiter, raydium, dexscreener, birdeye)`);
     const minLiq = Number(env.KIRYAT_PRICE_MIN_LIQUIDITY_USD);
-    priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), ...(Number.isFinite(minLiq) && minLiq > 0 ? { config: { minLiquidityUsd: minLiq } } : {}) });
+    priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), listing: new JupiterTokenSource({ transport: t }), ...(Number.isFinite(minLiq) && minLiq > 0 ? { config: { minLiquidityUsd: minLiq } } : {}) });
   }
   const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);
 
@@ -163,6 +183,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     registry,
     ...(poolDiscovery ? { pools: new PoolsView(poolDiscovery) } : {}),
     ...(priceEngine ? { price: priceEngine } : {}),
+    external,
     ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),
@@ -170,5 +191,5 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(env.KIRYAT_SCAN_PUBLIC_URL ? { publicUrl: env.KIRYAT_SCAN_PUBLIC_URL.replace(/\/+$/, '') } : {}),
     ...extra,
   });
-  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes, poolDiscovery, poolSyncSeconds };
+  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes, poolDiscovery, poolSyncSeconds, external };
 }

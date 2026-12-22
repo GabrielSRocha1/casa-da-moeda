@@ -39,7 +39,7 @@ export function handler(fx: Fx = {}): (r: Req) => Reply {
       if (r.path === '/api/v5/market/books') return { json: { code: '0', data: [{ ...bk(96995, 20), ts: String(NOW - 200) }] } };
       if (r.path === '/api/v5/public/instruments') return { json: { code: '0', data: [{ instId: 'BTC-USDT', baseCcy: 'BTC', quoteCcy: 'USDT', state: 'live' }] } };
     }
-    if (h === 'lite-api.jup.ag' && r.path.endsWith('/quote')) {
+    if (h === 'api.jup.ag' && r.path.endsWith('/quote')) {
       if (down.has('jupiter')) return { status: 500, json: {} };
       const amount = q.get('amount')!;
       return { json: { inputMint: q.get('inputMint'), outputMint: q.get('outputMint'), inAmount: amount, outAmount: '150250000', otherAmountThreshold: '149498750', slippageBps: Number(q.get('slippageBps')), priceImpactPct: '0.0012', contextSlot: 123456, routePlan: [{ percent: 70, swapInfo: { ammKey: 'AmmA1111111111111111111111111111111111111111', label: 'Orca', inputMint: q.get('inputMint'), outputMint: q.get('outputMint'), inAmount: '700000000', outAmount: '105100000', feeAmount: '100', feeMint: q.get('inputMint') } }, { percent: 30, swapInfo: { ammKey: 'AmmB1111111111111111111111111111111111111111', label: 'Raydium', inputMint: q.get('inputMint'), outputMint: q.get('outputMint'), inAmount: '300000000', outAmount: '45150000', feeAmount: '50', feeMint: q.get('inputMint') } }] } };

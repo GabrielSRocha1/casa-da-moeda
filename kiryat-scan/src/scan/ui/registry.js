@@ -105,6 +105,8 @@
         ['Liquidez de pool', line(d.poolLiquidity, ui.NA())],
         ['Supply em circulação', c ? h('span', {}, ui.group(c.amount), c.complete ? '' : ' (incompleto)', h('small', { class: 'muted' }, ' ' + c.method)) : ui.NA()]
       ]));
+      var qs = ((d.usdQuotes || {}).sources || []).map(function (s) { return s.id; });
+      if (qs.length) card.append(h('p', { class: 'muted' }, 'Cotações em dólar: ' + qs.join(', ') + ((d.attribution || []).length ? ' · ' + d.attribution.join(' · ') : '')));
       if (m) card.append(h('p', { class: 'muted' }, 'À vista US$ ' + m.spotUsd + (m.twapUsd ? ' · média no tempo US$ ' + m.twapUsd : ' · sem média no tempo (histórico insuficiente)') + (m.flags && m.flags.length ? ' · alertas: ' + m.flags.map(function (f) { return f.code; }).join(', ') : '')));
       card.append(h('p', { class: 'muted' }, d.notice));
     }).catch(function () { /* motor desligado ou mint não acompanhado */ });

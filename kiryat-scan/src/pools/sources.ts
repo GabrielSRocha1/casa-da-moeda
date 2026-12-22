@@ -45,7 +45,7 @@ export const invert = (x: string | null): string | null => {
 
 export async function getJson(transport: Transport, url: string, timeoutMs: number, headers: Record<string, string> = {}): Promise<{ status: number; json: unknown }> {
   let res;
-  try { res = await transport.send({ method: 'GET', url, headers: { accept: 'application/json', ...headers }, timeoutMs, maxBytes: 2_000_000 }); } catch { throw new ChainIntelError('upstream_unavailable', 'pool source unreachable', { retriable: true }); }
+  try { res = await transport.send({ method: 'GET', url, headers: { accept: 'application/json', ...headers }, timeoutMs, maxBytes: 2_000_000 }); } catch (e) { if (e instanceof ChainIntelError) throw e; throw new ChainIntelError('upstream_unavailable', 'pool source unreachable', { retriable: true }); }
   if (res.status === 429) throw new ChainIntelError('rate_limited', 'pool source rate limit reached', { retriable: true });
   if (res.status >= 500) throw new ChainIntelError('upstream_unavailable', `pool source error (HTTP ${res.status})`, { retriable: true });
   let json: unknown = null;

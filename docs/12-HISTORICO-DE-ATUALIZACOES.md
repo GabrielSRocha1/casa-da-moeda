@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-21 — Contrato: upload do banner do token
+Em `frontend/contrato.html`, abaixo do upload do logo, entrou o campo "Banner do token (upload)" (`#c-bannerfile`, PNG/JPG/WebP/GIF, máx. 2 MB). O arquivo vai para o bucket `token-assets` em `img/banner-<ts>-<rand>.<ext>` pelos mesmos `poolSupaPut`/`poolSupaDel` do logo, e a URL pública preenche `#c-banner` (que já entrava em `extensions.banner` do JSON). Mostra preview 3:1 e avisa quando a proporção não é 3:1. Diferente do logo, não há hospedagem automática na criação: se o upload falhar, aparece erro e o campo fica vazio. Só HTML/CSS/JS da página; sem teste automatizado (não conferido no navegador).
+
+## 2026-12-21 — Contrato: moldura padrão da moeda removida do preview
+Em `frontend/contrato.html`, o preview de "Imagem do token (upload)" deixou de mostrar a moldura dourada `assets/moldura-moeda.png` (DIGITAL · USD). O `<img id="c-imgprev">` ficou sozinho (classe `.coin-prev`, círculo de 84px) e continua oculto até haver upload ou URL de imagem. O arquivo `moldura-moeda.png` permanece em `assets/`, sem uso. Só HTML/CSS; sem teste automatizado (não conferido no navegador).
+
 ## 2026-12-21 — Marca: logo/favicon Kiryat-Bit e texto "KIRYAT-BIT"
 Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` passaram de `logo-128px-MD.png` para `icone-kiryatbit.png`. Na marca do cabeçalho (index, login, termos, privacidade) "Master Digital" virou "KIRYAT-BIT", uma letra por `span` em flex `space-between` para ocupar a largura de "Casa da Moeda". Os rodapés dessas quatro páginas também trocaram "Master Digital" por "KIRYAT-BIT". Só HTML/CSS inline; sem teste automatizado (não conferido no navegador).
 

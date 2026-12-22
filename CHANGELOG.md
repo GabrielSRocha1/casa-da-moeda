@@ -5,6 +5,8 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-21
+- **Contrato (criar token)**: novo campo "Banner do token (upload)" — envia a imagem ao Supabase Storage e preenche sozinho o "Banner (URL)".
+- **Contrato (criar token)**: removida a moldura dourada padrão (DIGITAL · USD) do preview de "Imagem do token (upload)"; o preview agora só aparece quando há imagem, sem moldura.
 - **Marca**: logo e favicon de todas as páginas trocados para `icone-kiryatbit.png`; o texto "Master Digital" ao lado da logo virou "KIRYAT-BIT", distribuído na largura de "Casa da Moeda" (home, login, termos, privacidade); os rodapés dessas páginas também passaram a "Casa da Moeda KIRYAT-BIT".
 - **Pix: taxa da Mesa OTC 5,8% → 6,9%** (`P2P_FEE_BPS` default 690; estimativa do site igual). Em produção vale o valor gravado na Vercel.
 - **Termos de uso v1.1**: seção 17 "Taxas e custos das operações" (Pix 6,9%, spread 1,9%, cofre 2%, taxa de rede).

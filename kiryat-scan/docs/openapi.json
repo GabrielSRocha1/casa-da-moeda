@@ -1603,6 +1603,54 @@
         }
       }
     },
+    "/tokens/{mint}/global-price": {
+      "get": {
+        "summary": "Token: Kiryat Global Price (supply, reserve, coverage)",
+        "tags": [
+          "tokens"
+        ],
+        "description": "Issued, locked in the vault, available for sale, circulating (issued minus locked), USD reserve (official USDC/USDT held by the vault), coverage (reserve / circulating, rounded down) and redemption value, read by this server from the vault accounts at one finalized slot, with the account addresses. redemptionValueUsd is \"1.00\" only with coverage of 100% or more AND a 1 token = 1 dollar redemption; otherwise it is null and status explains why (UNDERCOVERED, NO_CIRCULATION, UNVERIFIED, STALE, UNAVAILABLE). When a kiryat_price program is configured, its on-chain feed is shown next to this reading, with matchesScanReading. A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Mint address of a token tracked by this server (see /tokens). Any other mint answers 404 TOKEN_NOT_TRACKED and triggers no lookup.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AeAQdgjGqtHErysb5FBvUxNxmob2mVBGnEXdmULJ7dH9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope { data, meta }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/tokens/{mint}/supply": {
       "get": {
         "summary": "Token: circulating and total supply",

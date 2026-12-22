@@ -117,3 +117,15 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 | Sandbox devnet (rede real, somente leitura) | `DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/global-data-devnet.mts` | 26 verificações ok |
 
 Os testes de unidade usam contas com o layout binário real e uma fonte on-chain simulada (sem rede). O que cada teste cobre e o que **não** foi provado estão em [KIRYAT_GLOBAL_DATA_API.md §8](KIRYAT_GLOBAL_DATA_API.md).
+
+## Kiryat Global Price (2026-12-22)
+
+| Suíte | Comando | Resultado em 2026-12-22 |
+|---|---|---|
+| Programa | `bash kiryat-price/_wsl.sh test` (WSL) | 13/13 |
+| Backend (feed, atualizador, rota) | `npx vitest run tests/globaldata-feed.test.ts` | 13/13 (suíte completa 306/306) |
+| SDK | `cd backend && npx vitest run --root ../sdk/kiryat-global-data` | 8/8 |
+| Scan | `node --test tests/global-price.test.ts` | 5/5 (suíte completa 650/650) |
+| Devnet ao vivo | `integracao/kiryat-price-devnet.mts` | 33 verificações ok |
+
+O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md) §3 e §5.

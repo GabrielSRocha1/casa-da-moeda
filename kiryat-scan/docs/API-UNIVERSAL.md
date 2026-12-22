@@ -37,6 +37,7 @@ Os caminhos de referência (`/v1/…`) ficaram sob o prefixo que o Scan já usa:
 | `GET /v1/pools/{poolId}` | `GET /api/v1/pools/{poolId}` | **já existia** (Fase 09); não foi duplicada |
 | `GET /v1/network/health` | `GET /api/v1/network/health` | nó, pools, índice e provedores |
 | — | `GET /api/v1/tokens/{mint}/supply` | adicional: circulação e total com os critérios |
+| — | `GET /api/v1/tokens/{mint}/global-price` | adicional (2026-12-22): Kiryat Global Price — emitido, travado, disponível, circulante, reserva em dólar, cobertura, valor de resgate, slot e contas, lidos do cofre pelo próprio Scan; feed do programa `kiryat_price` ao lado quando `KIRYAT_GLOBAL_PRICE_PROGRAM` está definido |
 | — | `GET /api/v1/monitor/metrics` | adicional, restrito (chave com escopo `monitor`) |
 
 `/api/v1/tokens/compare` (anterior) continua funcionando.

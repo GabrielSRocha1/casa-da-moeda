@@ -155,3 +155,7 @@ Leituras (`GET`/`HEAD`/`OPTIONS`, sem chave): `/tokens`, `/tokens/{mint}`, `/tok
 Fonte: contas do cofre do `verum_protocol` lidas direto da Solana (`GLOBAL_DATA_RPC_URL` ou `FACTORY_RPC_URL`). **Sem integração externa**: nenhum agregador ou oráculo. Saída: entregas de webhook aos destinos cadastrados pelos parceiros.
 
 Especificação: [kiryat-global-data.openapi.json](kiryat-global-data.openapi.json). Tudo o mais em [KIRYAT_GLOBAL_DATA_API.md](KIRYAT_GLOBAL_DATA_API.md).
+
+### Feed on-chain do Global Price
+
+`GET /v1/tokens/{mint}/feed` (backend, pública, só com `KIRYAT_PRICE_PROGRAM_ID`) e `GET /api/v1/tokens/{mint}/global-price` (Kiryat Scan, leitura própria do cofre + feed se `KIRYAT_GLOBAL_PRICE_PROGRAM`). Sem integração externa. Ver [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md).

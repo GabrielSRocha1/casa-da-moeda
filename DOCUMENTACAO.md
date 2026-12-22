@@ -49,7 +49,9 @@ docs/
   RELATORIO_COMPATIBILIDADE_CARTEIRAS.md  Resumo do reconhecimento em carteiras
   MANUAL_DEPLOY.md                 Como publicar a integração (não ensaiado)
   PLANO_ROLLBACK.md                Como desfazer cada passo da liberação
-  KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise e bloqueio do Kiryat Global Price & Supply (programa kiryat-price não implementado)
+  KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise inicial e bloqueio original do Kiryat Global Price & Supply (histórico; ver KIRYAT_GLOBAL_PRICE.md)
+  KIRYAT_GLOBAL_PRICE.md           Kiryat Global Price & Supply: entregas, testes, revisão de segurança e limitações (programa kiryat_price em devnet)
+  VERUM_WALLET_GLOBAL_PRICE.md     Guia para a Verum Wallet ler o valor pela Kiryat (NÃO implementado na carteira)
   KIRYAT_GLOBAL_DATA_API.md        Kiryat Global Data API (/v1): fontes, regras, segurança, configuração, relatório e limitações
   kiryat-global-data.openapi.json  OpenAPI 3.1 da Global Data API (igual ao servido em /v1/openapi.json)
   kusp/                        Documentação específica do protocolo KUSP (14 arquivos)

@@ -113,6 +113,52 @@
     return card;
   };
 
+  /** Cartão "Kiryat Global Price": o que o Scan leu das contas do cofre e, se existir, o feed on-chain ao lado. */
+  var GPSTATUS = { COVERED: ['Coberto', 'ok'], UNDERCOVERED: ['Cobertura abaixo de 100%', 'bad'], NO_CIRCULATION: ['Sem circulação', 'na'], UNVERIFIED: ['Não verificado', 'na'], STALE: ['Dado vencido', 'bad'], UNAVAILABLE: ['Indisponível', 'na'] };
+  var GPREASON = { RESERVE_NOT_OFFICIAL_USD: 'A reserva do cofre não é USDC/USDT oficial.', RESERVE_VAULT_FROZEN: 'A conta de reserva está congelada.', REDEMPTION_NOT_ONE_TO_ONE: 'O resgate no cofre não é de 1 token por 1 dólar (a venda desconta taxa); por isso nenhum valor de resgate é publicado.', NO_TOKENS_IN_CIRCULATION: 'Nenhum token saiu do cofre ainda.', COVERAGE_BELOW_100: 'A reserva em dólar é menor que a circulação.', FEED_INACTIVE: 'O feed foi desativado pela autoridade.', DATA_OLDER_THAN_MAX_AGE: 'O feed passou da idade máxima sem atualização.', NO_VAULT_FOR_THIS_MINT: 'Este token não tem cofre na plataforma.' };
+  window.KIRYAT_PAGES.globalPriceCard = function (ui, sig, network, mint) {
+    if (network !== 'solana') return null;
+    var h = ui.h, card = h('section', { class: 'card', hidden: true }, h('div', { class: 'hd' }, h('h2', {}, 'Kiryat Global Price')));
+    var addr = function (a) { return a ? ui.mono(a, '/n/solana/address/' + ui.enc(a)) : null; };
+    var num = function (v, suffix) { return v === null || v === undefined ? null : ui.group(v) + (suffix || ''); };
+    ui.api('/tokens/' + ui.enc(mint) + '/global-price', {}, sig).then(function (d) {
+      if (!d || !d.hasVault) return; // sem cofre não há o que mostrar aqui
+      var st = GPSTATUS[d.status] || [d.status, 'na'], why = GPREASON[d.statusReason] || d.statusReason;
+      card.hidden = false;
+      card.querySelector('.hd').append(ui.pill(st[0], st[1], why || ''));
+      if (why) card.append(h('p', { class: 'muted' }, why));
+      card.append(ui.kv([
+        ['Emitido', num(d.totalSupply)],
+        ['Travado no cofre', num(d.lockedInPool)],
+        ['Disponível para venda', num(d.availableForSale)],
+        ['Circulante (emitido − travado)', num(d.circulating)],
+        ['Reserva em dólar', d.reserveUsd === null ? null : 'US$ ' + ui.group(d.reserveUsd) + (d.reserveAsset ? ' (' + d.reserveAsset + ')' : '')],
+        ['Cobertura (reserva ÷ circulante)', num(d.coveragePercent, '%')],
+        ['Valor de resgate', d.redemptionValueUsd === null ? h('span', { class: 'muted' }, 'não publicado') : 'US$ ' + d.redemptionValueUsd],
+        ['Slot da leitura', d.slot === null ? null : ui.group(String(d.slot))],
+        ['Conta do cofre', addr(d.accounts.vault)],
+        ['Conta dos tokens travados', addr(d.accounts.lockedTokens)],
+        ['Conta da reserva', addr(d.accounts.reserve)],
+        ['Ativo da reserva (mint)', addr(d.accounts.reserveMint)]
+      ]));
+      var f = d.feed;
+      if (f) {
+        var fs = GPSTATUS[f.status] || [f.status, 'na'];
+        card.append(h('h3', {}, 'Feed on-chain (programa kiryat_price) ', ui.pill(fs[0], fs[1], GPREASON[f.statusReason] || f.statusReason || ''), ' ', ui.pill(f.matchesScanReading ? 'igual à leitura do Scan' : 'diferente da leitura do Scan', f.matchesScanReading ? 'ok' : 'bad')));
+        card.append(ui.kv([
+          ['Conta do feed', addr(f.account)],
+          ['Circulante no feed', num(f.circulating)],
+          ['Reserva no feed', f.reserveUsd === null ? null : 'US$ ' + ui.group(f.reserveUsd)],
+          ['Cobertura no feed', num(f.coveragePercent, '%')],
+          ['Valor de resgate no feed', f.redemptionValueUsd === null ? h('span', { class: 'muted' }, 'não publicado') : 'US$ ' + f.redemptionValueUsd],
+          ['Slot do feed', ui.group(String(f.slot)) + ' (há ' + f.ageSlots + ' slots; validade ' + f.maxAgeSlots + ')']
+        ]));
+      } else card.append(h('p', { class: 'muted' }, d.feedProgramConfigured ? 'Este token ainda não tem feed registrado no programa kiryat_price.' : 'O programa kiryat_price ainda não está publicado nesta rede; os valores acima são a leitura direta do cofre feita pelo Scan.'));
+      card.append(h('p', { class: 'muted' }, d.notice));
+    }).catch(function () { /* módulo desligado ou mint não acompanhado */ });
+    return card;
+  };
+
   window.KIRYAT_PAGES.identityCard = async function (ui, sig, network, mint) {
     var h = ui.h, d;
     try { d = await ui.api('/registry/assets/' + ui.enc(network) + '/' + ui.enc(mint), {}, sig); } catch (e) { return null; }

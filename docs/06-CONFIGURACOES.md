@@ -175,3 +175,12 @@ Ligado sem as três últimas, o backend recusa iniciar. No Scan: `KIRYAT_IDENT_U
 `GLOBAL_DATA_ENABLED` (padrão `false`), `GLOBAL_DATA_MINTS`, `GLOBAL_DATA_LOGOS`, `GLOBAL_DATA_MAX_AGE_SECONDS` (120), `GLOBAL_DATA_REFRESH_SECONDS` (15), `GLOBAL_DATA_RPC_URL`, `GLOBAL_DATA_SECRET_KEY` (**segredo**, 32 bytes; sem ela os webhooks ficam desligados), `GLOBAL_DATA_REQUIRE_TLS` (ligado em produção; não pode ser desligado lá), `GLOBAL_DATA_ANON_LIMIT_PER_MINUTE` (120), `GLOBAL_DATA_PUBLIC_URL`, `GLOBAL_DATA_USD_MINTS` (dólar de teste; recusado em mainnet).
 
 Na Vercel, `TRUST_PROXY=true` é obrigatório quando o TLS é exigido (a configuração é recusada sem ele, para não virar laço de redirecionamento). `vercel.json` reescreve `/v1/:path*` para a função. Tabela completa em [KIRYAT_GLOBAL_DATA_API.md §6](KIRYAT_GLOBAL_DATA_API.md).
+
+## Kiryat Global Price (2026-12-22) — opcionais
+
+| Variável | Onde | Para quê |
+|---|---|---|
+| `KIRYAT_PRICE_PROGRAM_ID` | backend | endereço do programa `kiryat_price` na rede de `FACTORY_CLUSTER`; liga `/v1/tokens/{mint}/feed` |
+| `KIRYAT_PRICE_UPDATER_SECRET_KEY` | backend (Sensitive) | chave que **só paga taxa** das transações `update`; sem ela o serviço só lê |
+| `KIRYAT_GLOBAL_PRICE_PROGRAM` | Kiryat Scan | endereço do `kiryat_price` na rede do Scan (hoje não existe na mainnet) |
+| `KIRYAT_VAULT_PROGRAM` | Kiryat Scan | programa do cofre (padrão: `verum_protocol` da mainnet) |

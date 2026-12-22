@@ -131,3 +131,7 @@
 5. ~~Rótulos "simulado" desatualizados no modal P2P~~ — resolvido em 2026-12-20.
 6. Ativar MFA obrigatório p/ admin (checklist em [07-DEPLOY](07-DEPLOY.md#ativar-mfa-admin)).
 7. `FACTORY_RPC_URL` dedicado de mainnet (hoje PENDENTE DE VALIDAÇÃO qual RPC está no painel).
+
+## Kiryat Global Price & Supply (programa `kiryat_price`)
+
+**Real, em devnet apenas.** PDA por mint calculada pelo programa a partir das contas do cofre; atualizador no backend (desligado sem `KIRYAT_PRICE_PROGRAM_ID`); cartão no Kiryat Scan (leitura própria do cofre; na mainnet o feed ainda não existe). **Não existe:** valor de resgate publicado (nenhum token `COVERED`: o cofre cobra 2% na venda), integração na Verum Wallet, deploy em mainnet. Ver [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md).

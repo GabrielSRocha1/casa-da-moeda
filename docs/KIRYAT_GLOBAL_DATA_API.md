@@ -197,3 +197,7 @@ Cobertura pedida no aceite, por teste em `backend/tests/globaldata.test.ts`:
 14. **SDK não publicado** no npm; **portal** é uma página estática.
 15. **Não publicado.** Falta: aprovar, definir `GLOBAL_DATA_*` e `TRUST_PROXY` no painel, RPC dedicado
     (o público limita), aplicar a migration e fazer o deploy autorizado.
+
+## 9. Feed on-chain (`GET /v1/tokens/{mint}/feed`) — 2026-12-22
+
+Com `KIRYAT_PRICE_PROGRAM_ID` definido, a rota devolve o feed do programa `kiryat_price` para o mint (`registered`, `status`, valores, `slot`, `ageSlots`, `stale`, `inSyncWithVault`, `feedAccount`). Sem a variável: 404 `FEED_NOT_CONFIGURED`. Falha de leitura: 503 `DATA_UNAVAILABLE`. Com `KIRYAT_PRICE_UPDATER_SECRET_KEY` (chave que só paga taxa), o ciclo em segundo plano envia `update` quando o cofre muda ou o feed envelhece. O SDK lê a PDA sem servidor com `readPriceFeed`. Detalhes: [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md).

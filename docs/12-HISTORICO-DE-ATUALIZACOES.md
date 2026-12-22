@@ -386,3 +386,12 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Leitura real:** devnet 7 cofres (5 sem circulação, 2 com reserva em mint não oficial); mainnet TRC e USDV com cobertura de 100,00% e status `UNVERIFIED` / `REDEMPTION_NOT_ONE_TO_ONE`.
 - **Não feito:** saldo e recebimento para comerciantes; evento de recebimento; programa `kiryat-price`; publicação. Limitações completas no §8 do documento.
 - **Impacto no que existia:** nenhum com a flag desligada (padrão). Nenhum contrato on-chain alterado. Nenhum deploy.
+
+## 2026-12-22 — Kiryat Global Price & Supply (programa, atualizador, SDK, Scan)
+- **Decisão do responsável:** fazer o restante do prompt, sem a compra/venda sem taxa. Contrato do cofre intocado.
+- **Criado:** `kiryat-price/` (programa Anchor, IDL, script WSL, README); `backend/src/modules/globaldata/{feed.ts, price-feed.ts}`; `backend/tests/globaldata-feed.test.ts` + fixture com conta real da devnet; `sdk/kiryat-global-data/src/feed.ts` (cópia idêntica, com teste de divergência) e `readPriceFeed`; `kiryat-scan/src/price/global-price.ts` + `tests/global-price.test.ts`; `integracao/kiryat-price-devnet.mts` + evidência; `docs/KIRYAT_GLOBAL_PRICE.md`, `docs/VERUM_WALLET_GLOBAL_PRICE.md`; `.gitattributes`.
+- **Alterado (aditivo):** backend `config/env.ts` (`KIRYAT_PRICE_PROGRAM_ID`, `KIRYAT_PRICE_UPDATER_SECRET_KEY`), `globaldata/{index,routes,openapi}.ts` (rota `/v1/tokens/{mint}/feed`), `server.ts` (ciclo do atualizador); Scan `scan/server.ts` (rota), `scripts/app.ts` (ligação), `ui/registry.js` e `ui/app.js` (cartão), `docs/openapi.json`.
+- **On-chain:** deploy do `kiryat_price` na **devnet** (`4eVCgnEpfYsoytgGocFpxYwG7NamcNP7HD7M2Bik63hc`), 7 feeds registrados. Nenhum deploy em mainnet. Nenhum buffer pendente.
+- **Testes executados:** Rust 13/13; build SBF v3 ok; ensaio devnet 33 verificações ok (29 transações reais na última execução); backend typecheck sem erros, `npm test` 306/306, build ok; SDK 8/8; Scan tsc sem erros e 650/650. Um teste existente ajustado (lista de rotas do OpenAPI ganhou a rota nova).
+- **Não feito:** Verum Wallet (sem código-fonte); resgate 1:1; mainnet; revisão de segurança independente. Limitações completas em `docs/KIRYAT_GLOBAL_PRICE.md` §5.
+- **Impacto no que existia:** nenhum com as variáveis novas ausentes (padrão).

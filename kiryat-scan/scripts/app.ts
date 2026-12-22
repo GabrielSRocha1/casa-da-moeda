@@ -33,6 +33,8 @@
  *   KIRYAT_POOL_TOKENS    mints extras a acompanhar (separados por vírgula), além dos registrados no Ident
  *   KIRYAT_POOL_SYNC_SECONDS  intervalo da descoberta (padrão 300, mínimo 60). Estado em <KIRYAT_DATA_DIR>/pools/pools.json
  *   KIRYAT_POOL_MAX_PER_TOKEN  teto de pools conferidos por token (padrão 25; os de maior liquidez informada primeiro)
+ *   KIRYAT_GLOBAL_PRICE_PROGRAM  endereço do programa kiryat_price NESTA rede (opcional). Sem ele, a página Global Price mostra
+ *                         só a leitura do cofre feita pelo Scan (o programa hoje existe apenas na devnet).
  *   KIRYAT_PRICE          jupiter,raydium,dexscreener,birdeye — liga o motor de preço (exige KIRYAT_POOLS). São os provedores
  *                         da cotação em dólar; o preço de mercado em si sai dos pools conferidos na rede.
  *   KIRYAT_BIRDEYE_KEY_FILE / KIRYAT_BIRDEYE_KEY  chave da Birdeye (só se "birdeye" estiver em KIRYAT_PRICE)
@@ -52,6 +54,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { GlobalPrice } from '../src/price/global-price.ts';
 import { PriceEngine, JupiterPriceSource, RaydiumPriceSource, DexScreenerPriceSource, BirdeyePriceSource, type UsdQuoteSource } from '../src/price/index.ts';
 import { FilePoolStore, PoolDiscovery, PoolsView, RaydiumPoolSource, DexScreenerPoolSource, JupiterRouteSource, type PoolLeadSource } from '../src/pools/index.ts';
 import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
@@ -190,6 +193,8 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(registrySync ? { known: (mint: string) => { const a = registrySync.list({ network: 'solana' }).find((x) => x.mintAddress === mint); if (!a) return null; const n = displayField(a.onchain?.name, a.identity.name), s = displayField(a.onchain?.symbol, a.identity.symbol); return { name: n.value, symbol: s.value, origin: n.origin, identityStatus: a.status }; } } : {}),
     ...(tokenFollower ? { index: new TokenIndexQuery(tokenFollower.store), indexers: () => { const s = tokenFollower!.status(); return { finalizedSlot: s.finalizedSlot, lastError: s.lastError !== null, mints: s.mints.length }; } } : {}),
   }) : undefined;
+  // Kiryat Global Price: leitura própria do cofre (e do feed, se o programa existir nesta rede). Usa os mesmos mints acompanhados.
+  const globalPrice = poolDiscovery ? new GlobalPrice({ read: (m, p) => poolDiscovery!.read(m, p), vaultProgram: env.KIRYAT_VAULT_PROGRAM ?? 'DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn', tracked: () => poolDiscovery!.tracked(), ...(env.KIRYAT_GLOBAL_PRICE_PROGRAM ? { priceProgram: env.KIRYAT_GLOBAL_PRICE_PROGRAM } : {}) }) : undefined;
   let apiKeys: ApiKeyConfig[] = [];
   if (env.KIRYAT_API_KEYS_FILE) { const raw = JSON.parse(readFileSync(env.KIRYAT_API_KEYS_FILE, 'utf8')) as unknown; if (!Array.isArray(raw)) throw new Error('KIRYAT_API_KEYS_FILE precisa ser uma lista'); apiKeys = raw as ApiKeyConfig[]; }
   const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);
@@ -204,6 +209,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(priceEngine ? { price: priceEngine } : {}),
     external,
     ...(universal ? { universal } : {}),
+    ...(globalPrice ? { globalPrice } : {}),
     ...(apiKeys.length ? { apiKeys } : {}),
     ...(env.KIRYAT_ACCESS_LOG === '1' ? { accessLog: (e) => console.log(JSON.stringify({ kind: 'api-access', ...e })) } : {}),
     ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),

@@ -4,6 +4,7 @@ import type { RegistryView } from '../registry/service.ts';
 import type { TokenFollower } from '../indexer/follow.ts';
 import type { PoolsView } from '../pools/view.ts';
 import type { PriceEngine } from '../price/engine.ts';
+import type { GlobalPrice } from '../price/global-price.ts';
 import type { ExternalProviders } from '../external/providers.ts';
 import type { TokenIndexQuery } from '../indexer/token-query.ts';
 import { createServer, type Server } from 'node:http';
@@ -41,6 +42,8 @@ export interface ScanAppOptions {
   external?: ExternalProviders;
   /** Kiryat Universal Token & Market API (/tokens…, /network/health). Sem ele, essas rotas respondem not_configured. */
   universal?: UniversalApi;
+  /** Kiryat Global Price: emitido, travado, circulante, reserva e cobertura lidos do cofre (e do feed kiryat_price, se configurado). */
+  globalPrice?: GlobalPrice;
   /** Chaves de API (opcionais). A API pública não exige chave; uma chave válida dá limite próprio e, com o escopo `monitor`, acesso às métricas. Guarda-se só o SHA-256 da chave. */
   apiKeys?: ApiKeyConfig[];
   /** Uma entrada por requisição à API (sem IP em claro, sem query, sem chave). */
@@ -63,7 +66,7 @@ export interface ScanAppOptions {
 export interface ApiKeyConfig { id: string; sha256: string; limit?: number; scopes?: string[] }
 export interface AccessLogEntry { at: string; requestId: string; method: string; route: string; status: number; ms: number; client: string; key: string | null }
 export interface ParamDoc { name: string; in: 'path' | 'query'; description: string; required?: boolean; schema?: string; example?: string }
-interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine; ext?: ExternalProviders; uni?: UniversalApi; metrics?: () => unknown }
+interface Ctx { p: Record<string, string>; q: URLSearchParams; svc: ScanService; pf?: PortfolioService; mon?: PortfolioMonitor; mk?: MarketService; mmon?: MarketMonitor; reg?: RegistryView; ti?: { query: TokenIndexQuery; follower?: TokenFollower }; pools?: PoolsView; price?: PriceEngine; ext?: ExternalProviders; uni?: UniversalApi; gp?: GlobalPrice; metrics?: () => unknown }
 interface RouteDef { pattern: string; summary: string; description?: string; params: ParamDoc[]; ttl: number; run: (c: Ctx) => Promise<unknown>; /** Esquema da resposta em components.schemas. */ schema?: string; /** Exige chave de API com este escopo; a resposta nunca é guardada em cache. */ scope?: string; tag?: string }
 
 const NET: ParamDoc = { name: 'network', in: 'path', description: 'Network id (see /networks), e.g. ethereum, solana.', required: true, example: 'solana' };
@@ -134,6 +137,7 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/tokens/{mint}/market', tag: 'tokens', summary: 'Token: market status, volume and comparison', description: 'Market status (PRICE_AVAILABLE, PRICE_UNAVAILABLE, STALE_PRICE, LOW_LIQUIDITY, PRICE_DISPUTED), spot and TWAP, manipulation/divergence flags, 24h volume (declared by an external source, labelled as such), and what external providers report for the token. ' + U_NOTE, params: [UMINT], ttl: 5, run: async (c) => un(c).market(c.p.mint ?? '') },
   { pattern: '/tokens/{mint}/liquidity', tag: 'tokens', summary: 'Token: pool liquidity', description: 'Liquidity available for trading: vault balances of verified AMM pools, per pool, with depth and fee. Vault reserves of the platform are NOT liquidity and are not included.', params: [UMINT], ttl: 5, run: async (c) => un(c).liquidity(c.p.mint ?? '') },
   { pattern: '/tokens/{mint}/reserves', tag: 'tokens', summary: 'Token: verified reserves', description: 'Reserves verified on-chain (balance of the platform vault in the quote asset) and the reference price they support. null when the token has no vault. Having reserves does not make a token worth US$ 1.', params: [UMINT], ttl: 5, run: async (c) => un(c).reserves(c.p.mint ?? '') },
+  { pattern: '/tokens/{mint}/global-price', tag: 'tokens', summary: 'Token: Kiryat Global Price (supply, reserve, coverage)', description: 'Issued, locked in the vault, available for sale, circulating (issued minus locked), USD reserve (official USDC/USDT held by the vault), coverage (reserve / circulating, rounded down) and redemption value, read by this server from the vault accounts at one finalized slot, with the account addresses. redemptionValueUsd is "1.00" only with coverage of 100% or more AND a 1 token = 1 dollar redemption; otherwise it is null and status explains why (UNDERCOVERED, NO_CIRCULATION, UNVERIFIED, STALE, UNAVAILABLE). When a kiryat_price program is configured, its on-chain feed is shown next to this reading, with matchesScanReading. ' + U_NOTE, params: [UMINT], ttl: 5, run: async (c) => { if (!c.gp) throw new ChainIntelError('not_configured', 'Kiryat Global Price is not enabled on this server'); return c.gp.report(c.p.mint ?? ''); } },
   { pattern: '/tokens/{mint}/supply', tag: 'tokens', summary: 'Token: circulating and total supply', description: 'Circulating supply (total minus platform vault stock minus burn addresses) with the criteria used, and total supply.', params: [UMINT], ttl: 5, run: async (c) => un(c).supply(c.p.mint ?? '') },
   { pattern: '/tokens/{mint}/holders', tag: 'tokens', summary: 'Token: holders', description: 'Balance per owner, largest first, when this server indexes the token. Otherwise available=false and items=null (nothing is estimated).', params: [UMINT, { name: 'limit', in: 'query', description: 'Items, 1–100.', schema: 'integer' }], ttl: 5, run: async (c) => un(c).holders(c.p.mint ?? '', qi(c.q, 'limit')) },
   { pattern: '/tokens/{mint}/transactions', tag: 'tokens', summary: 'Token: transactions', description: 'Indexed transactions that touched the mint, newest first, when this server indexes the token. Otherwise available=false and items=null.', params: [UMINT, CURSOR, { name: 'limit', in: 'query', description: 'Page size, 1–100.', schema: 'integer' }], ttl: 5, run: async (c) => un(c).transactions(c.p.mint ?? '', page(c)) },
@@ -352,7 +356,7 @@ export class ScanApp {
       const p: Record<string, string> = {};
       try { for (const [k, v] of Object.entries(m.groups ?? {})) p[k] = decodeURIComponent(v); } catch { return ScanApp.err(400, 'invalid_input', 'bad percent-encoding', {}, rlh); }
       try {
-        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.external ? { ext: this.o.external } : {}), ...(this.o.universal ? { uni: this.o.universal } : {}), metrics: () => this.metrics(), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
+        const data = await r.run({ p, q: url.searchParams, svc: this.o.service, ...(this.o.portfolio ? { pf: this.o.portfolio } : {}), ...(this.o.monitor ? { mon: this.o.monitor } : {}), ...(this.o.registry ? { reg: this.o.registry } : {}), ...(this.o.tokenIndex ? { ti: this.o.tokenIndex } : {}), ...(this.o.pools ? { pools: this.o.pools } : {}), ...(this.o.price ? { price: this.o.price } : {}), ...(this.o.external ? { ext: this.o.external } : {}), ...(this.o.universal ? { uni: this.o.universal } : {}), ...(this.o.globalPrice ? { gp: this.o.globalPrice } : {}), metrics: () => this.metrics(), ...(this.o.market ? { mk: this.o.market } : {}), ...(this.o.marketMonitor ? { mmon: this.o.marketMonitor } : {}) });
         const body = JSON.stringify({ data, meta: meta(data, p.network) });
         const tag = etag(JSON.stringify(data)); // ETag só do conteúdo: meta.generatedAt muda a cada resposta e anularia o 304
         const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': r.scope ? 'no-store' : `public, max-age=${r.ttl}`, etag: tag, ...rlh };

@@ -133,3 +133,7 @@ O responsável decidiu deixar de lado a exigência de venda sem taxa e aplicar o
 - A ordem de dependência da seção 8 deixa de valer para a API. Se o `kiryat-price` vier a existir, a troca é na fonte (`ChainSource`), sem mudar o contrato HTTP.
 
 Documento da API: [KIRYAT_GLOBAL_DATA_API.md](KIRYAT_GLOBAL_DATA_API.md).
+
+## 10. Atualização de 2026-12-22: programa `kiryat_price` construído e publicado em devnet
+
+O bloqueio do §3 (não existe resgate de 1 por 1) **continua verdadeiro** e foi tratado assim: o programa foi construído sem tocar no cofre e simplesmente não publica valor de resgate enquanto a venda tiver taxa. Entregas, testes e limitações: [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md).

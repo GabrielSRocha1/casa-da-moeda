@@ -1,0 +1,349 @@
+{
+  "generatedAt": "2026-12-22T21:11:59.898Z",
+  "network": "solana-devnet",
+  "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+  "tokens": [
+    {
+      "mint": "21tVrzFjRwThL4oirGqTJrRr5FbFtXmL3QuptVVXu71K",
+      "symbol": null,
+      "name": null,
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "10000.000000",
+      "lockedInPool": "10000.000000",
+      "availableForSale": "10000.000000",
+      "circulating": "0.000000",
+      "reserveUsd": "0.000000",
+      "coveragePercent": null,
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "slot": 535994803,
+      "updatedAt": "2026-12-22T21:11:53.875Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "21tVrzFjRwThL4oirGqTJrRr5FbFtXmL3QuptVVXu71K",
+        "pool": "5B7ACGngxBiqpd9TVvzDFgJow7BLWDCagYR9wBzEZVM5",
+        "tokenVault": "5RdtijbR5zaDKq7LSVhfcVVZhs3tuNAX2NKMCuNeyfDZ",
+        "quoteVault": "HkQg8L5TXe9KEVJooWbvniU2axX4AACpsidAy6xZMZSV",
+        "metadata": "Dowrh2gu5S7C7EfcxH9J4fY7FLpxF7HHqCfUNL8VFs3V",
+        "reserveMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+      }
+    },
+    {
+      "mint": "299jDuZRQymMbeTZNVdMZuoFDntNgN54oE8b6J8P5nvP",
+      "symbol": "BDC",
+      "name": "Bode Coin",
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "1000000.000000",
+      "lockedInPool": "1000000.000000",
+      "availableForSale": "1000000.000000",
+      "circulating": "0.000000",
+      "reserveUsd": "0.000000",
+      "coveragePercent": null,
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "slot": 535994803,
+      "updatedAt": "2026-12-22T21:11:54.258Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "299jDuZRQymMbeTZNVdMZuoFDntNgN54oE8b6J8P5nvP",
+        "pool": "GHdTdDXk56uryhRRPUtvvCuyrqGcxswgnKVGgcQmPi1M",
+        "tokenVault": "uS3NitQa9JBJ3pBMyJCWFxH7Vw6D51ShUcvv45dppTD",
+        "quoteVault": "5zCEkvVNCQbemYjbbpzSb7oHrkdFnTmWLRRyzG8aQRWQ",
+        "metadata": "96jr4zp3cuncjfnnJyB5Nkrb2JbgAc8X71rkDab3aCa3",
+        "reserveMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+      }
+    },
+    {
+      "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+      "symbol": null,
+      "name": null,
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "1000000.000000",
+      "lockedInPool": "952000.000000",
+      "availableForSale": "952000.000000",
+      "circulating": "48000.000000",
+      "reserveUsd": null,
+      "coveragePercent": null,
+      "status": "UNVERIFIED",
+      "statusReason": "RESERVE_NOT_OFFICIAL_USD",
+      "slot": 535994803,
+      "updatedAt": "2026-12-22T21:11:54.279Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+        "pool": "ZXtmnDhiUJGMk1yVYJQQw8So9erPqBZUYNN6MMUAe2A",
+        "tokenVault": "J8hDtgCSG99cnhPmTNrCVmcYeXDeDn8CXUzj99SFmPeZ",
+        "quoteVault": "F1JwDmhoZkh9X6RFSyKdr7zkuMk64Bc6GkctP5uM72i",
+        "metadata": "8cFx4NsQ5LbJRmkXgSBHF9bUvegsXeEJdiVBJED78MA6",
+        "reserveMint": "C4BYwbhJHpSTrtjkRTBYrSJgVJuHjDbSBLJAVAaKHzjY"
+      }
+    },
+    {
+      "mint": "7a9KDT6QeTK8ABCGLfgQ9edD15XbrQwyG2idvtNp21Md",
+      "symbol": "NCU",
+      "name": "NaoCusto",
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "1.000000",
+      "lockedInPool": "1.000000",
+      "availableForSale": "1.000000",
+      "circulating": "0.000000",
+      "reserveUsd": "0.000000",
+      "coveragePercent": null,
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "slot": 535994804,
+      "updatedAt": "2026-12-22T21:11:54.299Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "7a9KDT6QeTK8ABCGLfgQ9edD15XbrQwyG2idvtNp21Md",
+        "pool": "RCNrc8ennoxTrsfQUThjN1rphNBZuXpupd8MgmRtafu",
+        "tokenVault": "5sKrvByLSWEcHecYNZB3EZ44iX6vQTvtb1jfouKRJEpX",
+        "quoteVault": "HsA8VFjpVk6AZSGz7CX2FzJkS8W7k11p1AT8TFh3gpwF",
+        "metadata": "9qEebKD8ggujA6NbGTCifBhEgZvS5XrQs4k7Hg7A2JD1",
+        "reserveMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+      }
+    },
+    {
+      "mint": "9YkE1kDgDW459TGb6sB7CqFiDmWto6rX4ooWLYMfC9T1",
+      "symbol": "TSPL",
+      "name": "Teste SPL",
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "1.000000",
+      "lockedInPool": "1.000000",
+      "availableForSale": "1.000000",
+      "circulating": "0.000000",
+      "reserveUsd": "0.000000",
+      "coveragePercent": null,
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "slot": 535994803,
+      "updatedAt": "2026-12-22T21:11:54.272Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "9YkE1kDgDW459TGb6sB7CqFiDmWto6rX4ooWLYMfC9T1",
+        "pool": "J8QE9gMvpbytRywBWvCPPaQgq5QmFiVFjstkaVhUdGqy",
+        "tokenVault": "7thmng1BtEvFSTtK2WGQjd86w8xYAHLfmXMZsYVsnmNb",
+        "quoteVault": "8RPTAqWQUsYB5z7N4TC67vyH7EKUDBbohnxyWMmBrNsg",
+        "metadata": "7VH5Wvb7gEQQXgigfv3dtqj7wu31Ba755qv4z7Aq9PvS",
+        "reserveMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+      }
+    },
+    {
+      "mint": "ErfjqS7pEWsF8hJnJB3acqSvRVyQkdr5J8DtrGJZrCoh",
+      "symbol": null,
+      "name": null,
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "1000000.000000",
+      "lockedInPool": "999948.440000",
+      "availableForSale": "999948.440000",
+      "circulating": "51.560000",
+      "reserveUsd": null,
+      "coveragePercent": null,
+      "status": "UNVERIFIED",
+      "statusReason": "RESERVE_NOT_OFFICIAL_USD",
+      "slot": 535994804,
+      "updatedAt": "2026-12-22T21:11:54.291Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "ErfjqS7pEWsF8hJnJB3acqSvRVyQkdr5J8DtrGJZrCoh",
+        "pool": "CRrAh5ksc7GWLT1iRc6VBPM8GLnXbjP7W74j6jwMSVo2",
+        "tokenVault": "AFyUTN9LNjAP63THsqqkgqDPtethZKt48hXUMgKALyQj",
+        "quoteVault": "6DYeTdYDU84wV2kkydPeyQkxjE1nh211mZ6M8YbjKt9y",
+        "metadata": "2KW8DJEL5NUiNcSjzPnKkqQ8NDDJijtpuxvBzu5v9h9v",
+        "reserveMint": "GGY3v5g79KHXAbbfN2pvzJhLAoXwu9tJhtRpfgHM6JKK"
+      }
+    },
+    {
+      "mint": "QuMYdYt8NR8ARRuequcN8QoJHN8Tv7uNZH2QXihdcWv",
+      "symbol": "LTD",
+      "name": "Util Web",
+      "logo": null,
+      "decimals": 6,
+      "redemptionValueUsd": null,
+      "totalSupply": "333000000.000000",
+      "lockedInPool": "333000000.000000",
+      "availableForSale": "333000000.000000",
+      "circulating": "0.000000",
+      "reserveUsd": "0.000000",
+      "coveragePercent": null,
+      "status": "NO_CIRCULATION",
+      "statusReason": "NO_TOKENS_IN_CIRCULATION",
+      "slot": 535994804,
+      "updatedAt": "2026-12-22T21:11:54.285Z",
+      "proofAccounts": {
+        "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+        "mint": "QuMYdYt8NR8ARRuequcN8QoJHN8Tv7uNZH2QXihdcWv",
+        "pool": "H5XhMFamAWiT4igSn4bVC3Wr5MG5EB6Ty6ArEBsPzyHu",
+        "tokenVault": "BbmaqV3R8JQ3W862gUczs4AgcPout669HVHzDvjPfaHF",
+        "quoteVault": "5R4hwy4nnbdw3WtvyT86y43oFkLuB3z88fVSoW1wbaQV",
+        "metadata": "7zWLmwNSQ1ovaYtmMXNQeSg6QCJdcm29eZgLGfBcn7b7",
+        "reserveMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
+      }
+    }
+  ],
+  "sampleMint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+  "samplePrice": {
+    "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+    "redemptionValueUsd": null,
+    "status": "UNVERIFIED",
+    "statusReason": "RESERVE_NOT_OFFICIAL_USD",
+    "coveragePercent": null,
+    "vaultPrice": null,
+    "source": "kiryat-onchain",
+    "slot": 535994803,
+    "updatedAt": "2026-12-22T21:11:54.279Z",
+    "proofAccounts": {
+      "program": "2E4Dw57MUa4k4THvxvgYw5CKdL46hoqAR1vNqBzd5VRG",
+      "mint": "3bE2RGjp8RmhCD1smuur8Cid7J48RtgL8p6wt1Jyc87i",
+      "pool": "ZXtmnDhiUJGMk1yVYJQQw8So9erPqBZUYNN6MMUAe2A",
+      "tokenVault": "J8hDtgCSG99cnhPmTNrCVmcYeXDeDn8CXUzj99SFmPeZ",
+      "quoteVault": "F1JwDmhoZkh9X6RFSyKdr7zkuMk64Bc6GkctP5uM72i",
+      "metadata": "8cFx4NsQ5LbJRmkXgSBHF9bUvegsXeEJdiVBJED78MA6",
+      "reserveMint": "C4BYwbhJHpSTrtjkRTBYrSJgVJuHjDbSBLJAVAaKHzjY"
+    }
+  },
+  "checks": [
+    {
+      "check": "devnet tem cofres do verum_protocol",
+      "ok": true,
+      "detail": "7 cofres"
+    },
+    {
+      "check": "GET /tokens devolve todos os cofres",
+      "ok": true,
+      "detail": "7/7"
+    },
+    {
+      "check": "nenhum token sem leitura (UNAVAILABLE/STALE)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "todo valor numérico é string ou null",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "regra de 1 dólar: valor de resgate só aparece com status COVERED",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "nenhum token é COVERED (o cofre cobra taxa na venda)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "há tokens com leitura validada",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "check": "circulante = total − travado em todos",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "supply em texto puro bate com o JSON",
+      "ok": true,
+      "detail": "1000000.000000 / 48000.000000"
+    },
+    {
+      "check": "/price traz o preço do contrato e a taxa de venda",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "check": "/history registra a leitura",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "/tokenlist.json com chainId da devnet",
+      "ok": true,
+      "detail": "4 tokens com nome e símbolo"
+    },
+    {
+      "check": "SDK confere na Solana o que a API respondeu",
+      "ok": true,
+      "detail": "4/4 tokens"
+    },
+    {
+      "check": "ETag + If-None-Match → 304",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "CORS aberto na leitura",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "X-RateLimit-* e X-Request-Id presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "POST em rota de dados → 405",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "erro no formato {code, message, requestId}",
+      "ok": true,
+      "detail": "TOKEN_NOT_FOUND"
+    },
+    {
+      "check": "nenhuma resposta expõe o RPC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "webhook sem chave → 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "webhook criado com chave (201) e segredo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "entrega recebida pelo destino",
+      "ok": true,
+      "detail": "token.reserve_changed"
+    },
+    {
+      "check": "assinatura HMAC confere (SDK)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "assinatura confere também à mão",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "id do evento idempotente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "webhook removido (204)",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

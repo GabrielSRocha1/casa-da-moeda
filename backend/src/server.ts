@@ -19,7 +19,7 @@ async function bootstrap() {
   const seeded = await seedNativeTokens(database.db);
   logger.info({ driver: database.driver, seeded }, 'Banco de dados pronto');
 
-  const { app, registryOutbox } = createApp({ env, database, logger });
+  const { app, registryOutbox, globalData } = createApp({ env, database, logger });
   const server = app.listen(env.PORT, () => {
     logger.info(`🚀 Casa da Moeda Master Digital API em http://localhost:${env.PORT}/api`);
   });
@@ -44,10 +44,21 @@ async function bootstrap() {
     : null;
   registryTimer?.unref();
 
+  // Kiryat Global Data: relê a rede e entrega webhooks em segundo plano. Em serverless isso anda a cada consulta.
+  const globalDataTimer = globalData
+    ? setInterval(() => {
+        void Promise.all(globalData.service.tracked().map((m) => globalData.service.observe(m)))
+          .then(() => globalData.webhooks?.processDue())
+          .catch((err) => logger.warn({ err: String(err?.message ?? err) }, 'Global Data: falha no ciclo em segundo plano'));
+      }, env.GLOBAL_DATA_REFRESH_SECONDS * 1000)
+    : null;
+  globalDataTimer?.unref();
+
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'Encerrando…');
     priceFeed.stop();
     if (registryTimer) clearInterval(registryTimer);
+    if (globalDataTimer) clearInterval(globalDataTimer);
     server.close(async () => {
       await database.close();
       process.exit(0);

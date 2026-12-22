@@ -76,6 +76,8 @@ usa `canonicalJson` (jsonb reordena chaves) e ordena por `seq` (uuid não é mon
 | 0007–0010 | KYC (colunas em users, kyc_documents, doc_type, selfie) |
 | 0011–0012 | KUSP completo + audit_log.seq |
 | 0013 | Segurança admin (auth_events, auth_throttle, mfa_*, flags MFA em sessions) + RLS |
+| 0014 | integration_outbox + RLS |
+| 0015 | Global Data API: gd_token_state, gd_history, gd_api_keys, gd_webhooks, gd_webhook_deliveries + RLS |
 
 Fora do journal: `_fix_prod_kyc_columns.sql` — hotfix idempotente usado quando prod
 divergiu (obsoleto após a reconstrução do banco; manter só como referência).
@@ -126,3 +128,17 @@ banco vazio está documentada lá (procedimento já executado com sucesso em dez
 ## Fila de integrações (`integration_outbox`, migration 0014)
 
 Tabela aditiva em `src/db/integration-schema.ts`. Guarda eventos do Kiryat Universal Token Registry a enviar ao Kiryat Ident: `event_id` (único por destino), `event_type`, `asset_id` (`rede:mint`), `payload`, `status` (`pending`/`sent`/`rejected`/`dead`), `attempts`, `next_attempt_at`, `last_error`, `result`. RLS ligado. Sem dado pessoal: o emissor aparece só como referência opaca e nome público.
+
+## Kiryat Global Data API (tabelas `gd_*`, migration 0015)
+
+Aditivas, em `src/db/globaldata-schema.ts`. Gerada pela API programática do drizzle-kit preservando `token_configs` e os enums `token_*` no snapshot (ERR-010): **nenhum DROP**. RLS ligado nas cinco.
+
+| Tabela | Conteúdo |
+|---|---|
+| `gd_token_state` | última leitura on-chain validada de cada mint (uma linha por mint) |
+| `gd_history` | uma linha por mudança de valor ou status (único por mint + slot); inteiros como texto |
+| `gd_api_keys` | chave de parceiro: **só o SHA-256**, prefixo, escopos, limite, último uso, revogação |
+| `gd_webhooks` | destino, eventos, segredo do HMAC cifrado (AES-256-GCM), remoção lógica |
+| `gd_webhook_deliveries` | fila de entregas (único por webhook + id do evento), tentativas, próximo envio |
+
+Sem dado pessoal, bancário ou de cliente. Detalhe em [KIRYAT_GLOBAL_DATA_API.md](KIRYAT_GLOBAL_DATA_API.md).

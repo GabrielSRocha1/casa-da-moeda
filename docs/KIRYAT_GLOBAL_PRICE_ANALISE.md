@@ -123,3 +123,13 @@ Montar a API agora exigiria uma de duas coisas, ambas proibidas pelos prompts: i
 1. Decidir o caminho do Kiryat Global Price (seção 4).
 2. Programa `kiryat-price` na devnet, com as PDAs publicadas.
 3. Só então a Global Data API, lendo essas PDAs.
+
+## 9. Atualização de 2026-12-22: a Global Data API foi construída sobre as contas do cofre
+
+O responsável decidiu deixar de lado a exigência de venda sem taxa e aplicar o prompt da Global Data API. Como o programa `kiryat-price` não existe, a API lê direto as contas do cofre (`Pool`, tokens travados, reserva) e o mint.
+
+- O bloqueio do **Kiryat Global Price** (seções 3 a 6) continua: nenhum programa novo foi escrito e nenhum contrato foi alterado.
+- A regra de 1 dólar foi mantida como escrita: `redemptionValueUsd` só vale "1.00" em `COVERED`, e `COVERED` exige resgate 1:1. Com a taxa de 2% na venda, os cofres atuais ficam `UNVERIFIED` (`REDEMPTION_NOT_ONE_TO_ONE`), com supply, reserva e cobertura publicados normalmente.
+- A ordem de dependência da seção 8 deixa de valer para a API. Se o `kiryat-price` vier a existir, a troca é na fonte (`ChainSource`), sem mudar o contrato HTTP.
+
+Documento da API: [KIRYAT_GLOBAL_DATA_API.md](KIRYAT_GLOBAL_DATA_API.md).

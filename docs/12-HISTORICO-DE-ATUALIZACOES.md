@@ -377,3 +377,12 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 
 ## 2026-12-22 — Kiryat Global Data API: bloqueio registrado
 - O prompt condiciona a API ao Kiryat Global Price pronto. O programa `kiryat-price` não existe no repositório nem na rede. **Nada implementado.** Mapa de reaproveitamento do Scan e ordem de dependência em `docs/KIRYAT_GLOBAL_PRICE_ANALISE.md` §8.
+
+## 2026-12-22 — Kiryat Global Data API (`/v1`)
+- **Decisão do responsável:** deixar de lado a venda sem taxa e aplicar o prompt da API. Fonte: contas do cofre lidas direto da rede (não há `kiryat-price`).
+- **Criado:** `backend/src/modules/globaldata/` (core, service, partners, routes, openapi, portal, index), `backend/src/db/globaldata-schema.ts`, migration `0015_globaldata` (5 tabelas `gd_*`, RLS, sem DROP; `token_configs` preservada no snapshot), `backend/scripts/global-data-key.ts`, `sdk/kiryat-global-data/`, `integracao/global-data-devnet.mts`, `docs/KIRYAT_GLOBAL_DATA_API.md`, `docs/kiryat-global-data.openapi.json`.
+- **Alterado (aditivo):** `backend/src/app.ts` (monta `/v1` antes dos middlewares de `/api`, só com a flag), `backend/src/config/env.ts` (variáveis `GLOBAL_DATA_*`), `backend/src/server.ts` (ciclo em segundo plano), `backend/drizzle.config.ts`, `vercel.json` (reescrita `/v1/:path*`).
+- **Testes executados:** backend typecheck sem erros; `npm test` 293/293 (245 anteriores + 48 novos, nenhum teste existente alterado); build ok; SDK tsc sem erros e 7/7; sandbox devnet 26 verificações ok; script de chaves exercitado em banco temporário.
+- **Leitura real:** devnet 7 cofres (5 sem circulação, 2 com reserva em mint não oficial); mainnet TRC e USDV com cobertura de 100,00% e status `UNVERIFIED` / `REDEMPTION_NOT_ONE_TO_ONE`.
+- **Não feito:** saldo e recebimento para comerciantes; evento de recebimento; programa `kiryat-price`; publicação. Limitações completas no §8 do documento.
+- **Impacto no que existia:** nenhum com a flag desligada (padrão). Nenhum contrato on-chain alterado. Nenhum deploy.

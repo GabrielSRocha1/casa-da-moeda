@@ -7,7 +7,7 @@ import { defineConfig } from 'drizzle-kit';
  */
 export default defineConfig({
   dialect: 'postgresql',
-  schema: ['./src/db/schema.ts', './src/db/kusp-schema.ts', './src/db/integration-schema.ts'],
+  schema: ['./src/db/schema.ts', './src/db/kusp-schema.ts', './src/db/integration-schema.ts', './src/db/globaldata-schema.ts'],
   out: './drizzle',
   strict: true,
   verbose: true,

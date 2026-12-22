@@ -106,3 +106,14 @@ npm run smoke && npm run e2e:live      # AO VIVO: Solana mainnet + fontes de pre
 ## Homologação final (Fase 14)
 
 Última execução completa de todas as suítes e dos ensaios ao vivo: **2026-12-22**, resultados em [RELATORIO_TESTES.md](RELATORIO_TESTES.md).
+
+## Kiryat Global Data API (2026-12-22)
+
+| Suíte | Comando (a partir de `backend/`) | Resultado em 2026-12-22 |
+|---|---|---|
+| `tests/globaldata.test.ts` (48 testes; fixtures em `tests/globaldata-fixtures.ts`) | `npm test` | suíte completa 293/293 |
+| SDK (`sdk/kiryat-global-data/test`, contra a API em porta local) | `npx vitest run --root ../sdk/kiryat-global-data` | 7/7 |
+| Tipos do SDK | `npx tsc -p ../sdk/kiryat-global-data --noEmit` | sem erros |
+| Sandbox devnet (rede real, somente leitura) | `DOTENV_CONFIG_PATH=../integracao/.local/nao-existe.env node --import tsx ../integracao/global-data-devnet.mts` | 26 verificações ok |
+
+Os testes de unidade usam contas com o layout binário real e uma fonte on-chain simulada (sem rede). O que cada teste cobre e o que **não** foi provado estão em [KIRYAT_GLOBAL_DATA_API.md §8](KIRYAT_GLOBAL_DATA_API.md).

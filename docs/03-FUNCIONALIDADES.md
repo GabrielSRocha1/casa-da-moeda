@@ -84,6 +84,17 @@
 | Lastro bancário (release por saldo em conta, atestação M-de-N) | **Parcial (não wired)** | Código on-chain no `verum_protocol::pool`; **módulo backend `bank-reserve` NÃO está em `src/modules`** (o script de bootstrap da demo localnet, que dependia dele, foi removido em 2026-12-20). Não é funcionalidade de produção |
 | Cunhagem Token-2022 customizável (aba antiga) | **Removido** | Commit `bbb57c0` removeu as 3 camadas; tabelas `token_configs` órfãs no banco |
 
+## Kiryat Global Data API (`/v1`)
+
+| Item | Estado |
+|---|---|
+| Supply, travado, circulante, reserva e cobertura lidos das contas do cofre | **REAL** (lê a Solana); **desligado por padrão e não publicado** |
+| Valor de resgate de 1 dólar (`COVERED`) | **inalcançável hoje**: a venda do cofre cobra 2%; a API devolve `null` e `UNVERIFIED` |
+| Chaves de parceiro, limites, webhooks assinados | **REAL** (testado localmente e em devnet) |
+| Eventos de emissão e resgate | **inferidos** da variação do circulante entre leituras |
+| Saldo em dólar e confirmação de recebimento para comerciantes; evento de recebimento | **NÃO implementado** |
+| Programa `kiryat-price` (PDA de preço por multisig) | **NÃO existe** |
+
 ## Kiryat Scan (explorador — pasta `kiryat-scan/`)
 
 | Item | Estado |

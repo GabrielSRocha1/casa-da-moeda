@@ -169,3 +169,9 @@ Motor de preço (Fase 10): no Scan `KIRYAT_PRICE_SERVE_STALE_SECONDS` (padrão 2
 Pools AMM (Fase 09): no Scan `KIRYAT_POOLS` (fontes: `raydium,dexscreener,jupiter`), `KIRYAT_POOL_TOKENS`, `KIRYAT_POOL_SYNC_SECONDS`; no Ident `KIRYAT_SCAN_URL` (endereço público do Scan; sem credencial). Todas opcionais; vazias = desligado.
 
 Ligado sem as três últimas, o backend recusa iniciar. No Scan: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`), as três juntas ou nenhuma. Com elas, o Scan sincroniza a identidade dos tokens: `KIRYAT_REGISTRY_SYNC_SECONDS` (padrão 300), `KIRYAT_REGISTRY_FILE` (onde guardar o estado conferido; padrão dentro de `KIRYAT_DATA_DIR`) e `KIRYAT_LOGO_HOSTS` (hosts de onde o Scan pode baixar metadados e logo; vazio = nenhum arquivo externo é buscado). Índice por token (opcional): `KIRYAT_INDEX_TOKENS` (mints, separados por vírgula), `KIRYAT_INDEX_POLL_SECONDS` (padrão 30) e `KIRYAT_INDEX_RECONCILE_MINUTES` (padrão 60; 0 desliga); usa os endpoints da rede `solana` de `KIRYAT_NETWORKS` e grava em `<KIRYAT_DATA_DIR>/token-index`.
+
+## Kiryat Global Data API (`/v1`)
+
+`GLOBAL_DATA_ENABLED` (padrão `false`), `GLOBAL_DATA_MINTS`, `GLOBAL_DATA_LOGOS`, `GLOBAL_DATA_MAX_AGE_SECONDS` (120), `GLOBAL_DATA_REFRESH_SECONDS` (15), `GLOBAL_DATA_RPC_URL`, `GLOBAL_DATA_SECRET_KEY` (**segredo**, 32 bytes; sem ela os webhooks ficam desligados), `GLOBAL_DATA_REQUIRE_TLS` (ligado em produção; não pode ser desligado lá), `GLOBAL_DATA_ANON_LIMIT_PER_MINUTE` (120), `GLOBAL_DATA_PUBLIC_URL`, `GLOBAL_DATA_USD_MINTS` (dólar de teste; recusado em mainnet).
+
+Na Vercel, `TRUST_PROXY=true` é obrigatório quando o TLS é exigido (a configuração é recusada sem ele, para não virar laço de redirecionamento). `vercel.json` reescreve `/v1/:path*` para a função. Tabela completa em [KIRYAT_GLOBAL_DATA_API.md §6](KIRYAT_GLOBAL_DATA_API.md).

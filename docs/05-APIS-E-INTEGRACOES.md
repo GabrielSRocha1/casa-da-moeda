@@ -145,3 +145,13 @@ integrar um PSP real, implementar verificação de assinatura do provedor
 **Índice por token no Scan (Fase 08)** — `GET /api/v1/index/tokens`, `/index/tokens/{mint}` e `…/transactions`, `/transfers`, `/accounts`, `/holders`, `/supply`, `/trades`, `/pools`, `/liquidity`, `/programs`, `/reconciliation`. Só leitura, só transações finalizadas, só para mints listados em `KIRYAT_INDEX_TOKENS`. Ainda sem consumidor (nenhuma tela chama estas rotas). Detalhes em `kiryat-scan/docs/INDEXER.md`.
 
 Contrato completo em [contratos/kutr/v1/README.md](../contratos/kutr/v1/README.md). No backend: `src/modules/registry/` — `IdentClient` (OAuth `private_key_jwt`), `RegistryOutbox` (fila com reenvio). Desligado por padrão (`IDENT_ENABLED`); **nenhuma rota do site chama isto ainda**.
+
+## Kiryat Global Data API (`/v1` — pública, desligada por padrão)
+
+Montada em `src/app.ts` **antes** dos middlewares de `/api` (CORS, cabeçalhos, limites e formato de erro próprios: `{code, message, requestId}`). Só existe com `GLOBAL_DATA_ENABLED=true`. Não altera nenhuma rota de `/api`. Consumidores: terceiros (carteiras, DEX, corretoras, exploradores); o frontend do site não a usa.
+
+Leituras (`GET`/`HEAD`/`OPTIONS`, sem chave): `/tokens`, `/tokens/{mint}`, `/tokens/{mint}/price|supply|reserves|identity|history`, `/supply/{mint}/total|circulating` (texto puro), `/tokenlist.json`, `/health`, `/status`, `/openapi.json`, `/docs`. Escrita só em `POST /webhooks` e `DELETE /webhooks/{id}`, com chave de escopo `webhooks`.
+
+Fonte: contas do cofre do `verum_protocol` lidas direto da Solana (`GLOBAL_DATA_RPC_URL` ou `FACTORY_RPC_URL`). **Sem integração externa**: nenhum agregador ou oráculo. Saída: entregas de webhook aos destinos cadastrados pelos parceiros.
+
+Especificação: [kiryat-global-data.openapi.json](kiryat-global-data.openapi.json). Tudo o mais em [KIRYAT_GLOBAL_DATA_API.md](KIRYAT_GLOBAL_DATA_API.md).

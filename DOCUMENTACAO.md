@@ -49,7 +49,9 @@ docs/
   RELATORIO_COMPATIBILIDADE_CARTEIRAS.md  Resumo do reconhecimento em carteiras
   MANUAL_DEPLOY.md                 Como publicar a integração (não ensaiado)
   PLANO_ROLLBACK.md                Como desfazer cada passo da liberação
-  KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise e bloqueio do Kiryat Global Price & Supply (nada implementado)
+  KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise e bloqueio do Kiryat Global Price & Supply (programa kiryat-price não implementado)
+  KIRYAT_GLOBAL_DATA_API.md        Kiryat Global Data API (/v1): fontes, regras, segurança, configuração, relatório e limitações
+  kiryat-global-data.openapi.json  OpenAPI 3.1 da Global Data API (igual ao servido em /v1/openapi.json)
   kusp/                        Documentação específica do protocolo KUSP (14 arquivos)
   security/admin-auth-review.md  Relatório de segurança administrativa (achados A1–A10)
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)

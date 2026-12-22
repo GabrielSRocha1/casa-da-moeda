@@ -189,6 +189,30 @@ const EnvSchema = z
     /** Chave privada Ed25519 (PEM; "\\n" literais são aceitos) usada para assinar a assertiva OAuth. Só no servidor. */
     IDENT_CLIENT_PRIVATE_KEY: z.string().optional(),
 
+    // ---------------------------------------------------------------- Kiryat Global Data API (/v1)
+    /** Liga a API pública de dados (/v1). Desligada por padrão: nenhuma rota é criada. */
+    GLOBAL_DATA_ENABLED: bool(false),
+    /** Mints acompanhados (precisam ter cofre no verum_protocol da rede de FACTORY_CLUSTER). */
+    GLOBAL_DATA_MINTS: csv(''),
+    /** Logos: "mint=https://…,mint=https://…". */
+    GLOBAL_DATA_LOGOS: z.string().optional().transform((v) => Object.fromEntries((v ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }).filter(([k, u]) => k && /^https:\/\//.test(u ?? ''))) as Record<string, string>),
+    /** Dólares de TESTE aceitos como reserva além dos oficiais: "mint:USDC,mint:USDT". Recusado em mainnet. */
+    GLOBAL_DATA_USD_MINTS: z.string().optional().transform((v) => Object.fromEntries((v ?? '').split(',').map((s) => s.trim().split(':')).filter((p) => p[0] && (p[1] === 'USDC' || p[1] === 'USDT'))) as Record<string, 'USDC' | 'USDT'>),
+    /** Idade máxima da leitura on-chain; passou disso o status vira STALE. */
+    GLOBAL_DATA_MAX_AGE_SECONDS: z.coerce.number().int().min(10).max(3600).default(120),
+    /** Intervalo mínimo entre releituras da rede para o mesmo token. */
+    GLOBAL_DATA_REFRESH_SECONDS: z.coerce.number().int().min(1).max(600).default(15),
+    /** RPC usado pela API (padrão: FACTORY_RPC_URL). Nunca aparece em resposta. */
+    GLOBAL_DATA_RPC_URL: z.string().url().optional(),
+    /** Chave AES-256 (32 bytes, base64 ou hex) que cifra os segredos dos webhooks. Sem ela os webhooks ficam desligados. */
+    GLOBAL_DATA_SECRET_KEY: z.string().optional(),
+    /** Exige TLS (308 nas leituras, recusa com chave). Padrão: ligado em produção. Atrás de proxy exige TRUST_PROXY=true. */
+    GLOBAL_DATA_REQUIRE_TLS: z.string().optional().transform((v) => (v === undefined || v === '' ? undefined : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase()))),
+    /** Requisições por minuto, por IP, sem chave. */
+    GLOBAL_DATA_ANON_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(100000).default(120),
+    /** URL pública da API (sem /v1), usada na documentação e no OpenAPI. */
+    GLOBAL_DATA_PUBLIC_URL: z.string().url().optional(),
+
     // ---------------------------------------------------------------- KUSP (Kiryat Universal Stablecoin Protocol)
     /** Liga/desliga as rotas /api/kusp (módulos aditivos; não afeta nada existente). */
     KUSP_ENABLED: bool(true),
@@ -209,6 +233,15 @@ const EnvSchema = z
     KUSP_REDEMPTION_MAX_PER_USER_DAY_BASE: z.coerce.number().int().min(0).default(0),
   })
   .transform((env, ctx) => {
+    if (env.GLOBAL_DATA_ENABLED) {
+      const issue = (path: string, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+      if (env.GLOBAL_DATA_MINTS.some((m) => !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m))) issue('GLOBAL_DATA_MINTS', 'contém endereço inválido');
+      if (env.FACTORY_CLUSTER === 'mainnet' && Object.keys(env.GLOBAL_DATA_USD_MINTS).length) issue('GLOBAL_DATA_USD_MINTS', 'dólar de teste não é aceito em mainnet');
+      if (env.GLOBAL_DATA_SECRET_KEY && ![Buffer.from(env.GLOBAL_DATA_SECRET_KEY, 'base64').length, /^[0-9a-fA-F]{64}$/.test(env.GLOBAL_DATA_SECRET_KEY) ? 32 : 0].includes(32)) issue('GLOBAL_DATA_SECRET_KEY', 'deve ter 32 bytes (base64 ou hex)');
+      const gdProd = env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+      if (gdProd && env.GLOBAL_DATA_REQUIRE_TLS === false) issue('GLOBAL_DATA_REQUIRE_TLS', 'não pode ser desligado em produção');
+      if (process.env.VERCEL && (env.GLOBAL_DATA_REQUIRE_TLS ?? gdProd) && !env.TRUST_PROXY) issue('TRUST_PROXY', 'precisa ser true atrás de proxy quando a Global Data API exige TLS (senão toda leitura vira redirecionamento)');
+    }
     if (env.IDENT_ENABLED) {
       for (const k of ['IDENT_API_URL', 'IDENT_CLIENT_ID', 'IDENT_CLIENT_PRIVATE_KEY'] as const) {
         if (!env[k]) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: 'obrigatório quando IDENT_ENABLED=true' });

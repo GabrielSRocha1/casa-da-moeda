@@ -46,6 +46,7 @@ import { TokensService } from './modules/tokens/tokens.service.js';
 import { walletRoutes } from './modules/wallet/wallet.routes.js';
 import { WalletService } from './modules/wallet/wallet.service.js';
 import { buildKusp, type KuspModule } from './modules/kusp/index.js';
+import { buildGlobalData, type GlobalDataDeps, type GlobalDataModule } from './modules/globaldata/index.js';
 import type { Logger } from './shared/logger.js';
 
 export interface AppDeps {
@@ -61,6 +62,8 @@ export interface AppDeps {
   /** Registro de tokens no Kiryat Ident: injetáveis para testes (cliente do Ident e leitor da blockchain). */
   identClient?: IdentClient | null;
   creationInspector?: CreationInspector;
+  /** Kiryat Global Data API: fonte on-chain, envio de webhook e relógio trocáveis em teste. */
+  globalData?: GlobalDataDeps;
 }
 
 export interface AppContainer {
@@ -68,6 +71,7 @@ export interface AppContainer {
   services: { tokens: TokensService; wallet: WalletService; p2p: P2PService; b2b: B2BService; verification: VerificationService; auth: AuthService; kyc: KycService };
   /** Módulo KUSP (null quando KUSP_ENABLED=false). */
   kusp: KuspModule | null;
+  globalData: GlobalDataModule | null;
   /** Fila do registro de tokens (null quando IDENT_ENABLED=false). */
   registryOutbox: RegistryOutbox | null;
 }
@@ -155,6 +159,10 @@ export function createApp(deps: AppDeps): AppContainer {
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY ? 1 : false);
   app.use(requestLogger(logger));
+  // Kiryat Global Data API: API pública com regras próprias de CORS, cabeçalhos, limites e formato de erro —
+  // por isso entra ANTES dos middlewares de /api e responde tudo o que chega em /v1.
+  const globalData = buildGlobalData(env, db, logger, vaultProgramId(env), deps.globalData);
+  if (globalData) app.use('/v1', globalData.router);
   app.use(securityHeaders());
   app.use(corsPolicy(env));
   // KYC recebe a foto do documento (data URL) — limite próprio, antes do JSON global de 20 kB.
@@ -286,7 +294,7 @@ export function createApp(deps: AppDeps): AppContainer {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
-  return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp, registryOutbox };
+  return { app, services: { tokens, wallet, p2p, b2b, verification, auth, kyc }, kusp, registryOutbox, globalData };
 }
 
 /** Rede canônica do registro para o cluster que este backend opera (testnet não tem rede no registro → devnet). */

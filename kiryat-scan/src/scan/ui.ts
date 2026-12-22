@@ -13,3 +13,4 @@ export const MK_MATH_JS = load('mk-math.js');
 export const MARKET_JS = load('market.js');
 export const WALLET_CORE_JS = load('wallet-core.js');
 export const WALLET_JS = load('wallet.js');
+export const REGISTRY_JS = load('registry.js');

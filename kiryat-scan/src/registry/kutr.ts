@@ -28,3 +28,28 @@ export function isAssetRecord(v: unknown, expectedAssetId: string): v is AssetRe
   const s = o.status as Record<string, { state?: unknown }> | undefined;
   return !!s && typeof s === 'object' && ['created', 'confirmation', 'identityRegistration', 'identityVerification', 'indexing'].every((k) => typeof s[k]?.state === 'string');
 }
+
+export const FEED_SCHEMA = 'kiryat.registry.feed/1';
+export const FEED_ITEM_SCHEMA = 'kiryat.registry.identity/1';
+/** O que só o Ident sabe sobre o ativo. Nada aqui é dado da blockchain. */
+export interface IdentityExtras {
+  source: string;
+  issuer: { id: string; name: string | null; subjectType: string | null; registeredVia: string | null; verification: string; verifiedDomains: string[]; identityAttestations: { provider: string; level: string | null }[] } | null;
+  website: string | null;
+  logo: { uri: string; sha256: string | null } | null;
+  addresses: { role: string; network: string; address: string; label: string | null; verified: boolean }[];
+  statusReason: string | null;
+}
+export interface FeedItem { schema: string; assetId: string; revision: string; asset: AssetRecord; identity: IdentityExtras }
+const strOrNull = (v: unknown): boolean => v === null || typeof v === 'string';
+/** Item da listagem dentro do contrato: qualquer coisa fora dele é descartada, nunca exibida. */
+export function isFeedItem(v: unknown): v is FeedItem {
+  const o = v as FeedItem | null;
+  if (!o || typeof o !== 'object' || o.schema !== FEED_ITEM_SCHEMA || typeof o.assetId !== 'string' || typeof o.revision !== 'string' || !/^[0-9a-f]{64}$/.test(o.revision)) return false;
+  if (!isAssetRecord(o.asset, o.assetId)) return false;
+  const i = o.identity;
+  if (!i || typeof i !== 'object' || !Array.isArray(i.addresses) || !strOrNull(i.website) || !strOrNull(i.statusReason)) return false;
+  if (i.logo !== null && (typeof i.logo !== 'object' || typeof i.logo.uri !== 'string' || !strOrNull(i.logo.sha256))) return false;
+  if (i.issuer !== null && (typeof i.issuer !== 'object' || typeof i.issuer.id !== 'string' || typeof i.issuer.verification !== 'string' || !strOrNull(i.issuer.name) || !Array.isArray(i.issuer.verifiedDomains) || !Array.isArray(i.issuer.identityAttestations))) return false;
+  return i.addresses.every((a) => a && typeof a === 'object' && typeof a.role === 'string' && typeof a.address === 'string');
+}

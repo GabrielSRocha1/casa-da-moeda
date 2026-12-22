@@ -100,7 +100,7 @@ function remember(kind, network, value) {
 function chrome(seg) {
   const top = $('#top');
   const cur = LS.get('kiryat-scan-net', '');
-  const navItems = [['/', 'Início'], ['/networks', 'Redes'], ['/portfolio', 'Portfólio'], ['/market', 'Mercado'], ['/wallet', 'Carteira'], ['/compare', 'Comparar'], ['/status', 'Status'], ['/history', 'Histórico']];
+  const navItems = [['/', 'Início'], ['/networks', 'Redes'], ['/portfolio', 'Portfólio'], ['/market', 'Mercado'], ['/identified', 'Identificados'], ['/wallet', 'Carteira'], ['/compare', 'Comparar'], ['/status', 'Status'], ['/history', 'Histórico']];
   const isOn = (p) => (p === '/' ? seg.length === 0 || seg[0] === 'n' : '/' + seg[0] === p);
   top.replaceChildren(h('div', { class: 'in' },
     h('a', { class: 'brand', href: '/', 'aria-label': 'Kiryat Scan — início' }, h('img', { src: '/logo.svg', alt: '', width: 32, height: 32 }), h('span', {}, 'Kiryat ', h('b', {}, 'Scan'))),
@@ -398,6 +398,9 @@ async function pageToken(sig, n, id, q) {
   out.append(tabs([['overview', 'Visão geral'], ['holders', 'Holders'], ['transfers', 'Transferências'], ['issuance', 'Emissão e queima'], ['market', 'Mercado'], ['perms', 'Permissões e risco']], tab));
   const S = p.supply, I = p.identity;
   if (tab === 'overview') {
+    // Identidade Kiryat (registro oficial conferido na rede). Opcional: sem o módulo, a página segue igual.
+    const idCard = window.KIRYAT_PAGES && window.KIRYAT_PAGES.identityCard ? await window.KIRYAT_PAGES.identityCard(UI, sig, n, p.id).catch(() => null) : null;
+    if (idCard) out.append(idCard);
     out.append(h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', {}, 'Identidade')), kv([['Contrato', mono(p.id, href(n, 'contract', p.id))], ['Rede', info.name || n], factRow('Padrão', I.standard), factRow('Nome (autodeclarado)', I.name), factRow('Símbolo (autodeclarado)', I.symbol), factRow('Casas decimais', I.decimals)])));
     out.append(h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', {}, 'Supply')), kv([factRow('Supply total', S.total, (a) => amt(a)), factRow('Em endereços de queima', S.burned, (a) => amt(a)), factRow('Supply circulante', S.circulating, (c) => h('span', {}, amt(c.amount), ' ', h('span', { class: 'muted' }, c.method === 'upper-bound' ? '(limite superior — não verificado)' : c.method === 'third-party' ? '(informado por terceiros)' : '(total − queimado − bloqueado)')))])));
     const H = p.holders;
@@ -483,6 +486,7 @@ async function route(soft) {
     else if (seg[0] === 'wallet' && window.KIRYAT_PAGES && window.KIRYAT_PAGES.wallet) { title = 'Carteira'; view = await window.KIRYAT_PAGES.wallet(UI, sig, q); }
     else if (seg[0] === 'market' && window.KIRYAT_PAGES && window.KIRYAT_PAGES.market) { title = 'Mercado'; view = await window.KIRYAT_PAGES.market(UI, sig, q); }
     else if (seg[0] === 'portfolio' && window.KIRYAT_PAGES && window.KIRYAT_PAGES.portfolio) { title = 'Portfólio'; view = await window.KIRYAT_PAGES.portfolio(UI, sig, q); }
+    else if (seg[0] === 'identified' && window.KIRYAT_PAGES && window.KIRYAT_PAGES.identified) { title = 'Tokens identificados'; view = await window.KIRYAT_PAGES.identified(UI, sig, q); }
     else if (seg[0] === 'compare') view = await pageCompare(sig, q);
     else if (seg[0] === 'networks') view = await pageNetworks(sig);
     else if (seg[0] === 'status') view = await pageStatus(sig);

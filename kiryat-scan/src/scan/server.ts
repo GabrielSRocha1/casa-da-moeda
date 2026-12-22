@@ -3,7 +3,7 @@ import type { RegistryView } from '../registry/service.ts';
 import { createServer, type Server } from 'node:http';
 import { hardenServer } from '../shared/guard.ts';
 import { ChainIntelError, isChainError } from '../model/errors.ts';
-import { APP_CSS, APP_HTML, APP_JS, I18N_JS, LOGO_SVG, PF_MATH_JS, PORTFOLIO_JS, MK_MATH_JS, MARKET_JS, WALLET_CORE_JS, WALLET_JS } from './ui.ts';
+import { APP_CSS, APP_HTML, APP_JS, I18N_JS, LOGO_SVG, PF_MATH_JS, PORTFOLIO_JS, MK_MATH_JS, MARKET_JS, WALLET_CORE_JS, WALLET_JS, REGISTRY_JS } from './ui.ts';
 import { docsHtml } from './docs.ts';
 import type { ScanService } from './service.ts';
 import type { PortfolioService } from '../portfolio/service.ts';
@@ -13,7 +13,7 @@ import type { MarketMonitor } from '../market/monitor.ts';
 import type { Interval } from '../market/types.ts';
 
 export interface ScanRequest { method: string; url: string; headers: Record<string, string | undefined>; ip: string }
-export interface ScanResponse { status: number; headers: Record<string, string>; body: string }
+export interface ScanResponse { status: number; headers: Record<string, string>; body: string; /** Corpo binário (imagens). Quando presente, é ele que vai na resposta. */ bytes?: Uint8Array }
 export interface ScanAppOptions {
   service: ScanService;
   /** Módulo de carteiras/portfólio (leitura de endereços públicos). Sem ele, /portfolio* responde not_configured. */
@@ -81,6 +81,9 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/networks/{network}/tokens/{id}/intelligence', summary: 'Token intelligence', description: 'Detailed token analysis. EVERY value carries origin = onchain | third-party | estimated | unavailable (+ source, basis, reason). Includes metadata, supply, holders and concentration, transfers, mint/burn, market data (only from configured sources), administrative permissions and technical risk indicators. It never states that a token is safe, legitimate or backed.', params: [NET, { name: 'id', in: 'path', description: 'Token contract / mint.', required: true }, { name: 'priceDays', in: 'query', description: 'Price history window in days, 1–365 (default 30).', schema: 'integer' }, { name: 'holdersLimit', in: 'query', description: 'Holders listed, 1–200 (default 50).', schema: 'integer' }], ttl: 20, run: (c) => c.svc.tokenIntelligence(c.p.network!, c.p.id!, { priceDays: qi(c.q, 'priceDays'), holdersLimit: qi(c.q, 'holdersLimit') }) },
   { pattern: '/tokens/compare', summary: 'Compare tokens', description: 'Side-by-side comparison of 2–5 tokens. No ranking or scoring; each cell keeps its data origin. Failed tokens are reported per item.', params: [{ name: 'items', in: 'query', description: 'Comma-separated network:id pairs (2–5).', required: true, example: 'ethereum:0x…,solana:<mint>' }], ttl: 20, run: (c) => c.svc.compareTokens(qs(c.q, 'items', 900) ?? '') },
   { pattern: '/registry/assets/{network}/{mint}', summary: 'Registry asset (identity + indexing)', description: 'Kiryat Universal Token Registry view of one asset, identified by network + mint. Two independent parts: `identity` (read from Kiryat Ident; registered is NOT the same as verified, and neither is on-chain confirmation) and `indexing` (what this Scan instance can read of the asset right now). `asset` is the canonical record with indexing filled in, or null when no identity is registered. Read-only.', params: [{ name: 'network', in: 'path', description: 'Registry network: solana | solana-devnet.', required: true, example: 'solana' }, { name: 'mint', in: 'path', description: 'Mint address.', required: true }], ttl: 5, run: (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.asset(c.p.network!, c.p.mint!); } },
+  { pattern: '/registry/identified', summary: 'Identified assets (synchronized from Kiryat Ident)', description: 'Assets listed in the Kiryat Ident registry that this Scan synchronized and validated on-chain by itself (mint exists, token program, decimals, name/symbol, metadata). On-chain values and identity values are kept in separate fields, each with its origin; displayed name/symbol come from the chain. Status: IDENTIFIED, VERIFIED_BY_KIRYAT, UNVERIFIED, SUSPENDED (INDEXED applies only to assets without a registered identity, see the per-asset route). VERIFIED_BY_KIRYAT is a verification by Kiryat itself, not a third-party certification. Read-only.', params: [{ name: 'status', in: 'query', description: 'IDENTIFIED | VERIFIED_BY_KIRYAT | UNVERIFIED | SUSPENDED' }, { name: 'network', in: 'query', description: 'solana | solana-devnet' }, CURSOR, LIMIT], ttl: 10, run: (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); const st = qs(c.q, 'status', 30); const nw = qs(c.q, 'network', 30); const lim = qi(c.q, 'limit'); const cur = qs(c.q, 'cursor', 120); return c.reg.identified({ ...(st ? { status: st } : {}), ...(nw ? { network: nw } : {}), ...(lim ? { limit: lim } : {}), ...(cur ? { cursor: cur } : {}) }); } },
+  { pattern: '/registry/sync', summary: 'Identity synchronization status', description: 'When the registry was last synchronized from Kiryat Ident, whether the stored data is current or stale (source unreachable), how many items were rejected for being outside the contract, and counts per status.', params: [], ttl: 5, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.syncStatus(); } },
+  { pattern: '/registry/assets/{network}/{mint}/history', summary: 'Identified asset change history', description: 'Changes detected between synchronizations, newest first. Each entry says where the change came from: onchain (read by this Scan), kiryat-ident (identity record) or kiryat-scan (status/validation computed here).', params: [{ name: 'network', in: 'path', description: 'Registry network: solana | solana-devnet.', required: true, example: 'solana' }, { name: 'mint', in: 'path', description: 'Mint address.', required: true }], ttl: 10, run: async (c) => { if (!c.reg) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server'); return c.reg.history(c.p.network!, c.p.mint!); } },
   { pattern: '/portfolio', summary: 'Portfolio snapshot', description: 'Balances of PUBLIC addresses across networks (up to 20), token list, estimated fiat valuation, distribution by network and by asset. Querying an address does not mean controlling it; the API never accepts seed phrases or private keys (inputs that look like one are rejected with 400 and not processed). Every value carries origin, source, read time and a confidence level; balances are point-in-time RPC reads, never "real time". Valuation exists only when the operator configured a price source (and an FX source for non-USD).', params: [PF_ITEMS, { name: 'fiat', in: 'query', description: 'ISO-4217 code, e.g. USD, BRL (needs an FX source; otherwise USD is shown with a note).', example: 'USD' }, { name: 'refresh', in: 'query', description: 'true to bypass the short read cache.', schema: 'boolean' }], ttl: 5, run: (c) => pf(c).snapshot(pfItems(c), { fiat: qs(c.q, 'fiat', 3), refresh: c.q.get('refresh') === 'true' }) },
   { pattern: '/portfolio/movements', summary: 'Portfolio movements', description: 'Merged recent token/native transfers of the listed addresses with direction in/out/self. Each address reports whether its list is complete, partial or unavailable (networks without a transfer indexer return a bounded recent window or nothing).', params: [PF_ITEMS, LIMIT], ttl: 5, run: (c) => pf(c).movements(pfItems(c), { limit: qi(c.q, 'limit') }) },
   { pattern: '/portfolio/transactions', summary: 'Portfolio transactions', description: 'Merged recent transaction history of the listed addresses. Networks that cannot list history per address report it as unavailable with what is required.', params: [PF_ITEMS, LIMIT], ttl: 5, run: (c) => pf(c).transactions(pfItems(c), { limit: qi(c.q, 'limit') }) },
@@ -176,6 +179,7 @@ export class ScanApp {
       if (path === '/mk-math.js') return ScanApp.asset('text/javascript; charset=utf-8', MK_MATH_JS, req);
       if (path === '/wallet-core.js') return ScanApp.asset('text/javascript; charset=utf-8', WALLET_CORE_JS, req);
       if (path === '/wallet.js') return ScanApp.asset('text/javascript; charset=utf-8', WALLET_JS, req);
+      if (path === '/registry.js') return ScanApp.asset('text/javascript; charset=utf-8', REGISTRY_JS, req);
       if (path === '/market.js') return ScanApp.asset('text/javascript; charset=utf-8', MARKET_JS, req);
       if (path === '/i18n-pt.js') return ScanApp.asset('text/javascript; charset=utf-8', I18N_JS, req);
       if (path === '/app.css') return ScanApp.asset('text/css; charset=utf-8', APP_CSS, req);
@@ -190,6 +194,21 @@ export class ScanApp {
     const sub = path.slice('/api/v1'.length);
     if (!path.startsWith('/api/v1/') && path !== '/api/v1') return ScanApp.err(404, 'not_found', 'unknown API version; use /api/v1', {}, rlh);
     if (sub === '/openapi.json') return { status: 200, headers: { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300', ...rlh }, body: JSON.stringify(openApiSpec(this.o.publicUrl ?? '')) };
+    // Logo validado de um ativo identificado: única rota binária. Os bytes foram conferidos (tipo real, tamanho, hash) na sincronização.
+    const lm = /^\/registry\/assets\/([^/]+)\/([^/]+)\/logo$/.exec(sub);
+    if (lm) {
+      try {
+        if (!this.o.registry) throw new ChainIntelError('not_configured', 'registry module is not enabled on this server');
+        const l = this.o.registry.logo(decodeURIComponent(lm[1]!), decodeURIComponent(lm[2]!));
+        const tag = `"${l.sha256.slice(0, 22)}"`;
+        const headers = { ...SECURITY, 'access-control-allow-origin': '*', 'content-type': l.contentType, 'cache-control': 'public, max-age=3600', etag: tag, ...rlh };
+        if (req.headers['if-none-match'] === tag) return { status: 304, headers, body: '' };
+        return { status: 200, headers, body: '', bytes: l.bytes };
+      } catch (e) {
+        if (isChainError(e)) return ScanApp.err(STATUS[e.code] ?? 500, e.code, e.message.slice(0, 300), {}, rlh);
+        return ScanApp.err(400, 'invalid_input', 'bad request', {}, rlh);
+      }
+    }
     for (const { r, re } of COMPILED) {
       const m = re.exec(sub);
       if (!m) continue;
@@ -216,7 +235,7 @@ export class ScanApp {
       const ip = (this.o.trustProxy ? clientIp(String(rq.headers['x-forwarded-for'] ?? ''), this.o.proxyHops ?? 1) : '') || rq.socket.remoteAddress || 'unknown';
       const headers: Record<string, string | undefined> = {};
       for (const [k, v] of Object.entries(rq.headers)) headers[k] = Array.isArray(v) ? v[0] : v;
-      this.handle({ method: rq.method ?? 'GET', url: rq.url ?? '/', headers, ip }).then((r) => { rs.writeHead(r.status, r.headers); rs.end(rq.method === 'HEAD' ? undefined : r.body); }, () => { rs.writeHead(500); rs.end(); });
+      this.handle({ method: rq.method ?? 'GET', url: rq.url ?? '/', headers, ip }).then((r) => { rs.writeHead(r.status, r.headers); rs.end(rq.method === 'HEAD' ? undefined : (r.bytes ?? r.body)); }, () => { rs.writeHead(500); rs.end(); });
     }));
     this.server.requestTimeout = 30_000;
     this.server.headersTimeout = 10_000;

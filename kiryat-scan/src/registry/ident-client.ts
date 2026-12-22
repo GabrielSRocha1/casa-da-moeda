@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { isAssetRecord, type AssetRecord, type KutrNetwork } from './kutr.ts';
+import { FEED_SCHEMA, isAssetRecord, isFeedItem, type AssetRecord, type FeedItem, type KutrNetwork } from './kutr.ts';
 
 /**
  * Cliente SOMENTE LEITURA do Kiryat Ident (OAuth 2.0 client credentials, assertiva JWT EdDSA).
@@ -66,17 +66,47 @@ export class IdentReadClient {
     return this.token.value;
   }
 
-  /** Registro canônico do ativo; `null` quando o Ident não tem identidade registrada para ele. */
-  async getAsset(network: KutrNetwork, mintAddress: string): Promise<AssetRecord | null> {
+  /** GET autenticado. Token vencido entre a emissão e o uso: pede outro UMA vez. */
+  private async get(path: string): Promise<{ status: number; json: unknown; code: string | null }> {
     for (let attempt = 0; ; attempt++) {
       const token = await this.accessToken(attempt > 0);
-      const r = await this.http(`${this.base}/api/v1/service/registry/assets/${network}/${encodeURIComponent(mintAddress)}`, { method: 'GET', headers: { authorization: `Bearer ${token}` } });
-      if (r.status === 401 && attempt === 0) continue; // token vencido entre a emissão e o uso: pede outro UMA vez
+      const r = await this.http(`${this.base}/api/v1/service${path}`, { method: 'GET', headers: { authorization: `Bearer ${token}` } });
+      if (r.status === 401 && attempt === 0) continue;
       const code = (r.json as { error?: { code?: unknown } } | null)?.error?.code;
-      if (r.status === 404 && code === 'ASSET_NOT_REGISTERED') return null;
-      if (r.status !== 200) throw new IdentUnavailable(typeof code === 'string' ? code.toLowerCase() : `ident_http_${r.status}`, 'identity service refused the request', r.status);
-      if (!isAssetRecord(r.json, `${network}:${mintAddress}`)) throw new IdentUnavailable('ident_contract_violation', 'identity service answered outside the registry contract', r.status);
-      return r.json;
+      return { ...r, code: typeof code === 'string' ? code : null };
     }
+  }
+  private static refused(r: { status: number; code: string | null }): IdentUnavailable {
+    return new IdentUnavailable(r.code ? r.code.toLowerCase() : `ident_http_${r.status}`, 'identity service refused the request', r.status);
+  }
+
+  /** Registro canônico do ativo; `null` quando o Ident não tem identidade registrada para ele. */
+  async getAsset(network: KutrNetwork, mintAddress: string): Promise<AssetRecord | null> {
+    const r = await this.get(`/registry/assets/${network}/${encodeURIComponent(mintAddress)}`);
+    if (r.status === 404 && r.code === 'ASSET_NOT_REGISTERED') return null;
+    if (r.status !== 200) throw IdentReadClient.refused(r);
+    if (!isAssetRecord(r.json, `${network}:${mintAddress}`)) throw new IdentUnavailable('ident_contract_violation', 'identity service answered outside the registry contract', r.status);
+    return r.json;
+  }
+
+  /** Perfil de identidade de UM ativo (registro + emissor + revisão); `null` quando não há identidade registrada. */
+  async getIdentity(network: KutrNetwork, mintAddress: string): Promise<FeedItem | null> {
+    const r = await this.get(`/registry/assets/${network}/${encodeURIComponent(mintAddress)}/identity`);
+    if (r.status === 404 && r.code === 'ASSET_NOT_REGISTERED') return null;
+    if (r.status !== 200) throw IdentReadClient.refused(r);
+    if (!isFeedItem(r.json) || r.json.assetId !== `${network}:${mintAddress}`) throw new IdentUnavailable('ident_contract_violation', 'identity service answered outside the registry contract', r.status);
+    return r.json;
+  }
+
+  /**
+   * Uma página da listagem do registro. Os itens voltam CRUS (`unknown`): quem sincroniza valida um por um e descarta o
+   * que estiver fora do contrato, sem perder a página inteira por causa de um item ruim.
+   */
+  async listAssets(cursor: string | null, limit = 100): Promise<{ items: unknown[]; nextCursor: string | null; total: number }> {
+    const r = await this.get(`/registry/assets?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    if (r.status !== 200) throw IdentReadClient.refused(r);
+    const j = r.json as { schema?: unknown; items?: unknown; nextCursor?: unknown; total?: unknown } | null;
+    if (!j || j.schema !== FEED_SCHEMA || !Array.isArray(j.items) || !(j.nextCursor === null || typeof j.nextCursor === 'string')) throw new IdentUnavailable('ident_contract_violation', 'identity service answered outside the registry contract', r.status);
+    return { items: j.items, nextCursor: j.nextCursor as string | null, total: typeof j.total === 'number' ? j.total : j.items.length };
   }
 }

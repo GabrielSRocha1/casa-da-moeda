@@ -15,14 +15,22 @@
  *                         leitura autenticada do Kiryat Ident para /registry (opcional; as três juntas). Sem elas, a
  *                         identidade aparece como indisponível — nunca como "não verificada".
  *
+ *   KIRYAT_REGISTRY_FILE  arquivo onde a sincronização de identidade guarda o que já conferiu (opcional; padrão
+ *                         <KIRYAT_DATA_DIR>/registry/identified.json quando KIRYAT_DATA_DIR está definido; sem nenhum dos
+ *                         dois, fica só em memória e é refeita a cada início)
+ *   KIRYAT_REGISTRY_SYNC_SECONDS  intervalo da sincronização com o Kiryat Ident (padrão 300, mínimo 30)
+ *   KIRYAT_LOGO_HOSTS     hosts (separados por vírgula) de onde o servidor pode baixar JSON de metadados e logo dos tokens.
+ *                         Sem isto, nenhum arquivo externo é buscado e os tokens aparecem sem logo.
+ *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FileIndexStore, IdentReadClient, IndexQuery, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
+import { FileIndexStore, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
+import { allowlistedFiles, parseHosts } from './file-source.ts';
 import { identSigner } from './ident-signer.ts';
 
 type Env = Record<string, string | undefined>;
@@ -36,7 +44,7 @@ export function loadNetworks(env: Env): NetworkConfig[] {
   return networks as NetworkConfig[];
 }
 
-export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[] }
+export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number }
 
 export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltScan {
   const networks = loadNetworks(env);
@@ -77,7 +85,12 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     if (u.username || u.password || u.search) throw new Error('KIRYAT_IDENT_URL não pode conter credenciais nem parâmetros');
   }
   const ident = identSet === 3 ? new IdentReadClient({ baseUrl: env.KIRYAT_IDENT_URL!, clientId: env.KIRYAT_IDENT_CLIENT_ID!, signer: identSigner(identKey) }) : undefined;
-  const registry = new RegistryView({ service, backend, ...(ident ? { ident } : {}) });
+  // Sincronização de identidade: lê o registro do Ident e confere cada mint na rede antes de exibir. Só existe com o Ident configurado.
+  const syncSeconds = Math.max(30, Number(env.KIRYAT_REGISTRY_SYNC_SECONDS ?? 300) || 300);
+  const logoHosts = parseHosts(env.KIRYAT_LOGO_HOSTS);
+  const registryFile = env.KIRYAT_REGISTRY_FILE?.trim() || (env.KIRYAT_DATA_DIR ? join(env.KIRYAT_DATA_DIR, 'registry', 'identified.json') : '');
+  const registrySync = ident ? new RegistrySync({ ident, backend, ...(registryFile ? { store: new FileRegistryStore(registryFile) } : {}), ...(logoHosts.length ? { files: allowlistedFiles(logoHosts) } : {}) }) : undefined;
+  const registry = new RegistryView({ service, backend, ...(ident ? { ident } : {}), ...(registrySync ? { sync: registrySync, syncMaxAgeMs: syncSeconds * 1000 } : {}) });
 
   const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
   const app = new ScanApp({
@@ -91,5 +104,5 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(env.KIRYAT_SCAN_PUBLIC_URL ? { publicUrl: env.KIRYAT_SCAN_PUBLIC_URL.replace(/\/+$/, '') } : {}),
     ...extra,
   });
-  return { app, service, portfolio, market, networks };
+  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds };
 }

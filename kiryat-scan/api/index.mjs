@@ -44,5 +44,5 @@ export default async function handler(req, res) {
     return;
   }
   res.writeHead(out.status, out.headers);
-  res.end(req.method === 'HEAD' ? undefined : out.body);
+  res.end(req.method === 'HEAD' ? undefined : (out.bytes ? Buffer.from(out.bytes) : out.body));
 }

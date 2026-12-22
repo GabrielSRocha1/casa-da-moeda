@@ -87,3 +87,27 @@ que só apareceram ao vivo (e foram corrigidos) e o que continua limitado. Sem a
 Configuração opcional: `KIRYAT_IDENT_URL`, `KIRYAT_IDENT_CLIENT_ID` e `KIRYAT_IDENT_CLIENT_KEY_FILE` (ou `KIRYAT_IDENT_CLIENT_KEY`). Sem elas a identidade aparece como indisponível, nunca como "não verificada".
 
 A biblioteca (`src/`) continua sem chaves: a credencial de leitura é carregada só em `scripts/ident-signer.ts`, que entrega um assinador pronto ao cliente. Ela não é chave de carteira e não assina nada na blockchain.
+
+## Identidade dos tokens (sincronização com o Kiryat Ident)
+
+Com o Kiryat Ident configurado, o Scan mantém uma cópia **conferida** do registro de identidade: lê a listagem do Ident e, para cada ativo, vai à Solana validar o mint (existência, programa do token, decimais, nome, símbolo, metadados). Código em `src/registry/sync.ts`; regras e status em `../contratos/kutr/v1/README.md` (seção 9).
+
+| Rota | O que devolve |
+|---|---|
+| `GET /api/v1/registry/identified?status=&network=&cursor=&limit=` | ativos sincronizados, com status e origem de cada campo |
+| `GET /api/v1/registry/assets/{network}/{mint}` | visão do ativo: `status`, `identified` (rede × identidade), identidade e indexação |
+| `GET /api/v1/registry/assets/{network}/{mint}/history` | histórico de alterações |
+| `GET /api/v1/registry/assets/{network}/{mint}/logo` | imagem validada (bytes servidos pelo Scan) |
+| `GET /api/v1/registry/sync` | situação da sincronização |
+
+Tela: página `/identified` e o cartão "Identidade Kiryat" na página do token.
+
+| Variável | Efeito |
+|---|---|
+| `KIRYAT_REGISTRY_SYNC_SECONDS` | intervalo da sincronização (padrão 300, mínimo 30). No servidor residente roda em segundo plano; em serverless ocorre sob demanda |
+| `KIRYAT_REGISTRY_FILE` | arquivo onde o estado conferido é guardado (padrão `<KIRYAT_DATA_DIR>/registry/identified.json`; sem nenhum dos dois fica em memória) |
+| `KIRYAT_LOGO_HOSTS` | hosts de onde o servidor pode baixar JSON de metadados e logo. Sem isto nenhum arquivo externo é buscado e os tokens aparecem sem logo |
+
+Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `solana-devnet` aparece como `UNVERIFIED` (não há como conferir). Em serverless sem disco o estado e o histórico se perdem a cada instância nova.
+
+Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.

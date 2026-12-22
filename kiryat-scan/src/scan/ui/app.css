@@ -138,3 +138,7 @@ table.cmp thead th{text-transform:none;letter-spacing:normal;font-size:inherit;f
 .wl-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.wl-row:first-child{border-top:0}
 .wl-msg{white-space:pre-wrap;word-break:break-word;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;margin:8px 0}
 .wl-sig{word-break:break-all;margin:8px 0;font-size:12px}
+
+/* identidade (registry.js) */
+.idhead{display:flex;gap:14px;align-items:center;margin:10px 0 4px}.idname{font-size:17px;font-weight:600}
+.idlogo{border-radius:50%;object-fit:cover;background:var(--raise);border:1px solid var(--line);flex:none}.idlogo.none{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;color:var(--mut);font-size:13px}.idhead .idlogo.none{width:56px;height:56px;font-size:20px}

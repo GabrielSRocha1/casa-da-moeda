@@ -1,0 +1,112 @@
+/* Kiryat Scan — identidade dos tokens (sincronizada do Kiryat Ident e conferida na rede pelo próprio Scan).
+   Duas origens que nunca se misturam na tela: "Na rede" (lido da Solana pelo Scan) e "Kiryat Ident" (registro de identidade).
+   Todo texto externo entra via textContent (nunca HTML montado a partir de texto); imagem só a que o próprio Scan serve, depois de validada. */
+(function () {
+  'use strict';
+  var STATUS = {
+    VERIFIED_BY_KIRYAT: ['Verificado pela Kiryat', 'ok', 'A identidade foi verificada pelo Kiryat Ident e o mint foi conferido na rede pelo Kiryat Scan.'],
+    IDENTIFIED: ['Identificado', 'warn', 'Há identidade registrada no Kiryat Ident e o mint foi conferido na rede. A identidade ainda NÃO foi verificada.'],
+    INDEXED: ['Indexado', 'info', 'O Kiryat Scan lê este ativo na rede. Não há identidade registrada para ele.'],
+    UNVERIFIED: ['Não verificado', 'na', 'Existe um registro de identidade, mas ele não pôde ser confirmado na rede (ou saiu do registro).'],
+    SUSPENDED: ['Suspenso', 'bad', 'Identidade suspensa ou revogada pelo Kiryat Ident.']
+  };
+  var DISCLAIMER = '"Verificado pela Kiryat" é uma verificação feita pela própria Kiryat (Kiryat Ident). Não é certificação, auditoria, endosso ou garantia de terceiros, de órgão regulador ou de corretora, e não diz nada sobre valor, segurança ou lastro do ativo.';
+  var ORIGIN = { onchain: ['Na rede', 'ok', 'Lido da blockchain pelo Kiryat Scan'], 'kiryat-ident': ['Kiryat Ident', 'tp', 'Informado pelo registro de identidade'], 'kiryat-scan': ['Kiryat Scan', 'info', 'Calculado pelo Kiryat Scan'], 'onchain-metadata': ['Metadados na rede', 'ok', 'Arquivo apontado pelos metadados on-chain'] };
+  var VERIF = { pending_verification: 'verificação pendente', verified: 'verificada', suspended: 'suspensa', revoked: 'revogada', unverified: 'não verificado' };
+  var REASON = { identity_not_verified: 'identidade ainda não verificada', onchain_not_found: 'não existe conta neste endereço na rede', onchain_not_a_token: 'a conta neste endereço não é um mint de token', onchain_mismatch: 'os dados da rede divergem do registro de identidade', onchain_unsupported_network: 'este Scan não lê a rede deste ativo', onchain_validation_stale: 'a última conferência na rede falhou; exibindo a conferência anterior', onchain_validation_pending: 'ainda não foi possível conferir na rede', not_listed_in_registry: 'o ativo não aparece mais no registro oficial', identity_suspended: 'identidade suspensa', identity_revoked: 'identidade revogada' };
+  var ROLE = { tokenProgram: 'Programa do token', mintAuthority: 'Autoridade de emissão', freezeAuthority: 'Autoridade de congelamento', updateAuthority: 'Autoridade de metadados', creator: 'Carteira criadora', program: 'Programa do cofre', pool: 'Cofre (pool)', vault: 'Conta do cofre (token)', quoteVault: 'Conta do cofre (reserva)', poolAuthority: 'Administrador do cofre', programUpgradeAuthority: 'Autoridade de upgrade do programa' };
+  var FIELD = { name: 'Nome', symbol: 'Símbolo', decimals: 'Casas decimais', tokenProgram: 'Programa do token', metadataUri: 'Endereço dos metadados', metadataContent: 'Conteúdo dos metadados', mintAuthority: 'Autoridade de emissão', freezeAuthority: 'Autoridade de congelamento', verification: 'Verificação de identidade', 'issuer.id': 'Emissor', 'issuer.name': 'Nome do emissor', 'issuer.verification': 'Verificação do emissor', website: 'Site', 'logo.uri': 'Endereço do logo', logo: 'Logo', listed: 'Presença no registro', status: 'Status', validation: 'Conferência na rede' };
+
+  function statusPill(ui, s) { var d = STATUS[s]; return d ? ui.pill(d[0], d[1], d[2]) : ui.pill(s || 'sem status', 'na'); }
+  function originPill(ui, o) { var d = ORIGIN[o]; return d ? ui.pill(d[0], d[1], d[2]) : null; }
+  function logoEl(ui, path, size) {
+    var h = ui.h;
+    /* só o caminho do próprio Scan que serve a imagem já validada; nenhum endereço externo vira <img> */
+    if (typeof path === 'string' && /^\/api\/v1\/registry\/assets\/[a-z-]+\/[1-9A-HJ-NP-Za-km-z]{32,44}\/logo\?v=[0-9a-f]{16}$/.test(path)) return h('img', { src: path, alt: '', width: size, height: size, class: 'idlogo' });
+    return h('span', { class: 'idlogo none', style: false, title: 'Sem logo validado' }, '∅');
+  }
+  function val(ui, v) { return v === null || v === undefined || v === '' ? ui.NA() : String(v); }
+  function staleNote(ui, sync) {
+    if (!sync || !sync.source || sync.source.state !== 'stale') return null;
+    return ui.h('div', { class: 'notice' }, ui.h('strong', {}, 'Dados de identidade podem estar desatualizados. '), 'A última sincronização com o Kiryat Ident falhou' + (sync.source.lastOkAt ? '; a última bem-sucedida foi ' + ui.when(sync.source.lastOkAt).textContent : '') + '. Os dados exibidos são os da última sincronização válida.');
+  }
+
+  window.KIRYAT_PAGES = window.KIRYAT_PAGES || {};
+
+  /* Cartão de identidade dentro da página do token. Nunca derruba a página: sem módulo configurado, devolve null. */
+  window.KIRYAT_PAGES.identityCard = async function (ui, sig, network, mint) {
+    var h = ui.h, d;
+    try { d = await ui.api('/registry/assets/' + ui.enc(network) + '/' + ui.enc(mint), {}, sig); } catch (e) { return null; }
+    if (!d || !d.status) return null;
+    var a = d.identified, st = STATUS[d.status] || [d.status, 'na', ''];
+    var card = h('section', { class: 'card' }, h('div', { class: 'hd' }, h('h2', {}, 'Identidade Kiryat'), statusPill(ui, d.status), h('span', { class: 'sp' }), a ? h('a', { href: '/identified' }, 'todos os identificados →') : null));
+    card.append(h('p', { class: 'muted' }, st[2]));
+    if (!a) { card.append(h('p', { class: 'muted' }, d.identity && d.identity.state === 'error' ? 'O registro de identidade não respondeu agora; isso não significa que o ativo não tenha identidade.' : 'Nenhum dado de identidade a exibir.')); return card; }
+    if (a.reasons && a.reasons.length) card.append(h('div', { class: 'notice' + (d.status === 'SUSPENDED' ? ' bad' : '') }, a.reasons.map(function (r) { return REASON[r] || r; }).join(' · '), a.identity.statusReason ? h('small', {}, 'Motivo informado pelo Kiryat Ident: ' + a.identity.statusReason) : null));
+    var on = a.onchain || {}, id = a.identity, iss = id.issuer;
+    var nameV = on.name || id.name, symV = on.symbol || id.symbol;
+    card.append(h('div', { class: 'idhead' }, logoEl(ui, a.logo && a.logo.state === 'ok' ? a.logo.path : null, 56),
+      h('div', {}, h('div', { class: 'idname' }, val(ui, nameV), ' ', originPill(ui, on.name ? 'onchain' : id.name ? 'kiryat-ident' : null)), h('div', { class: 'muted' }, val(ui, symV), ' ', originPill(ui, on.symbol ? 'onchain' : id.symbol ? 'kiryat-ident' : null)),
+        a.logo && a.logo.state === 'ok' ? h('small', { class: 'muted' }, 'Logo: ', originPill(ui, a.logo.origin), ' sha256 ' + a.logo.sha256.slice(0, 12) + '…') : h('small', { class: 'muted' }, 'Sem logo validado'))));
+    card.append(h('h3', {}, 'Emissor'), iss ? ui.kv([
+      ['Nome', h('span', {}, val(ui, iss.name), ' ', originPill(ui, 'kiryat-ident'))],
+      ['Tipo', iss.subjectType === 'legal_entity' ? 'Pessoa jurídica' : iss.subjectType === 'natural_person' ? 'Pessoa física' : ui.NA()],
+      ['Verificação do emissor', VERIF[iss.verification] || iss.verification],
+      ['Domínios verificados', iss.verifiedDomains && iss.verifiedDomains.length ? iss.verifiedDomains.join(', ') : 'nenhum'],
+      ['Identidade atestada', iss.identityAttestations && iss.identityAttestations.length ? iss.identityAttestations.map(function (x) { return x.provider + (x.level ? ' (' + x.level + ')' : ''); }).join(', ') : 'não'],
+      ['Cadastrado via', iss.registeredVia || ui.NA()],
+      ['Verificação da identidade do token', VERIF[id.verification] || id.verification],
+      ['Registrado em', id.registeredAt ? ui.when(id.registeredAt) : ui.NA()]
+    ]) : h('p', { class: 'muted' }, 'O registro não informa emissor.'));
+    card.append(h('h3', {}, 'Rede × registro de identidade'), ui.table([
+      { l: 'Campo', r: function (c) { return FIELD[c.field] || c.field; } },
+      { l: 'Na rede', r: function (c) { return h('span', { class: 'mono' }, val(ui, c.onchain)); } },
+      { l: 'No Kiryat Ident', r: function (c) { return h('span', { class: 'mono' }, val(ui, c.ident)); } },
+      { l: 'Confere', r: function (c) { return c.match === true ? ui.pill('sim', 'ok') : c.match === false ? ui.pill('diverge', 'bad') : ui.pill('sem comparação', 'na', 'Um dos lados não informa este campo'); } }
+    ], a.comparison || [], a.validation.state === 'unsupported_network' ? 'Este Scan não lê a rede deste ativo.' : 'Ainda não foi possível ler o ativo na rede.'));
+    if (a.onchainStale) card.append(h('p', { class: 'muted' }, 'A leitura da rede exibida é da sincronização anterior (a última tentativa falhou).'));
+    card.append(h('h3', {}, 'Contratos e endereços associados'), ui.table([
+      { l: 'Papel', r: function (x) { return ROLE[x.role] || x.label || x.role; } },
+      { l: 'Endereço', r: function (x) { return ui.mono(x.address, '/n/' + ui.enc(network) + '/address/' + ui.enc(x.address)); } },
+      { l: 'Origem', r: function (x) { return originPill(ui, x.origin); } },
+      { l: 'Vínculo', r: function (x) { return x.origin === 'onchain' ? 'lido da rede pelo Scan' : x.verified === true ? 'verificado pelo Ident' : 'informado pelo Ident; não conferido pelo Scan'; } }
+    ], a.related || [], 'Nenhum endereço associado.'));
+    var hist = (a.history || []).slice(-12).reverse();
+    card.append(h('h3', {}, 'Histórico de alterações'), ui.table([
+      { l: 'Quando', r: function (e) { return ui.when(e.at); } },
+      { l: 'Origem', r: function (e) { return originPill(ui, e.origin); } },
+      { l: 'O que mudou', r: function (e) { return FIELD[e.field] || e.field; } },
+      { l: 'De', r: function (e) { return h('span', { class: 'mono' }, e.from === null ? '—' : e.field === 'status' ? (STATUS[e.from] || [e.from])[0] : String(e.from).slice(0, 60)); } },
+      { l: 'Para', r: function (e) { return h('span', { class: 'mono' }, e.to === null ? '—' : e.field === 'status' ? (STATUS[e.to] || [e.to])[0] : String(e.to).slice(0, 60)); } }
+    ], hist, 'Sem alterações registradas.'));
+    card.append(h('p', { class: 'muted' }, 'Última sincronização: ', ui.when(a.lastSyncedAt), ' · ', DISCLAIMER));
+    return card;
+  };
+
+  /* Página /identified — tokens do registro oficial que o Scan sincronizou e conferiu na rede. */
+  window.KIRYAT_PAGES.identified = async function (ui, sig, q) {
+    var h = ui.h, status = q.get('status') || '', d;
+    var root = h('div', {}, h('div', { class: 'title' }, h('h1', {}, 'Tokens identificados')));
+    try { d = await ui.api('/registry/identified', status ? { status: status, limit: 50 } : { limit: 50 }, sig); }
+    catch (e) {
+      if (e.code === 'not_configured') { root.append(h('div', { class: 'card' }, h('h2', {}, 'Identidade não habilitada'), h('p', { class: 'muted' }, 'Este servidor não está ligado ao Kiryat Ident. Os tokens continuam consultáveis pela rede, sem dados de identidade.'))); return root; }
+      throw e;
+    }
+    root.append(h('div', { class: 'notice' }, h('strong', {}, 'Como ler. '), 'Estes ativos estão no registro do Kiryat Ident e foram conferidos na Solana pelo próprio Kiryat Scan. Nome e símbolo exibidos são os que estão na rede. ', DISCLAIMER));
+    var sn = staleNote(ui, d.sync); if (sn) root.append(sn);
+    var opts = [['', 'Todos']].concat(['VERIFIED_BY_KIRYAT', 'IDENTIFIED', 'UNVERIFIED', 'SUSPENDED'].map(function (s) { return [s, STATUS[s][0] + ' (' + ((d.sync.counts || {})[s] || 0) + ')']; }));
+    root.append(h('div', { class: 'row' }, opts.map(function (o) { return h('a', { href: o[0] ? '/identified?status=' + o[0] : '/identified', class: 'pill ' + (status === o[0] ? 'ok' : 'info') }, o[1]); })));
+    root.append(h('div', { class: 'card' }, ui.table([
+      { l: '', r: function (x) { return logoEl(ui, x.logo, 28); } },
+      { l: 'Token', r: function (x) { return h('a', { href: '/n/' + ui.enc(x.network) + '/token/' + ui.enc(x.mintAddress) }, (x.symbol.value || ui.short(x.mintAddress)) + (x.name.value ? ' · ' + x.name.value : '')); } },
+      { l: 'Status', r: function (x) { return statusPill(ui, x.status); } },
+      { l: 'Emissor', r: function (x) { return x.issuer ? val(ui, x.issuer.name) + ' (' + (VERIF[x.issuer.verification] || x.issuer.verification) + ')' : ui.NA(); } },
+      { l: 'Rede', r: function (x) { return x.network; } },
+      { l: 'Mint', r: function (x) { return h('span', { class: 'mono', title: x.mintAddress }, ui.short(x.mintAddress)); } },
+      { l: 'Conferência', r: function (x) { return (REASON[x.reasons[0]] || (x.validation === 'valid' ? 'conferido na rede' : x.validation)) + (x.stale ? ' (leitura anterior)' : ''); } }
+    ], d.items, 'Nenhum token nesta situação.')));
+    var lr = d.sync.lastRun;
+    root.append(h('p', { class: 'muted' }, lr ? ['Última sincronização: ', ui.when(lr.finishedAt), lr.ok ? ' · ' + lr.synced + ' ativo(s) sincronizado(s)' + (lr.rejected.length ? ' · ' + lr.rejected.length + ' item(ns) recusado(s) por estar fora do contrato' : '') : ' · falhou (' + lr.error + ')'] : 'Ainda não sincronizado.'));
+    return root;
+  };
+})();

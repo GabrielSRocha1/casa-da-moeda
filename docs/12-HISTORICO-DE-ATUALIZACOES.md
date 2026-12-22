@@ -8,6 +8,9 @@
 
 ---
 
+## 2026-12-21 — Marca: logo/favicon Kiryat-Bit e texto "KIRYAT-BIT"
+Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` passaram de `logo-128px-MD.png` para `icone-kiryatbit.png`. Na marca do cabeçalho (index, login, termos, privacidade) "Master Digital" virou "KIRYAT-BIT", uma letra por `span` em flex `space-between` para ocupar a largura de "Casa da Moeda". Só HTML/CSS inline; sem teste automatizado (não conferido no navegador).
+
 ## 2026-12-21 — Login/cadastro: volta à página inicial
 - **Objetivo (pedido do responsável):** quem chega do site à tela de entrar/criar conta não tinha como voltar à página inicial por ela.
 - **Frontend:** `login.html` — link "← Voltar para o início" (`#backHome`, `href="index"`) acima da marca; a marca virou link para `index`. Só classes já presentes no `assets/app.css` (sem rebuild do Tailwind). Nenhuma lógica de autenticação alterada.

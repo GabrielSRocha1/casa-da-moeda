@@ -1,15 +1,15 @@
 import { ChainIntelError, isChainError } from '../model/errors.ts';
 import { realClock, type Clock } from '../providers/resilience.ts';
 import { evaluateAlerts, type Alert } from './monitor.ts';
+import { pad, putHeight, removeHeight } from './records.ts';
 import {
   DEFAULT_INDEXER_CONFIG, emptyBatch, type Batch, type BlockRecord, type ChainSource, type Checkpoint, type Derived, type EndpointHealth, type IndexStore, type IndexerConfig, type Level, type SourceBlock, type SyncLogEntry, type SyncRun,
 } from './types.ts';
 
-export const pad = (h: string | bigint): string => String(h).padStart(16, '0');
+export { pad };
 const num = (h: string): bigint => BigInt(h);
 const iso = (ms: number): string => new Date(ms).toISOString();
 
-interface HeightIdx { acct: string[]; tok: string[]; txi: string[] }
 export interface IndexerStatus {
   network: string;
   state: 'idle' | 'running' | 'blocked' | 'stopped';
@@ -108,34 +108,12 @@ export class Indexer {
     await this.store.commit(b).catch(() => undefined);
   }
 
-  /** Remove tudo o que foi derivado de uma altura (bloco, tx, transferências, eventos, tokens, vínculos de conta). */
   private removeHeight(b: Batch, h: string): void {
-    const p = pad(h) + ':';
-    for (const c of ['txs', 'transfers', 'events']) for (const [k] of this.store.scan(c, { prefix: p })) b.dels.push({ c, k });
-    const idx = this.store.get<HeightIdx>('hidx', pad(h));
-    if (idx) {
-      for (const k of idx.acct) b.dels.push({ c: 'acct', k });
-      for (const k of idx.tok) b.dels.push({ c: 'tokenSeen', k });
-      for (const k of idx.txi) b.dels.push({ c: 'txIdx', k });
-      b.dels.push({ c: 'hidx', k: pad(h) });
-    }
-    b.dels.push({ c: 'blocks', k: pad(h) });
+    removeHeight(this.store, b, h);
   }
   private putBlock(b: Batch, sb: SourceBlock, d: Derived): void {
-    this.removeHeight(b, sb.height);
     const rec: BlockRecord = { network: this.source.network, height: sb.height, hash: sb.hash, parentHeight: sb.parentHeight, parentHash: sb.parentHash, time: sb.time, txCount: sb.txCount, indexedTxCount: d.txs.length, indexedAt: iso(this.clock.now()), source: sb.source };
-    const idx: HeightIdx = { acct: [], tok: [], txi: [] };
-    b.puts.push({ c: 'blocks', k: pad(sb.height), v: rec });
-    for (const t of d.txs) {
-      b.puts.push({ c: 'txs', k: `${pad(t.height)}:${t.signature}`, v: t });
-      b.puts.push({ c: 'txIdx', k: t.signature, v: pad(t.height) });
-      idx.txi.push(t.signature);
-    }
-    for (const t of d.transfers) b.puts.push({ c: 'transfers', k: `${pad(t.height)}:${t.signature}:${t.ix}:${t.inner ?? '-'}`, v: t });
-    for (const e of d.events) b.puts.push({ c: 'events', k: `${pad(e.height)}:${e.signature}:${e.logIndex}:${e.id.split(':')[2] ?? 0}`, v: e });
-    for (const t of d.tokens) { const k = `${t.mint}:${pad(t.height)}`; b.puts.push({ c: 'tokenSeen', k, v: t }); idx.tok.push(k); }
-    for (const l of d.accountLinks) { const k = `${l.account}:${pad(sb.height)}:${l.signature}`; b.puts.push({ c: 'acct', k, v: 1 }); idx.acct.push(k); }
-    b.puts.push({ c: 'hidx', k: pad(sb.height), v: idx });
+    putHeight(this.store, b, sb.height, d, rec);
   }
   private derive(sb: SourceBlock): Derived {
     try {

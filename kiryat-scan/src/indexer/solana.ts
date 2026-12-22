@@ -2,6 +2,8 @@ import { ChainIntelError } from '../model/errors.ts';
 import { RpcError } from '../transport/http.ts';
 import { asArr, asObj, str } from '../util/json.ts';
 import type { RpcManager } from './rpc-manager.ts';
+import { DEFAULT_CATALOG, type ProgramCatalog } from './programs.ts';
+import { deriveTokenActivity } from './token-derive.ts';
 import type { ChainSource, Derived, EndpointHealth, EventRecord, Level, Scope, SourceBlock, TokenSeenRecord, TransferRecord, TxRecord } from './types.ts';
 
 /** Versão máxima de transação aceita nas leituras. A mainnet já produz transações v1: com 0 o nó recusa o bloco/transação inteiro (erro -32015). Verificado ao vivo em 2026-12-22. */
@@ -27,9 +29,11 @@ export class SolanaSource implements ChainSource {
   readonly network: string;
   readonly model = { heights: 'slot-with-skips', skipMargin: 32, pendingVisible: false } as const;
   private readonly rpc: RpcManager;
-  constructor(rpc: RpcManager, network = 'solana') {
+  private readonly catalog: ProgramCatalog;
+  constructor(rpc: RpcManager, network = 'solana', catalog: ProgramCatalog = DEFAULT_CATALOG) {
     this.rpc = rpc;
     this.network = network;
+    this.catalog = catalog;
   }
   endpoints(): EndpointHealth[] {
     return this.rpc.health();
@@ -87,7 +91,10 @@ export class SolanaSource implements ChainSource {
     const watchA = new Set(scope.accounts), watchP = new Set(scope.programs), watchM = new Set(scope.mints);
     const tokSeen = new Set<string>();
     const txs = asArr(asObj(block.payload).transactions);
-    txs.forEach((t, index) => {
+    txs.forEach((t, position) => {
+      // getTransaction informa a posição real no bloco; num bloco completo ela é a própria posição na lista
+      const ti = str(t.transactionIndex);
+      const index = ti !== null && /^\d+$/.test(ti) ? Number(ti) : position;
       const tx = asObj(t.transaction), meta = asObj(t.meta), msg = asObj(tx.message);
       const sig = str(asArr(tx.signatures)[0]);
       if (!sig) throw new ChainIntelError('data_inconsistent', `slot ${block.height} tx #${index}: no signature`, { network: this.network });
@@ -123,6 +130,7 @@ export class SolanaSource implements ChainSource {
         if (!touches) return;
       }
       d.txs.push({ network: this.network, signature: sig, height: block.height, index, success, err: success ? null : JSON.stringify(meta.err).slice(0, 500), fee: str(meta.fee) ?? '0', signers, programs, time: block.time });
+      for (const mint of new Set([...tmap.values()].map((m) => m.mint))) (d.mintLinks ??= []).push({ mint, signature: sig, txIndex: index });
       const links = new Set<string>(signers);
       for (const a of all) if (watchA.has(a)) links.add(a);
       for (const m of tmap.values()) {
@@ -155,6 +163,7 @@ export class SolanaSource implements ChainSource {
             else if (type === 'burn' || type === 'burnChecked') mk('spl-burn', str(info.account), null, str(info.mint), big(ta.amount) ?? big(info.amount), ta.decimals === undefined ? null : Number(str(ta.decimals)));
           }
         }
+        deriveTokenActivity(d, { network: this.network, height: block.height, time: block.time, signature: sig, txIndex: index, signers, programs, accounts: all, meta, instructions: ixs }, this.catalog);
         // eventos: "Program data:" (Anchor) atribuídos ao programa no topo da pilha de invocações
         const stack: string[] = [];
         asArr(meta.logMessages).forEach((l, li) => {

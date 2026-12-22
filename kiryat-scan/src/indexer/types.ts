@@ -77,7 +77,7 @@ export interface EventRecord {
   time: number | null;
 }
 
-export interface Derived {
+export interface Derived extends DerivedTokenActivity {
   txs: TxRecord[];
   transfers: TransferRecord[];
   tokens: TokenSeenRecord[];
@@ -229,3 +229,98 @@ export const DEFAULT_INDEXER_CONFIG: IndexerConfig = {
   crossCheck: 'off', lagWarn: 100, lagCritical: 1000, stallMs: 120_000, minHealthyEndpoints: 2, retry: { baseMs: 500, maxMs: 30_000 }, historyKeep: 1000,
 };
 export type { Clock };
+
+// ───────────── atividade de token (derivada das mesmas transações) ─────────────
+/** Saldo de uma conta de token antes e depois de UMA transação. Só existe quando mudou, abriu ou fechou. */
+export interface BalanceRecord {
+  network: string;
+  height: string;
+  signature: string;
+  /** Posição da transação no bloco (ordem real dentro do slot). */
+  txIndex: number;
+  account: string;
+  mint: string;
+  owner: string | null;
+  program: string | null;
+  decimals: number | null;
+  /** Inteiros em texto. Conta inexistente antes/depois conta como "0" (ver opened/closed). */
+  pre: string;
+  post: string;
+  opened: boolean;
+  closed: boolean;
+  time: number | null;
+}
+/** Criação de um mint ou troca de autoridade (mint/freeze). Emissão e queima são TransferRecord (spl-mint / spl-burn). */
+export interface MintEventRecord {
+  id: string;
+  network: string;
+  height: string;
+  signature: string;
+  txIndex: number;
+  ix: number;
+  inner: number | null;
+  kind: 'created' | 'authority';
+  mint: string;
+  program: string;
+  decimals: number | null;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  /** Só em `authority`: qual autoridade mudou e para quem (null = renunciada). */
+  authorityType: string | null;
+  previousAuthority: string | null;
+  newAuthority: string | null;
+  /** Quem pagou/assinou a transação. */
+  by: string | null;
+  time: number | null;
+}
+export interface PoolLeg { vault: string; mint: string; amount: string; decimals: number | null; /** Saldo do cofre depois da transação. */ reserveAfter: string }
+/**
+ * Troca INFERIDA pela variação de saldo: um dono que não assinou recebeu um token e pagou outro, numa transação que chama um programa.
+ * `venue` só vem preenchido quando o programa está no catálogo de AMMs conhecidos.
+ */
+export interface SwapRecord {
+  id: string;
+  network: string;
+  height: string;
+  signature: string;
+  txIndex: number;
+  trader: string | null;
+  /** Dono (autoridade) dos dois cofres. */
+  poolOwner: string;
+  /** Identidade do par de cofres: os dois endereços em ordem, unidos por "+". */
+  pool: string;
+  /** O que o negociador entregou (o cofre recebeu). */
+  sold: PoolLeg;
+  /** O que o negociador recebeu (o cofre pagou). */
+  bought: PoolLeg;
+  program: string;
+  venue: string | null;
+  time: number | null;
+}
+export interface LiquidityRecord {
+  id: string;
+  network: string;
+  height: string;
+  signature: string;
+  txIndex: number;
+  kind: 'deposit' | 'withdraw';
+  provider: string | null;
+  poolOwner: string;
+  pool: string;
+  legs: [PoolLeg, PoolLeg];
+  program: string;
+  venue: string | null;
+  /** Token de participação emitido/queimado na mesma transação, se houver. */
+  lpMint: string | null;
+  lpAmount: string | null;
+  time: number | null;
+}
+/** Campos opcionais de `Derived`: fontes que não os produzem continuam válidas. */
+export interface DerivedTokenActivity {
+  balances?: BalanceRecord[];
+  mintEvents?: MintEventRecord[];
+  swaps?: SwapRecord[];
+  liquidity?: LiquidityRecord[];
+  /** (mint, transação) de toda transação que envolveu contas do mint — inclusive as que FALHARAM. */
+  mintLinks?: { mint: string; signature: string; txIndex: number }[];
+}

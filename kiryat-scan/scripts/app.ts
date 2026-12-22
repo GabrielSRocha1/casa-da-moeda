@@ -22,12 +22,18 @@
  *   KIRYAT_LOGO_HOSTS     hosts (separados por vírgula) de onde o servidor pode baixar JSON de metadados e logo dos tokens.
  *                         Sem isto, nenhum arquivo externo é buscado e os tokens aparecem sem logo.
  *
+ *   KIRYAT_INDEX_TOKENS   mints (separados por vírgula) que este servidor indexa transação a transação: holders, supply,
+ *                         negociações, pools. Usa os endpoints da rede "solana" de KIRYAT_NETWORKS. Só o que está finalizado.
+ *                         O índice fica em <KIRYAT_DATA_DIR>/token-index (sem KIRYAT_DATA_DIR, só em memória).
+ *   KIRYAT_INDEX_POLL_SECONDS       intervalo entre ciclos do índice (padrão 30, mínimo 5)
+ *   KIRYAT_INDEX_RECONCILE_MINUTES  intervalo da reconciliação com a rede (padrão 60; 0 desliga)
+ *
  * Chaves de acesso vão em "headers" (nunca na URL). Nada aqui escreve na blockchain.
  * Sem redes configuradas o processo RECUSA subir: o Scan não tem dados embutidos nem de demonstração.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FileIndexStore, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
+import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
 import { allowlistedFiles, parseHosts } from './file-source.ts';
@@ -44,7 +50,7 @@ export function loadNetworks(env: Env): NetworkConfig[] {
   return networks as NetworkConfig[];
 }
 
-export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number }
+export interface BuiltScan { app: ScanApp; service: ScanService; portfolio: PortfolioService; market: MarketService | undefined; networks: NetworkConfig[]; /** Sincronização de identidade (só com o Kiryat Ident configurado). */ registrySync: RegistrySync | undefined; registrySyncSeconds: number; /** Índice por token (só com KIRYAT_INDEX_TOKENS). */ tokenFollower: TokenFollower | undefined; indexPollSeconds: number; indexReconcileMinutes: number }
 
 export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltScan {
   const networks = loadNetworks(env);
@@ -92,17 +98,33 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   const registrySync = ident ? new RegistrySync({ ident, backend, ...(registryFile ? { store: new FileRegistryStore(registryFile) } : {}), ...(logoHosts.length ? { files: allowlistedFiles(logoHosts) } : {}) }) : undefined;
   const registry = new RegistryView({ service, backend, ...(ident ? { ident } : {}), ...(registrySync ? { sync: registrySync, syncMaxAgeMs: syncSeconds * 1000 } : {}) });
 
+  // Índice por token: opcional, só leitura da rede, só transações finalizadas.
+  const indexMints = (env.KIRYAT_INDEX_TOKENS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  let tokenFollower: TokenFollower | undefined;
+  if (indexMints.length) {
+    const sol = networks.find((n) => n.networkId === 'solana');
+    if (!sol || !sol.endpoints?.length) throw new Error('KIRYAT_INDEX_TOKENS exige a rede "solana" com ao menos um endpoint em KIRYAT_NETWORKS');
+    const rps = Math.min(...sol.endpoints.map((e) => e.maxRequestsPerSecond ?? 10));
+    const rpc = new RpcManager({ endpoints: sol.endpoints.map((e, i) => ({ id: `solana-${i + 1}`, url: e.url, ...(e.headers ? { headers: e.headers } : {}) })), transport: new FetchTransport() });
+    const store = env.KIRYAT_DATA_DIR ? new FileIndexStore(join(env.KIRYAT_DATA_DIR, 'token-index')) : new MemoryIndexStore();
+    tokenFollower = new TokenFollower({ rpc, store, network: 'solana', mints: indexMints, minIntervalMs: Math.ceil(1000 / Math.max(0.2, rps)) });
+  }
+  const indexPollSeconds = Math.max(5, Number(env.KIRYAT_INDEX_POLL_SECONDS ?? 30) || 30);
+  const reconcileRaw = Number(env.KIRYAT_INDEX_RECONCILE_MINUTES ?? 60);
+  const indexReconcileMinutes = Number.isFinite(reconcileRaw) && reconcileRaw >= 0 ? reconcileRaw : 60;
+
   const [limit = '120', win = '60'] = (env.KIRYAT_SCAN_RATE ?? '120:60').split(':');
   const app = new ScanApp({
     service,
     portfolio,
     ...(market ? { market } : {}),
     registry,
+    ...(tokenFollower ? { tokenIndex: { query: new TokenIndexQuery(tokenFollower.store), follower: tokenFollower } } : {}),
     trustProxy: env.KIRYAT_SCAN_TRUST_PROXY === '1',
     proxyHops: Math.max(1, Number(env.KIRYAT_SCAN_PROXY_HOPS ?? 1) || 1),
     rateLimit: { limit: Number(limit) || 120, windowMs: (Number(win) || 60) * 1000 },
     ...(env.KIRYAT_SCAN_PUBLIC_URL ? { publicUrl: env.KIRYAT_SCAN_PUBLIC_URL.replace(/\/+$/, '') } : {}),
     ...extra,
   });
-  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds };
+  return { app, service, portfolio, market, networks, registrySync, registrySyncSeconds: syncSeconds, tokenFollower, indexPollSeconds, indexReconcileMinutes };
 }

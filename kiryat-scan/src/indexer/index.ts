@@ -5,3 +5,7 @@ export { SolanaSource } from './solana.ts';
 export { Indexer, pad, type IndexerStatus, type ReprocessReport, type ReconcileReport } from './engine.ts';
 export { evaluateAlerts, type Alert } from './monitor.ts';
 export { IndexQuery } from './query.ts';
+export { KNOWN_PROGRAMS, ProgramCatalog, DEFAULT_CATALOG, type KnownProgram, type ProgramKind } from './programs.ts';
+export { deriveTokenActivity } from './token-derive.ts';
+export { TokenFollower, type FollowerOptions, type FollowerStatus, type FollowedMint, type CycleReport, type TokenReconciliation, type TokenSnapshot } from './follow.ts';
+export { TokenIndexQuery, ratio, type TokenAccountState, type IndexedHolder, type SupplyChange, type TradeRow, type IndexedPool, type ProgramRow } from './token-query.ts';

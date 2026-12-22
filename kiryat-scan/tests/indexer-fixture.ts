@@ -26,7 +26,7 @@ export const transferTx = (sig: string, from: string, to: string, lamports: numb
 });
 export const splTx = (sig: string, owner: string, src: string, dst: string, dstOwner: string, mint: string, amount: string, type: 'transfer' | 'transferChecked' = 'transfer') => ({
   transaction: { signatures: [sig], message: { header: { numRequiredSignatures: 1 }, accountKeys: [keyObj(owner, true), keyObj(src), keyObj(dst), keyObj(TOKEN)], instructions: [{ program: 'spl-token', programId: TOKEN, parsed: { type, info: type === 'transfer' ? { source: src, destination: dst, authority: owner, amount } : { source: src, destination: dst, authority: owner, mint, tokenAmount: { amount, decimals: 6 } } } }] } },
-  meta: meta({ preTokenBalances: [{ accountIndex: 1, mint, owner, programId: TOKEN, uiTokenAmount: { decimals: 6 } }], postTokenBalances: [{ accountIndex: 1, mint, owner, programId: TOKEN, uiTokenAmount: { decimals: 6 } }, { accountIndex: 2, mint, owner: dstOwner, programId: TOKEN, uiTokenAmount: { decimals: 6 } }] }), version: 0,
+  meta: meta({ preTokenBalances: [{ accountIndex: 1, mint, owner, programId: TOKEN, uiTokenAmount: { amount, decimals: 6 } }], postTokenBalances: [{ accountIndex: 1, mint, owner, programId: TOKEN, uiTokenAmount: { amount: '0', decimals: 6 } }, { accountIndex: 2, mint, owner: dstOwner, programId: TOKEN, uiTokenAmount: { amount, decimals: 6 } }] }), version: 0,
 });
 export const eventTx = (sig: string, signer: string, program: string, b64: string[]) => ({
   transaction: { signatures: [sig], message: { header: { numRequiredSignatures: 1 }, accountKeys: [keyObj(signer, true), keyObj(program)], instructions: [{ programId: program, accounts: [], data: '3Bxs' }] } },

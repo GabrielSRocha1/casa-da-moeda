@@ -111,3 +111,30 @@ Tela: página `/identified` e o cartão "Identidade Kiryat" na página do token.
 Limites: o Scan só lê a rede `solana` (mainnet) — identidade registrada em `solana-devnet` aparece como `UNVERIFIED` (não há como conferir). Em serverless sem disco o estado e o histórico se perdem a cada instância nova.
 
 Demonstração ao vivo (mainnet, só leitura): `node --disable-warning=ExperimentalWarning ../integracao/identidade-no-scan.ts [--serve]`.
+
+## Índice por token (holders, supply, negociações, pools)
+
+Com `KIRYAT_INDEX_TOKENS`, o servidor indexa cada mint listado transação a transação, **só o que está finalizado**, e
+confere o resultado com a rede. Como funciona, garantias e limites: [docs/INDEXER.md](docs/INDEXER.md).
+
+| Rota (`/api/v1`) | O que devolve |
+|---|---|
+| `GET /index/tokens` | situação do índice (slot finalizado, pendências, histórico completo ou não) |
+| `GET /index/tokens/{mint}` | resumo: cobertura, criação, autoridades, supply, contadores, última reconciliação |
+| `…/transactions` · `…/transfers?kind=` | transações (inclusive as que falharam) e movimentações |
+| `…/accounts` · `…/holders` | contas de token com saldo e saldo por dono |
+| `…/supply` | supply atual e cada emissão/queima |
+| `…/trades` · `…/pools` · `…/liquidity` | negociações, pools com reservas, depósitos e retiradas (inferidos pela variação de saldo) |
+| `…/programs` | programas chamados |
+| `…/reconciliation` | conferências com a rede |
+
+| Variável | Efeito |
+|---|---|
+| `KIRYAT_INDEX_TOKENS` | mints a indexar, separados por vírgula. Usa os endpoints da rede `solana` de `KIRYAT_NETWORKS` |
+| `KIRYAT_INDEX_POLL_SECONDS` | intervalo entre ciclos (padrão 30, mínimo 5) |
+| `KIRYAT_INDEX_RECONCILE_MINUTES` | intervalo da reconciliação com a rede (padrão 60; 0 desliga) |
+| `KIRYAT_DATA_DIR` | o índice fica em `<dir>/token-index`; sem ele, só em memória (refeito a cada início) |
+
+Endereço que não existe, que não é um mint ou que a rede recusa **não é indexado** e a API responde 404.
+Não há tela para estas rotas ainda. Demonstração ao vivo (mainnet, só leitura):
+`node --disable-warning=ExperimentalWarning ../integracao/indexador-token.ts [MINT] [--serve]`.

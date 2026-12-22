@@ -1,5 +1,11 @@
 # Verificação ao vivo e correções — Kiryat Identity & Trust
 
+## Autenticação servidor-servidor (2026-12-22)
+
+- `npm test`: **129/129** (18 casos novos em `test/service-auth.test.js`: fluxo feliz, scopes, JWKS, 14 assertions forjadas — `alg=none`, HS256 com a chave pública, chave trocada, `aud` errado, expirada, futura, longa demais, sem `jti` —, replay, corte pós-reinício, adulteração do access token, revogação imediata inclusive no mesmo segundo, rotação, separação entre sessão de operador e credencial de serviço, HTTPS obrigatório, serviço desligado, limite de taxa, OpenAPI).
+- `npm run e2e:service`: **17/17** com o servidor real em processo separado e HTTP de verdade (cadastro pelo painel com OTP, token, rota de serviço, reinício, revogação, auditoria, arquivo de dados sem chave privada nem token).
+- **Não testado:** atrás de um proxy TLS real; nenhum cliente real (Bit/Scan) usa a credencial ainda.
+
 Data: **2026-12-22**. Comandos: `npm test` (111/111), `npm run smoke` (saída 0) e `npm run e2e:live` (21/21 passos),
 os dois últimos contra a **Solana mainnet** (RPC público) e as APIs públicas reais do GeckoTerminal e do DexScreener.
 

@@ -22,6 +22,18 @@ function loadSigner() {
   return new Ed25519Signer({ privateKeyPem: fs.readFileSync(f, 'utf8') });
 }
 
+/** Autenticação servidor-servidor: só liga com a chave dedicada E a URL pública. Sem as duas, /oauth/token responde 503. */
+function loadServiceAuth() {
+  const f = env.KIRYAT_SERVICE_JWT_KEY_FILE; const issuer = env.KIRYAT_PUBLIC_URL;
+  if (!f && !issuer) return {};
+  if (!f || !issuer) throw new Error('Autenticação de serviço exige KIRYAT_SERVICE_JWT_KEY_FILE e KIRYAT_PUBLIC_URL juntos.');
+  if (prod && !/^https:\/\//i.test(issuer)) throw new Error('KIRYAT_PUBLIC_URL deve ser https em produção.');
+  if (env.KIRYAT_SIGNING_KEY_FILE && path.resolve(f) === path.resolve(env.KIRYAT_SIGNING_KEY_FILE)) throw new Error('KIRYAT_SERVICE_JWT_KEY_FILE deve ser uma chave diferente da de manifestos.');
+  const st = fs.statSync(f);
+  if (prod && process.platform !== 'win32' && (st.mode & 0o077) !== 0) throw new Error(`Permissões inseguras em ${f}: use chmod 600.`);
+  return { signingKeyPem: fs.readFileSync(f, 'utf8'), issuer };
+}
+
 function rpcUrls() {
   const out = {};
   for (const [k, v] of Object.entries(env)) {
@@ -44,8 +56,9 @@ export function buildFromEnv() {
     signer: loadSigner(), storages, priceSources, dataKey: env.KIRYAT_DATA_KEY ?? null,
     chainReaders: createChainReaders({ rpcUrls: rpcUrls(), dasUrl: env.KIRYAT_SOLANA_DAS_URL ?? null }),
     minRedundancy: Number(env.KIRYAT_MIN_REDUNDANCY ?? 2),
+    serviceAuth: loadServiceAuth(),
   });
-  return { k, app: createApp(k, { trustProxy: env.KIRYAT_TRUST_PROXY === '1', proxyHops: Number(env.KIRYAT_PROXY_HOPS ?? 1) }) };
+  return { k, app: createApp(k, { trustProxy: env.KIRYAT_TRUST_PROXY === '1', proxyHops: Number(env.KIRYAT_PROXY_HOPS ?? 1), requireTls: prod ? env.KIRYAT_REQUIRE_TLS !== '0' : env.KIRYAT_REQUIRE_TLS === '1' }) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -54,6 +67,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   app.createServer().listen(port, host, () => {
     console.log(`Kiryat Identity & Trust em http://${host}:${port}  (painel: /admin, OpenAPI: /api/v1/openapi.json)`);
     console.log(`assinatura: ${k.signer ? k.signer.keyId : 'NÃO CONFIGURADA'} | armazenamentos: ${k.storages.length} | fontes de preço: ${k.price.sources.length}`);
+    console.log(`autenticação de serviço (OAuth): ${k.serviceAuth.enabled ? 'ligada — emissor ' + k.serviceAuth.issuer : 'DESLIGADA (defina KIRYAT_SERVICE_JWT_KEY_FILE e KIRYAT_PUBLIC_URL)'}`);
     if (!env.KIRYAT_DATA_FILE) console.warn('AVISO: sem KIRYAT_DATA_FILE — os dados ficam SÓ EM MEMÓRIA e se perdem ao reiniciar.');
     if (!k.signer) console.warn('AVISO: sem KIRYAT_SIGNING_KEY_FILE — manifestos e relatórios assinados ficam indisponíveis.');
   });

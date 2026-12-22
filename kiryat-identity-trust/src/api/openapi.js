@@ -24,8 +24,10 @@ export function buildOpenApi(routes, base = '/api/v1') {
       responses: { 200: { description: 'OK', content: { 'application/json': { schema: responseSchema(r) } } }, 400: { $ref: '#/components/responses/Error' }, 404: { $ref: '#/components/responses/Error' }, 429: { description: 'Rate limit', headers: { 'Retry-After': { schema: { type: 'integer' } } }, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
     };
     if (r.public) { op.security = [{}, { PartnerKey: [] }]; op['x-cache-seconds'] = r.cacheSec ?? 0; }
+    else if (r.service) { op.security = [{ ServiceBearer: [] }]; if (r.scope) op['x-required-scope'] = r.scope; }
+    else if (r.oauth) { op.security = []; op.requestBody = { required: true, content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', required: ['grant_type', 'client_assertion_type', 'client_assertion'], properties: { grant_type: { const: 'client_credentials' }, client_assertion_type: { const: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer' }, client_assertion: { type: 'string', description: 'JWT EdDSA assinado pelo cliente (iss=sub=client_id, aud=endpoint de token, exp ≤ 120 s, jti único)' }, scope: { type: 'string' } } } } } }; }
     else if (!r.noAuth) { op.security = [{ SessionBearer: [] }]; op['x-required-permission'] = r.perm; if (r.stepUp) { op['x-step-up-otp'] = true; op.parameters.push({ name: 'x-kiryat-otp', in: 'header', required: true, description: 'Código TOTP NOVO para ação crítica', schema: { type: 'string', pattern: '^\\d{6}$' } }); } op.responses[401] = { $ref: '#/components/responses/Error' }; op.responses[403] = { $ref: '#/components/responses/Error' }; }
-    if (r.body) op.requestBody = { required: true, content: { 'application/json': { schema: r.path.endsWith('/tokens/check') ? { $ref: '#/components/schemas/CandidateCheck' } : { type: 'object' } } } };
+    if (r.body && !r.oauth) op.requestBody = { required: true, content: { 'application/json': { schema: r.path.endsWith('/tokens/check') ? { $ref: '#/components/schemas/CandidateCheck' } : { type: 'object' } } } };
     (paths[pathKey] ??= {})[r.method.toLowerCase()] = op;
   }
   return {
@@ -39,6 +41,7 @@ export function buildOpenApi(routes, base = '/api/v1') {
       responses: { Error: { description: 'Erro', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
       securitySchemes: {
         PartnerKey: { type: 'apiKey', in: 'header', name: 'x-partner-key', description: 'Opcional: eleva o limite de requisições. Não concede acesso administrativo.' },
+        ServiceBearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token de POST /oauth/token (OAuth 2.0 client credentials). Só para rotas /service; não substitui a sessão de operador.' },
         SessionBearer: { type: 'http', scheme: 'bearer', description: 'Token de sessão de POST /admin/session (chave de API + TOTP). Ações críticas exigem também x-kiryat-otp novo.' },
       },
     },

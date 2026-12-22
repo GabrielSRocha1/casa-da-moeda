@@ -13,10 +13,12 @@ import { ListingService } from './listings.js';
 import { TrustService } from './trust.js';
 import { AuthService } from './auth.js';
 import { createIntegrations } from './integrations/products.js';
+import { ServiceAuth } from './service-auth.js';
 
 export function createKiryat({
   store = new Store(), clock = Date.now, signer = null, storages = [], chainReaders = {}, priceSources = [], priceConfig = {},
   domainVerifier, integrations = {}, reservesConfig = {}, liquidityConfig = {}, dataKey = null, minRedundancy = 2, extraNetworks = [], extraFamilies = {},
+  serviceAuth: serviceAuthConfig = {},
 } = {}) {
   const audit = new AuditLog(store, clock);
   const changes = new ChangeHistory(store, clock);
@@ -32,7 +34,8 @@ export function createKiryat({
   const listings = new ListingService({ store, audit, clock, tokens, manifests });
   const trust = new TrustService({ tokens, issuers, manifests, reserves, clock });
   const auth = new AuthService({ store, audit, clock, dataKey });
-  return { store, clock, audit, changes, networks, issuers, tokens, manifests, metadata, reserves, price, liquidity, listings, trust, auth, storages, chainReaders, integrations: ints, signer };
+  const serviceAuth = new ServiceAuth({ store, audit, clock, ...serviceAuthConfig });
+  return { serviceAuth, store, clock, audit, changes, networks, issuers, tokens, manifests, metadata, reserves, price, liquidity, listings, trust, auth, storages, chainReaders, integrations: ints, signer };
 }
 
 export { Store } from './core/store.js';

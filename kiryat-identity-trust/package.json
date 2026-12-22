@@ -14,7 +14,8 @@
     "gen-signing-key": "node scripts/gen-signing-key.js",
     "openapi": "node scripts/export-openapi.js",
     "smoke": "node scripts/smoke-live.js",
-    "e2e:live": "node scripts/e2e-live.js"
+    "e2e:live": "node scripts/e2e-live.js",
+    "e2e:service": "node scripts/e2e-service-auth.js"
   },
   "license": "UNLICENSED",
   "private": true

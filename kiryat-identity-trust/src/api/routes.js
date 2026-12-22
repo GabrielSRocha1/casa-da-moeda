@@ -57,6 +57,8 @@ export function buildRoutes(k, options = {}) {
   const P = (p, summary, tags, handler, extra = {}) => R.push({ method: 'GET', path: base + p, public: true, cacheSec: 15, summary, tags, handler, ...extra });
   const A = (method, p, perm, summary, handler, extra = {}) => R.push({ method, path: base + '/admin' + p, perm, summary, tags: ['Admin'], handler, stepUp: method !== 'GET' && STEP_UP_PERMISSIONS.includes(perm), body: ['POST', 'PUT', 'PATCH'].includes(method) && !extra.noBody, ...extra });
   const actorOf = (c) => c.user.id;
+  /** Rotas servidor-servidor: autenticadas por access token OAuth (nunca por sessão de operador) e limitadas por scope. */
+  const S = (method, p, scope, summary, handler, extra = {}) => R.push({ method, path: base + '/service' + p, service: true, scope, summary, tags: ['Service'], handler, body: ['POST', 'PUT', 'PATCH'].includes(method) && !extra.noBody, ...extra });
 
   // ================= PÚBLICAS =================
   P('/tokens', 'Lista paginada de tokens Kiryat', ['Tokens'], ({ k, query }) => {
@@ -273,6 +275,20 @@ export function buildRoutes(k, options = {}) {
   A('GET', '/partner-keys', 'user.manage', 'Chaves de parceiros (leitura)', ({ partners }) => ({ body: { keys: partners.list() } }));
   A('POST', '/partner-keys', 'user.manage', 'Criar chave de parceiro', ({ partners, body, user }) => ({ status: 201, body: partners.create(body, user.id) }));
   A('POST', '/partner-keys/:id/revoke', 'user.manage', 'Revogar chave de parceiro', ({ partners, params, user }) => { partners.revoke(params.id, user.id); return { body: { ok: true } }; }, { noBody: true });
+
+  // ---------- autenticação servidor-servidor (OAuth 2.0 client credentials + JWT) ----------
+  R.push({ method: 'POST', path: '/oauth/token', oauth: true, noAuth: true, form: true, body: true, summary: 'OAuth 2.0 client credentials (private_key_jwt) → access token JWT de curta duração', tags: ['Service'],
+    handler: ({ k, body, ip }) => ({ body: k.serviceAuth.issueToken({ grantType: body.grant_type, assertionType: body.client_assertion_type, assertion: body.client_assertion, scope: body.scope, ip }), headers: { pragma: 'no-cache' } }) });
+  R.push({ method: 'GET', path: '/.well-known/jwks.json', public: true, cacheSec: 300, summary: 'Chave pública que assina os access tokens de serviço (JWKS)', tags: ['Service'], handler: ({ k }) => ({ body: k.serviceAuth.jwks() }) });
+  S('GET', '/whoami', null, 'Identidade e scopes do token apresentado (teste de credencial)', ({ user }) => ({ body: { clientId: user.clientId, name: user.name, scopes: user.scopes } }));
+
+  A('GET', '/service-clients', 'read.admin', 'Clientes de serviço (só chaves públicas)', ({ k }) => ({ body: { enabled: k.serviceAuth.enabled, issuer: k.serviceAuth.issuer, clients: k.serviceAuth.list() } }));
+  A('POST', '/service-clients', 'user.manage', 'Criar cliente de serviço', ({ k, body, user }) => ({ status: 201, body: k.serviceAuth.createClient(body, user.id) }));
+  A('POST', '/service-clients/:id/keys', 'user.manage', 'Cadastrar chave pública (rotação)', ({ k, params, body, user }) => ({ status: 201, body: k.serviceAuth.addKey(params.id, body.publicKeyPem, user.id) }));
+  A('POST', '/service-clients/:id/keys/revoke', 'user.manage', 'Revogar chave pública (invalida tokens já emitidos)', ({ k, params, body, user }) => ({ body: k.serviceAuth.revokeKey(params.id, body.kid, user.id) }));
+  A('POST', '/service-clients/:id/scopes', 'user.manage', 'Alterar scopes permitidos', ({ k, params, body, user }) => ({ body: k.serviceAuth.setScopes(params.id, body.allowedScopes, user.id) }));
+  A('POST', '/service-clients/:id/disable', 'user.manage', 'Revogar cliente (efeito imediato)', ({ k, params, user }) => ({ body: k.serviceAuth.setDisabled(params.id, true, user.id) }), { noBody: true });
+  A('POST', '/service-clients/:id/enable', 'user.manage', 'Reativar cliente', ({ k, params, user }) => ({ body: k.serviceAuth.setDisabled(params.id, false, user.id) }), { noBody: true });
 
   void ManifestService;
   return R;

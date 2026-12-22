@@ -31,8 +31,32 @@ npm start                                            # http://127.0.0.1:8787 —
 | `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
 | `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko`. Sem fonte não existe preço de mercado. |
 | `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |
+| `KIRYAT_SERVICE_JWT_KEY_FILE` + `KIRYAT_PUBLIC_URL` | Ligam a autenticação servidor-servidor (as duas juntas). A chave é Ed25519, **diferente** da de manifestos; a URL é o endereço público (https em produção). |
+| `KIRYAT_REQUIRE_TLS` | Em produção `/oauth/token` e `/api/v1/service/*` só aceitam HTTPS (padrão ligado; `0` desliga). Fora de produção, `1` liga. |
 | `KIRYAT_STORAGE_*`, `KIRYAT_IPFS_*`, `KIRYAT_HTTP_PUT_*` | Destinos para publicar logo/metadados (mínimo 2 para redundância). |
 | `PORT`, `HOST` | Padrão `127.0.0.1:8787`. |
+
+## Autenticação entre sistemas (servidor-servidor)
+
+Outros sistemas Kiryat (Bit, Scan) falam com este serviço por **OAuth 2.0 Client Credentials com JWT**. O login por chave + TOTP continua sendo só para pessoas, no painel.
+
+1. Cada sistema gera o próprio par de chaves Ed25519 (`node scripts/gen-signing-key.js <arquivo>`) e guarda a privada consigo.
+2. Um administrador cadastra o cliente no painel com a chave **pública** e os scopes: `POST /api/v1/admin/service-clients` (exige OTP novo).
+3. O sistema assina um JWT curto (`iss` = `sub` = clientId, `aud` = `<URL pública>/oauth/token`, `exp` ≤ 120 s, `jti` único, `kid` no cabeçalho) e troca em `POST /oauth/token` por um access token de **5 minutos**.
+4. O access token vai em `Authorization: Bearer` nas rotas `/api/v1/service/*`.
+
+| Scope | Permite |
+|---|---|
+| `issuers:register` | cadastrar candidato a emissor e vincular carteira |
+| `tokens:register` | enviar o evento de token criado |
+| `tokens:read` | consultar identidade e status |
+| `verification:read` | consultar o detalhe da prova de controle |
+
+Regras: só EdDSA; nenhuma chave privada ou segredo de cliente fica neste serviço; uma assertion vale uma vez; revogar cliente, chave ou scope derruba na hora os tokens já emitidos; credencial de serviço **nunca** promove token, publica manifesto, concede selo, suspende ou revoga. Rotação: cadastre a chave nova (`…/keys`), troque no sistema, revogue a antiga (`…/keys/revoke`) — até 2 chaves ativas.
+
+Hoje a única rota de serviço é `GET /api/v1/service/whoami` (teste de credencial); as de registro e consulta entram nas próximas etapas. Chave pública do emissor dos tokens: `GET /.well-known/jwks.json`.
+
+Limite conhecido: a memória de assertions já usadas não sobrevive a reinício; por isso assertions emitidas antes de o processo subir são recusadas (o cliente gera outra).
 
 ## Como um token vira "verificado"
 

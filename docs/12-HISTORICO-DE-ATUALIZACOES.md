@@ -41,15 +41,17 @@
 - **Testes:** `npm test` 191/191 (2 novos: lista sem repetição + Verum simulada verifica a carteira; recusa do usuário não verifica nada).
 - **Não testado:** Verum Wallet real (extensão ou celular) — só carteira simulada conforme o guia.
 
-## 2026-12-23 — Kiryat Ident: formulário de verificação manual de endereço removido do painel
+## 2026-12-23 — Kiryat Ident: verificação manual de endereço removida do painel e da API
 - **Pedido do responsável:** remover "Verificar endereço manualmente (com evidência)" da aba Endereços de reserva.
-- **Painel:** a aba fica só com o formulário único de assinatura. **API:** `POST /admin/tokens/:network/:address/addresses/verify-manual` continua existindo.
-- **Testes:** `npm test` 194/194 (o teste do painel passou a exigir que esse formulário não apareça em nenhuma aba).
+- **Painel:** a aba fica só com o formulário único de assinatura.
+- **API (remoção autorizada pelo responsável: "já trate frontend e backend"):** a rota `POST /admin/tokens/:network/:address/addresses/verify-manual` foi removida de `src/api/routes.js` e some do OpenAPI. Nenhum consumidor no repositório (backend, frontend, scripts) a chamava.
+- **Mantido de propósito:** a função interna `verifyAddressManually` em `src/tokens.js` (sem rota) e a regra de `src/reserves.js` que não aceita `manual_evidence` como prova de posse, porque registros antigos podem ter esse método e os testes de regressão dessa regra dependem dela.
+- **Testes:** `npm test` 195/195 (painel: o formulário não aparece em nenhuma aba; API: a rota responde 404, não está no OpenAPI e a assinatura continua verificando).
 
 ## 2026-12-23 — Kiryat Ident: seção Tokens em abas, dados do token recolhíveis
 - **Pedido do responsável:** estilizar a página de Tokens igual à de Emissores.
 - **Painel (`src/admin/panel.html`):** `SECTIONS.tokens.tabs` (reg, con, end, dad, sit, ver); tabela de tokens com seta e linha expansível (`tokenDetail`: o que falta, cadastro, autoridades lidas da rede, divergências, endereços, alertas abertos); estado novo `S.tokenOpen` (guardado no sessionStorage junto do resto); token único vem marcado; o token recém-cadastrado fica marcado e aberto. "Cadastrar token" virou formulário de campos (rede fixa `solana`). O cartão de assinatura da carteira do emissor foi generalizado (`signCard`) e reaproveitado em `addressCard`, que substitui no painel "Cadastrar endereço", "Desafio de assinatura do endereço" e "Verificar endereço por assinatura"; a verificação manual saiu do painel em seguida (entrada acima). Cabeçalhos de tabela não quebram mais no meio da palavra.
-- **API (`src/api/routes.js`):** `GET /admin/tokens/:network/:address` devolve também `promotionBlockers` (aditivo). Nenhuma rota removida; as rotas separadas de endereço continuam.
+- **API (`src/api/routes.js`):** `GET /admin/tokens/:network/:address` devolve também `promotionBlockers` (aditivo). Nenhuma rota removida nesta entrada; as rotas separadas de endereço continuam (a de verificação manual saiu na entrada acima).
 - **Regra de verificação:** inalterada. O token só vira `verified` com autoridade ativa na rede sendo carteira do emissor verificada por assinatura.
 - **Testes:** `npm test` em `kiryat-identity-trust/` 194/194 (3 novos em `test/panel.test.js`: cadastro + abas + seta + F5; pendência "controle não provado"; formulário único de endereço com assinatura errada e certa). A asserção do formato do sessionStorage em `test/api.test.js` foi atualizada para incluir `tokenOpen`.
 - **Conferência visual:** capturas no Edge sem interface (servidor local com dados de exemplo em memória) nas abas Cadastrar token e Endereços de reserva. Cliques reais e carteira real não foram testados.

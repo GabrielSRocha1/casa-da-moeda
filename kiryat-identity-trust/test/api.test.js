@@ -376,3 +376,19 @@ test('Persistência: reabrir o armazenamento em arquivo preserva registros, mani
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o077, 0, 'arquivo 0600'); // o Windows não tem bits de permissão POSIX
   void T0;
 });
+
+test('Endereço de reserva: a verificação manual saiu da API; só a assinatura do endereço verifica', async () => {
+  const ctx = setup(); const c = client(ctx); const adm = await c.admin();
+  const { key } = await verifiedTokenViaCtx(ctx);
+  const w = newSolWallet(); const base = '/tokens/' + pathOf(key) + '/addresses';
+  assert.equal((await adm.call('POST', base, { role: 'reserve', network: 'solana', address: w.address })).status, 201);
+  const manual = await adm.call('POST', base + '/verify-manual', { role: 'reserve', network: 'solana', address: w.address, evidence: { txHash: '5abc', description: 'x' } });
+  assert.equal(manual.status, 404);
+  assert.equal(ctx.k.tokens.getByKey(key).reserveAddresses[0].verification.status, 'unverified');
+  const spec = JSON.stringify((await c.get('/api/v1/openapi.json')).json);
+  assert.ok(spec.includes('/addresses/verify-signature')); assert.ok(!spec.includes('verify-manual'));
+  const ch = (await adm.call('POST', base + '/challenge', { role: 'reserve', network: 'solana', address: w.address })).json;
+  const ok = await adm.call('POST', base + '/verify-signature', { role: 'reserve', network: 'solana', address: w.address, signature: w.sign(ch.message) });
+  assert.equal(ok.status, 200);
+  assert.equal(ctx.k.tokens.getByKey(key).reserveAddresses[0].verification.method, 'challenge_signature');
+});

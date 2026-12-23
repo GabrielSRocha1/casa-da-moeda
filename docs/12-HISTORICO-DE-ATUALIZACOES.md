@@ -46,6 +46,7 @@
 - **Painel (`src/admin/panel.html`):** `SECTIONS.issuers.tabs` + `tab` em cada ação (mecanismo genérico; outras seções continuam sem abas); `renderTable` aceita linha expansível (`opt.expand`, `opt.rowClass`), usada para abrir `issuerDetail()` logo abaixo da linha, recolhido por padrão; resultado guardado em `S.result` (`paintRes`), mantido ao trocar de aba e limpo ao trocar de seção; aba e emissor aberto sobrevivem ao F5. Estilo: abas numeradas, seta, cabeçalhos de tabela, faixa "Falta: …", etiqueta `pending`, cartão de resultado fixo no rodapé.
 - **Servidor:** nada mudou.
 - **Testes:** `npm test` 191/191 (testes do painel adaptados: abas, resultado mantido, abrir/fechar pela seta).
+- **Ajuste após uso real:** o registro TXT aparecia como "nome → valor" numa célula só e foi copiado inteiro para o campo de valor do DNS (registro criado em `usdv` em vez de `_kiryat.usdv`). Nome e valor passaram a colunas separadas, com instrução de preenchimento.
 - **Conferência visual:** painel aberto no Edge sem interface (servidor local com dados de exemplo em memória) e capturas conferidas nas abas Registrar e Carteira. Cliques e carteira real não foram exercitados em navegador.
 
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1

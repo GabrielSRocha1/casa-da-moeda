@@ -258,7 +258,10 @@ test('Painel: dados do emissor ficam visíveis (domínio, registro TXT, carteira
   assert.ok(det, 'dados do emissor abertos');
   assert.equal(p.root.find((n) => n.tag === 'tr' && n.className === 'detail').children[0].attrs.colspan, '5', 'abre dentro da tabela, logo abaixo da linha');
   const token = ctx.k.issuers.get(issuer.id).officialDomains[0].challengeToken;
-  assert.ok(det.textContent.includes('_kiryat.exemplo.com  →  kiryat-verify=' + token), 'mostra o registro TXT a publicar');
+  // Nome e valor do TXT em células separadas (juntos numa célula só, foram copiados inteiros para o campo de valor do DNS).
+  const cells = det.findAll((n) => n.tag === 'td').map((n) => n.textContent);
+  assert.ok(cells.includes('_kiryat.exemplo.com') && cells.includes('kiryat-verify=' + token), 'nome e valor do TXT separados');
+  assert.ok(!det.textContent.includes('→'));
   assert.ok(det.textContent.includes(w.address)); assert.match(det.textContent, /ainda não assinada/);
   assert.match(det.textContent, /Falta: verificar o domínio .*; assinar com a carteira/);
   assert.match(issuerRows(p)[0].textContent, /0 de 10 de 1/, 'colunas de domínios e carteiras na lista');

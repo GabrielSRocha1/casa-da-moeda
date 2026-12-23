@@ -81,7 +81,7 @@ test('Painel: com emissor cadastrado a seção Emissores mostra a tabela e as a�
   assert.deepEqual(p.errors, []);
   const table = p.root.find((n) => n.tag === 'table');
   assert.ok(table, 'tabela de emissores desenhada');
-  assert.deepEqual(table.findAll((n) => n.tag === 'th').map((n) => n.textContent), ['Nome', 'ID', 'Verificação técnica', 'Carteiras verificadas']);
+  assert.deepEqual(table.findAll((n) => n.tag === 'th').map((n) => n.textContent), ['Nome', 'ID', 'Verificação técnica', 'Domínios verificados', 'Carteiras verificadas']);
   assert.match(table.textContent, /Emissor Teste/);
   assert.deepEqual(ctx.k.issuers.list()[0].authorizedNetworks, ['solana']);
   assert.ok(p.root.find((n) => n.attrs.id === 'res'), 'cartão de resultado presente');
@@ -216,4 +216,48 @@ test('Script sign-wallet-challenge: assina o desafio real com arquivo de chave; 
     const r = spawnSync(process.execPath, ['scripts/sign-wallet-challenge.js', kf, mf], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout.trim(), out.signature);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Painel: dados do emissor ficam visíveis (domínio, registro TXT, carteira, o que falta) e o emissor vem preenchido nos formulários', async () => {
+  const { ctx, p, issuer } = await panelWithIssuer({});
+  const w = newSolWallet();
+  ctx.k.issuers.addDomain(issuer.id, 'exemplo.com', 'test');
+  ctx.k.issuers.addWallet(issuer.id, { network: 'solana', address: w.address, label: 'principal' }, 'test');
+  await p.click(p.button('Atualizar listas'));
+  assert.deepEqual(p.errors, []);
+  // Único emissor: já vem escolhido, sem clicar em nada.
+  const det = p.root.find((n) => n.attrs.id === 'issuer-detail');
+  assert.ok(det, 'cartão de dados do emissor presente');
+  const token = ctx.k.issuers.get(issuer.id).officialDomains[0].challengeToken;
+  assert.match(det.textContent, /Dados do emissor: Emissor Teste/);
+  assert.ok(det.textContent.includes('_kiryat.exemplo.com  →  kiryat-verify=' + token), 'mostra o registro TXT a publicar');
+  assert.ok(det.textContent.includes(w.address)); assert.match(det.textContent, /ainda não assinada/);
+  assert.match(det.textContent, /Falta: verificar o domínio .*; assinar com a carteira/);
+  assert.match(p.root.find((n) => n.tag === 'table').textContent, /0 de 10 de 1/, 'colunas de domínios e carteiras na lista');
+  for (const sel of p.root.findAll((n) => n.tag === 'select')) assert.equal(sel.value, issuer.id, 'emissor já preenchido');
+  assert.ok(!p.text().includes('token de trabalho'), 'seletor de token não aparece em Emissores');
+
+  // Depois de assinar, o cartão passa a mostrar a carteira provada e deixa de pedir a assinatura.
+  const { card, message } = await generate(p, issuer, w.address);
+  card.findAll((n) => n.tag === 'input')[2].value = w.sign(message);
+  await p.click(p.button('Verificar assinatura colada'));
+  const after = p.root.find((n) => n.attrs.id === 'issuer-detail').textContent;
+  assert.match(after, /assinatura da carteira/); assert.match(after, /Falta: verificar o domínio[^;]*\.$|Falta: verificar o domínio[^;]*\.Domínios/);
+});
+
+test('Painel: com dois emissores nenhum vem escolhido; clicar na linha abre os dados daquele emissor e sobrevive ao F5', async () => {
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  ctx.k.issuers.create({ name: 'Primeiro', authorizedNetworks: ['solana'] }, 'test');
+  const b = ctx.k.issuers.create({ name: 'Segundo', authorizedNetworks: ['solana'] }, 'test');
+  const tab = {};
+  const p = await openPanel(app, tab);
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Emissores'));
+  assert.equal(p.root.find((n) => n.attrs.id === 'issuer-detail'), null);
+  await p.click(p.root.findAll((n) => n.tag === 'tr' && n.className === 'click')[1]);
+  assert.match(p.root.find((n) => n.attrs.id === 'issuer-detail').textContent, /Dados do emissor: Segundo/);
+  assert.ok(p.root.find((n) => n.attrs.id === 'issuer-detail').textContent.includes(b.id));
+  const reloaded = await openPanel(app, tab);
+  assert.match(reloaded.root.find((n) => n.attrs.id === 'issuer-detail').textContent, /Dados do emissor: Segundo/);
 });

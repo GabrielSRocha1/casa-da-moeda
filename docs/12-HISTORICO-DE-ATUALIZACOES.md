@@ -27,6 +27,12 @@
 - **Testes:** `npm test` 187/187 (6 novos: formulário único, colar assinatura nos dois formatos, assinatura de outra carteira recusada, carteira de navegador simulada, script, base58).
 - **Não testado:** extensão real (Phantom/Solflare) e navegador real — só com carteira simulada; fica para a conferência do responsável em produção.
 
+## 2026-12-23 — Kiryat Ident: dados do emissor visíveis no painel
+- **Relato do responsável:** depois de recarregar, não havia onde ver os dados já cadastrados do emissor (domínio verificado, carteira), e o seletor do topo aparecia vazio. Nenhum dado foi perdido: o seletor é de tokens (nenhum cadastrado) e os dados só apareciam em "Ver emissor (interno)", no fim da página.
+- **Painel:** cartão "Dados do emissor" (`issuerDetail()`) com domínios, registro TXT a publicar, carteiras, prova de cada uma e o que falta; aparece sozinho quando há um único emissor ou ao clicar na linha da tabela, e a escolha sobrevive ao F5. A tabela ganhou "Domínios verificados". O emissor escolhido vem preenchido nos formulários. O seletor de token só aparece nas seções que usam token e avisa quando não há token cadastrado. Depois de cada ação na seção Emissores a tela é redesenhada com os dados novos.
+- **Servidor:** `GET /admin/issuers` traz `domains` resumidos (aditivo).
+- **Testes:** `npm test` 189/189 (2 novos em `test/panel.test.js`). Sem navegador real.
+
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
 - **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).

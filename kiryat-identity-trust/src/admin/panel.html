@@ -47,12 +47,12 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 <script>
 (function(){
 'use strict';
-var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',section:'overview'};
+var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',issuerSel:'',run:0,section:'overview'};
 var app=document.getElementById('app');
 // O token de sessão fica no sessionStorage: sobrevive ao recarregar (F5) e some ao fechar a aba. A chave de API nunca é guardada.
 var SK='kiryat.admin.session';
 function saved(){try{return JSON.parse(sessionStorage.getItem(SK)||'null');}catch(e){return null;}}
-function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel}));else sessionStorage.removeItem(SK);}catch(e){}}
+function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel,issuerSel:S.issuerSel}));else sessionStorage.removeItem(SK);}catch(e){}}
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
 // Filhos podem vir soltos ou em lista (ex.: as células de uma linha de tabela).
 var kids=[];for(var i=2;i<arguments.length;i++){if(Array.isArray(arguments[i]))kids=kids.concat(arguments[i]);else kids.push(arguments[i]);}
@@ -151,7 +151,7 @@ async function loadLists(){
   try{var t=await api('GET','/admin/tokens?limit=100');S.tokens=t.data;var i=await api('GET','/admin/issuers?limit=100');S.issuers=i.data;}catch(e){}
 }
 function tokenSelector(){
-  var sel=h('select',{onchange:function(e){S.sel=e.target.value;}},h('option',{value:'',text:'— selecione o token de trabalho —'}));
+  var sel=h('select',{onchange:function(e){S.sel=e.target.value;}},h('option',{value:'',text:S.tokens.length?'— selecione o token de trabalho —':'— nenhum token cadastrado ainda —'}));
   S.tokens.forEach(function(t){var o=h('option',{value:t.key,text:t.symbol+' · '+t.network+' · '+t.address.slice(0,6)+'…'+t.address.slice(-4)+' ['+t.status+']'});if(t.key===S.sel)o.selected=true;sel.appendChild(o);});
   return sel;
 }
@@ -166,7 +166,7 @@ function actionCard(a){
   var row=h('div',{class:'row'});
   a.f.forEach(function(f){
     var el;
-    if(f.type==='issuer'){el=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){el.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});}
+    if(f.type==='issuer'){el=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){el.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});el.value=S.issuerSel||'';}
     else if(f.type==='select'){el=h('select');f.opts.forEach(function(o){el.appendChild(h('option',{value:o,text:o}));});}
     else if(f.type==='json'||f.type==='textarea'){el=h('textarea',{spellcheck:'false'});if(f.def)el.value=f.def;}
     else if(f.type==='checkbox'){el=h('input',{type:'checkbox',style:'width:auto;min-height:0'});}
@@ -184,10 +184,26 @@ function actionCard(a){
       for(var k in inputs)vals[k]=inputs[k].type==='checkbox'?inputs[k].checked:inputs[k].value;
       if(a.danger&&!confirm('Esta ação é crítica e pode ser irreversível. Confirmar?')){btn.disabled=false;return;}
       var r=await a.run(vals,otp?otp.value.trim():undefined);
-      show(r,false);await loadLists();
+      await loadLists();if(S.section==='issuers'){if(r&&typeof r.id==='string'&&r.id.indexOf('kiss_')===0)S.issuerSel=r.id;await renderSection();}show(r,false);
     }catch(e){show((e.code?e.code+': ':'')+e.message+(e.details?'\n'+JSON.stringify(e.details,null,2):''),true);}
     btn.disabled=false;}});
   card.appendChild(btn);return card;
+}
+
+/* ---- Dados do emissor escolhido: o que já foi feito e o que falta ---- */
+function issuerDetail(d){
+  var doms=d.officialDomains||[],ws=d.wallets||[];
+  var idOk=doms.some(function(x){return x.verification.status==='verified';})||(d.identityAttestations||[]).some(function(a){return a.status==='approved';});
+  var sigOk=ws.some(function(x){return x.verification.status==='verified'&&x.verification.method==='challenge_signature';});
+  var falta=[];
+  if(!idOk)falta.push(doms.length?'verificar o domínio (publique o registro TXT abaixo e use "Verificar domínio")':'adicionar e verificar o domínio oficial');
+  if(!sigOk)falta.push(ws.length?'assinar com a carteira (formulário "Verificar carteira do emissor")':'informar e assinar a carteira do emissor');
+  var st=d.verification.status;
+  return h('div',{class:'card',id:'issuer-detail'},h('h3',{text:'Dados do emissor: '+d.name}),
+    h('p',{class:'d'},'ID ',h('span',{class:'mono',text:d.id}),' · Situação: ',statusTag(st),' · Rede: solana'+(d.legalName?' · Razão social: '+d.legalName:'')),
+    h('p',{class:'d',text:(st==='suspended'||st==='revoked')?'Emissor '+st+'.':falta.length?'Falta: '+falta.join('; ')+'.':'Nada pendente: emissor verificado tecnicamente.'}),
+    h('label',{text:'Domínios'}),renderTable(doms,[['domain','Domínio'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Como foi verificado',function(r){return r.verification.method||'—';}],['t','Registro TXT a publicar',function(r){return r.verification.status==='verified'?'—':h('span',{class:'mono',text:'_kiryat.'+r.domain+'  →  kiryat-verify='+r.challengeToken});}]]),
+    h('label',{text:'Carteiras'}),renderTable(ws,[['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['label','Rótulo'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Prova',function(r){var m=r.verification.method;return m==='challenge_signature'?'assinatura da carteira':m==='manual_evidence'?'atestado manual (não vale para verificar token)':'ainda não assinada';}]]));
 }
 
 /* ---- Carteira do emissor: cadastro + desafio + assinatura num formulário só (rede Solana) ---- */
@@ -195,7 +211,7 @@ function walletProvider(){var w=typeof window!=='undefined'?window:{};return (w.
 function toB64(bytes){var s='';for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s);}
 function walletCard(){
   var cur=null;
-  var iss=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){iss.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});
+  var iss=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){iss.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});iss.value=S.issuerSel||'';
   var addr=h('input',{type:'text',autocomplete:'off',spellcheck:'false'}),label=h('input',{type:'text',autocomplete:'off'});
   var step=h('div');
   var card=h('div',{class:'card'},h('h3',{text:'Verificar carteira do emissor (Solana)'}),
@@ -243,8 +259,9 @@ function walletCard(){
 }
 
 async function renderSection(){
+  var run=++S.run;if(S.section==='issuers'&&!S.issuerSel&&S.issuers.length===1)S.issuerSel=S.issuers[0].id;
   save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
-  main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()),h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
+  main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),((sec.actions||[]).some(function(a){return a.needsToken;})||sec.list==='tokens')?h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()):null,h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
   if(S.section==='overview'){
     try{var o=await api('GET','/admin/overview');
       main.appendChild(h('div',{class:'card'},h('h3',{text:'Resumo'}),h('p',{class:'d',text:'Emissores: '+o.issuers+' · Tokens: '+o.tokens+' · Solicitações de listagem: '+o.listings+' · Alertas de semelhança abertos: '+o.openReviewFlags}),
@@ -254,7 +271,10 @@ async function renderSection(){
     }catch(e){show(e.message,true);}
   }
   if(sec.list==='tokens')main.appendChild(h('div',{class:'card'},h('h3',{text:'Tokens registrados'}),renderTable(S.tokens,[['symbol','Símbolo'],['name','Nome'],['network','Rede'],['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['status','Status',function(r){return statusTag(r.status);}],['contract','Contrato'],['metadata','Metadados'],['openFlags','Alertas']],function(r){S.sel=r.key;renderSection();})));
-  if(sec.list==='issuers')main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),renderTable(S.issuers,[['name','Nome'],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['wallets','Carteiras verificadas',function(r){var w=r.wallets||[];return w.filter(function(x){return x.status==='verified'&&x.method==='challenge_signature';}).length+' de '+w.length;}]])));
+  if(sec.list==='issuers'){
+    main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),h('p',{class:'d',text:'Clique num emissor para ver os dados dele (domínios, carteiras e o que falta). O emissor escolhido já vem preenchido nos formulários abaixo.'}),renderTable(S.issuers,[['name','Nome',function(r){return (r.id===S.issuerSel?'▸ ':'')+r.name;}],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['domains','Domínios verificados',function(r){var d=r.domains||[];return d.filter(function(x){return x.status==='verified';}).length+' de '+d.length;}],['wallets','Carteiras verificadas',function(r){var w=r.wallets||[];return w.filter(function(x){return x.status==='verified'&&x.method==='challenge_signature';}).length+' de '+w.length;}]],function(r){S.issuerSel=r.id;renderSection();})));
+    if(S.issuerSel){try{var det=await api('GET','/admin/issuers/'+S.issuerSel);if(run!==S.run)return;main.appendChild(issuerDetail(det));}catch(e){if(run!==S.run)return;S.issuerSel='';}}
+  }
   if(sec.list==='listings'){try{var l=await api('GET','/admin/listings?limit=100');main.appendChild(h('div',{class:'card'},h('h3',{text:'Solicitações'}),renderTable(l.data,[['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['platform','Plataforma'],['tokenKey','Token'],['status','Status',function(r){return statusTag(r.status);}],['integrationTest','Teste de integração',function(r){return r.integrationTest.status;}]])));}catch(e){}}
   (sec.actions||[]).forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():actionCard(a));});
   main.appendChild(h('div',{class:'card'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));
@@ -280,7 +300,7 @@ function renderLogin(){
   try{
     var me=await api('GET','/admin/me');S.user={id:me.id,name:me.name,role:me.role};
     if(typeof sv.section==='string'&&SECTIONS[sv.section])S.section=sv.section;
-    if(typeof sv.sel==='string')S.sel=sv.sel;
+    if(typeof sv.sel==='string')S.sel=sv.sel;if(typeof sv.issuerSel==='string')S.issuerSel=sv.issuerSel;
     await loadLists();renderApp();
   }catch(e){S.token=null;save();renderLogin();}
 })();

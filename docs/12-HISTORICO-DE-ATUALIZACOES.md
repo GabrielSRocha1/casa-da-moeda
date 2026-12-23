@@ -404,3 +404,9 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 ## 2026-12-22 — Arquivos de deploy na VPS (Ident e Scan)
 - **Criado:** `deploy/vps/` (dois serviços systemd, duas rotas do Traefik, modelo de ambiente do Scan, README). Sem segredos. `deploy` excluído do deploy do site (`.vercelignore`).
 - **Estado:** deploy em andamento pelo responsável na VPS; ainda não conferido. Nenhum teste automatizado se aplica.
+
+## 2026-12-22 — Ident: cadastro de cliente de serviço pelo console
+- **Motivo:** o painel do Ident não tem tela para clientes de serviço; pela API exige sessão + OTP novo, difícil de fazer à mão no servidor.
+- **Criado:** `kiryat-identity-trust/scripts/add-service-client.js` (serviço parado; só chave pública; auditoria com autor `server-console`) + `test/add-service-client.test.js`.
+- **Testes executados:** `npm test` no Ident: 178/178 (177 anteriores + 1 novo).
+- **Deploy:** Kiryat Ident no ar em `https://ident.kiryatbit.com` (VPS, systemd + Traefik), conferido pelo responsável: health 200 e login no painel aceito.

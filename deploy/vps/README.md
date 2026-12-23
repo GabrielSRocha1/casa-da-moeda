@@ -11,3 +11,6 @@ Traefik em modo host lendo `/docker/traefik/dynamic`, resolvedor `letsencrypt`.
 Ordem: Ident primeiro (administrador criado ANTES de ligar o serviço), depois Scan (cadastrado como cliente no Ident).
 Atualizar depois: `git pull` em `/opt/kiryat/repo` e `systemctl restart kiryat-ident kiryat-scan`.
 Backup obrigatório: `/var/lib/kiryat-ident` (registro e chaves de assinatura).
+
+Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de `/etc/kiryat/ident.env` carregadas):
+`node scripts/add-service-client.js kiryat-scan "Kiryat Scan" tokens:read,verification:read /var/lib/kiryat-scan/ident-client.pem.pub`

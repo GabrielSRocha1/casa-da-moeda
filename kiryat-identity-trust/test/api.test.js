@@ -191,6 +191,10 @@ test('Painel: HTML autocontido com CSP por hash do script e sem dependências de
   assert.equal(r.status, 200); assert.match(r.headers['content-type'], /text\/html/); assert.equal(r.headers['content-security-policy'], PANEL_CSP);
   const script = /<script>([\s\S]*?)<\/script>/.exec(r.raw)[1];
   assert.ok(PANEL_CSP.includes('sha256-' + Buffer.from(sha256Hex(script), 'hex').toString('base64')));
+  // Sessão sobrevive ao F5 (sessionStorage) e termina ao fechar a aba: nunca localStorage, e a chave de API nunca é guardada.
+  assert.match(script, /sessionStorage\.setItem\(SK,JSON\.stringify\(\{token:S\.token,section:S\.section,sel:S\.sel\}\)\)/);
+  assert.ok(!/localStorage/.test(script), 'nada persiste além da aba');
+  assert.equal((script.match(/sessionStorage\.setItem/g) ?? []).length, 1, 'só o token de sessão é guardado');
   assert.ok(!/<script[^>]+src=/i.test(r.raw), 'sem scripts externos');
   assert.ok(!/innerHTML|outerHTML|document\.write|eval\(/.test(script), 'sem sinks de XSS');
   assert.ok(!/<link[^>]+rel="stylesheet"[^>]+href="https?:\/\/(?!fonts\.googleapis)/.test(r.raw));
@@ -209,8 +213,10 @@ test('Admin: sem sessão 401; papel insuficiente 403; login errado genérico; se
   assert.equal((await viewer.call('GET', '/issuers')).status, 200);
   assert.equal((await viewer.call('POST', '/issuers', { name: 'Nao Pode' })).status, 403);
   assert.equal((await viewer.call('GET', '/audit')).status, 403);
-  ctx.clock.advance(16 * 60_000);
-  assert.equal((await viewer.call('GET', '/issuers')).status, 401, 'sessão expirou');
+  ctx.clock.advance(7 * 3600_000);
+  assert.equal((await viewer.call('GET', '/issuers')).status, 200, 'sessão dura pelo menos 7 h sem uso');
+  ctx.clock.advance(61 * 60_000);
+  assert.equal((await viewer.call('GET', '/issuers')).status, 401, 'sessão expirou após 8 h');
 });
 
 test('Admin: sessão presa ao IP; logout invalida; ações críticas exigem OTP NOVO', async () => {

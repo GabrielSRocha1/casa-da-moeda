@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-23 — Kiryat Ident: sessão do painel de 8 h
+- **Pedido do responsável:** a sessão do painel caía no mesmo dia do login ("Sessão ausente ou expirada" ao registrar emissor); deve durar pelo menos 8 h.
+- **Causa:** limites fixos no código — 15 min sem uso e 4 h no total (`src/auth.js`), sem variável de ambiente.
+- **Mudança (só `kiryat-identity-trust/`):** padrão do `AuthService` passa a 8 h sem uso e 8 h no total; `createKiryat` aceita `authConfig`; `src/server.js` lê `KIRYAT_SESSION_IDLE_MINUTES` e `KIRYAT_SESSION_MAX_HOURS` (valor inválido impede a subida); `expiresInSeconds` do login devolve o menor dos dois limites. `README.md` e `docs/KIRYAT_PUBLIC_API.md` atualizados.
+- **Recarregar a página não desloga mais (pedido do responsável):** `src/admin/panel.html` guarda o token de sessão no `sessionStorage` (junto com a seção e o token selecionado) e, ao carregar, confere em `GET /admin/me`; se o servidor recusar, apaga e mostra o login. Fechar a aba continua exigindo login; "Sair" apaga o token guardado. A chave de API nunca é guardada.
+- **Não mudou:** sessão presa ao IP do login, OTP novo nas ações críticas.
+- **Testes:** `npm test` 178/178; o teste de expiração agora confere que a sessão vale após 7 h sem uso e cai após 8 h; o teste do painel confere que só o token vai para o `sessionStorage` e que não há `localStorage`. A retomada após F5 **não foi exercitada em navegador**.
+- **Não feito:** não publicado na VPS; sem commit.
+
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
 - **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).

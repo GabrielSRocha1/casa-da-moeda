@@ -49,6 +49,10 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 'use strict';
 var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',section:'overview'};
 var app=document.getElementById('app');
+// O token de sessão fica no sessionStorage: sobrevive ao recarregar (F5) e some ao fechar a aba. A chave de API nunca é guardada.
+var SK='kiryat.admin.session';
+function saved(){try{return JSON.parse(sessionStorage.getItem(SK)||'null');}catch(e){return null;}}
+function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel}));else sessionStorage.removeItem(SK);}catch(e){}}
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
 for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
 function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
@@ -189,7 +193,7 @@ function actionCard(a){
 }
 
 async function renderSection(){
-  var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
+  save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
   main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()),h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
   if(S.section==='overview'){
     try{var o=await api('GET','/admin/overview');
@@ -210,15 +214,26 @@ function renderApp(){
   clear(app);
   var nav=h('nav',{},h('h1',{text:'Kiryat Identity & Trust'},h('small',{text:S.user.name+' · '+S.user.role})));
   Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){S.section=k;renderApp();}}));});
-  nav.appendChild(h('button',{text:'Sair',onclick:async function(){try{await api('DELETE','/admin/session');}catch(e){}S.token=null;renderLogin();}}));
+  nav.appendChild(h('button',{text:'Sair',onclick:async function(){try{await api('DELETE','/admin/session');}catch(e){}S.token=null;save();renderLogin();}}));
   app.appendChild(h('div',{class:'wrap'},nav,h('main',{id:'main'})));renderSection();
 }
 function renderLogin(){
   clear(app);var key=h('input',{type:'password',autocomplete:'off',placeholder:'kyk_…'}),otp=h('input',{type:'text',inputmode:'numeric',maxlength:'6',autocomplete:'one-time-code',placeholder:'000000'}),msg=h('p',{class:'note'});
   var btn=h('button',{class:'b',text:'Entrar',onclick:async function(){btn.disabled=true;try{var r=await api('POST','/admin/session',{apiKey:key.value.trim(),otp:otp.value.trim()});key.value='';S.token=r.token;S.user=r.user;await loadLists();renderApp();}catch(e){msg.textContent=e.message;}btn.disabled=false;}});
-  app.appendChild(h('div',{class:'login'},h('div',{class:'card'},h('h2',{text:'Kiryat Identity & Trust',style:'font-size:18px'}),h('p',{class:'d',text:'Acesso administrativo: chave de API + código TOTP. A sessão expira por inatividade e fica apenas na memória desta aba.'}),h('label',{text:'Chave de API'}),key,h('label',{text:'Código TOTP (6 dígitos)'}),otp,btn,msg)));
+  app.appendChild(h('div',{class:'login'},h('div',{class:'card'},h('h2',{text:'Kiryat Identity & Trust',style:'font-size:18px'}),h('p',{class:'d',text:'Acesso administrativo: chave de API + código TOTP. A sessão expira por inatividade, continua ao recarregar a página e termina ao fechar esta aba.'}),h('label',{text:'Chave de API'}),key,h('label',{text:'Código TOTP (6 dígitos)'}),otp,btn,msg)));
 }
-renderLogin();
+// Ao recarregar: retoma a sessão guardada se o servidor ainda a aceitar; senão, apaga e pede login.
+(async function(){
+  var sv=saved();
+  if(!sv||typeof sv.token!=='string'){renderLogin();return;}
+  S.token=sv.token;
+  try{
+    var me=await api('GET','/admin/me');S.user={id:me.id,name:me.name,role:me.role};
+    if(typeof sv.section==='string'&&SECTIONS[sv.section])S.section=sv.section;
+    if(typeof sv.sel==='string')S.sel=sv.sel;
+    await loadLists();renderApp();
+  }catch(e){S.token=null;save();renderLogin();}
+})();
 })();
 </script>
 </body>

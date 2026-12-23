@@ -14,10 +14,10 @@ Base `/api/v1`. OpenAPI 3.1 em `/api/v1/openapi.json` (gerado da mesma tabela de
 - Reservas sem relatório publicado respondem `no_published_report` e a mensagem "NÃO estão confirmadas"; sem fonte de preço, `marketPrice: null`.
 
 ## Administração (`/api/v1/admin/*`)
-`POST /admin/session` (chave de API + TOTP → `kses_…`), depois `Authorization: Bearer`. Sessão: 15 min de inatividade, 4 h máx., presa ao IP. Ações críticas (revogar, suspender, publicar manifesto/reservas, selo, usuários) exigem **OTP novo** em `X-Kiryat-OTP`. Papéis: viewer, operator, publisher, admin. Toda ação é auditada (cadeia de hashes).
+`POST /admin/session` (chave de API + TOTP → `kses_…`), depois `Authorization: Bearer`. Sessão: 8 h de inatividade, 8 h máx. (ajustável por `KIRYAT_SESSION_IDLE_MINUTES` / `KIRYAT_SESSION_MAX_HOURS`), presa ao IP. Ações críticas (revogar, suspender, publicar manifesto/reservas, selo, usuários) exigem **OTP novo** em `X-Kiryat-OTP`. Papéis: viewer, operator, publisher, admin. Toda ação é auditada (cadeia de hashes).
 
 ## Painel
-`GET /admin` — HTML único autocontido (CSP por hash; sem CDN de layout; fontes do Google como melhoria progressiva). Credenciais ficam só em memória da aba.
+`GET /admin` — HTML único autocontido (CSP por hash; sem CDN de layout; fontes do Google como melhoria progressiva). A chave de API fica só em memória; o token de sessão fica no `sessionStorage` da aba (continua ao recarregar, some ao fechar a aba).
 
 ## Mapeamento para o Explorer
 Rotas do Explorer podem delegar para `/api/v1/tokens/{rede}/{endereço}/…` ou montar este serviço sob `basePath`. Integração real: **pendente**.

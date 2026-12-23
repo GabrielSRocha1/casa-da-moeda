@@ -22,7 +22,8 @@ const KEY_RE = /^kyk_([0-9a-f]{12})_([0-9a-f]{48})$/;
 
 export class AuthService {
   #fails = new Map();
-  constructor({ store, audit, clock, dataKey, maxFailures = 5, lockMs = 15 * 60_000, sessionIdleMs = 15 * 60_000, sessionMaxMs = 4 * 3600_000, bindIp = true }) {
+  constructor({ store, audit, clock, dataKey, maxFailures = 5, lockMs = 15 * 60_000, sessionIdleMs = 8 * 3600_000, sessionMaxMs = 8 * 3600_000, bindIp = true }) {
+    if (!(sessionIdleMs > 0) || !(sessionMaxMs > 0)) throw new Error('sessionIdleMs e sessionMaxMs devem ser números positivos.');
     Object.assign(this, { store, audit, clock, dataKey, maxFailures, lockMs, sessionIdleMs, sessionMaxMs, bindIp });
   }
   #now() { return new Date(this.clock()).toISOString(); }
@@ -106,7 +107,7 @@ export class AuthService {
     const now = this.clock();
     this.store.put('sessions', sha256Hex(token), { userId: user.id, ip, createdAt: now, lastSeen: now });
     this.audit.record({ actor: user.id, action: 'auth.login', ip });
-    return { token, user, expiresInSeconds: this.sessionIdleMs / 1000, stepUpPermissions: STEP_UP_PERMISSIONS };
+    return { token, user, expiresInSeconds: Math.min(this.sessionIdleMs, this.sessionMaxMs) / 1000, stepUpPermissions: STEP_UP_PERMISSIONS };
   }
   logout(token, actor) { this.store.remove('sessions', sha256Hex(token)); this.audit.record({ actor, action: 'auth.logout' }); }
 

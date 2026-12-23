@@ -32,6 +32,7 @@ npm start                                            # http://127.0.0.1:8787 —
 | `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
 | `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko,kiryat-scan`. Sem fonte não existe preço de mercado. `kiryat-scan` (exige `KIRYAT_SCAN_URL`) lê o motor de preço do Scan — preço calculado em pool conferido na rede — e só o aceita no estado `PRICE_AVAILABLE`. |
 | `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |
+| `KIRYAT_SESSION_IDLE_MINUTES`, `KIRYAT_SESSION_MAX_HOURS` | Duração da sessão do painel: tempo sem uso e tempo total desde o login. Padrão: 480 min e 8 h. A sessão continua presa ao IP do login. |
 | `KIRYAT_SERVICE_JWT_KEY_FILE` + `KIRYAT_PUBLIC_URL` | Ligam a autenticação servidor-servidor (as duas juntas). A chave é Ed25519, **diferente** da de manifestos; a URL é o endereço público (https em produção). |
 | `KIRYAT_REQUIRE_TLS` | Em produção `/oauth/token` e `/api/v1/service/*` só aceitam HTTPS (padrão ligado; `0` desliga). Fora de produção, `1` liga. |
 | `KIRYAT_STORAGE_*`, `KIRYAT_IPFS_*`, `KIRYAT_HTTP_PUT_*` | Destinos para publicar logo/metadados (mínimo 2 para redundância). |

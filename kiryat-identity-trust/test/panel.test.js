@@ -54,6 +54,10 @@ async function openPanel(app, storage, { ip = '10.0.0.1', window = {} } = {}) {
   return { root, errors, click, button, settle, text: () => root.textContent };
 }
 
+const TABS = ['reg', 'dom', 'wal', 'man', 'sit', 'ver'];
+const openTab = (p, id) => p.click(p.root.find((n) => n.tag === 'button' && n.attrs['data-tab'] === id));
+const issuerRows = (p) => p.root.findAll((n) => n.tag === 'tr' && n.className.startsWith('click'));
+
 async function loginInPanel(p, user, clock) {
   const inputs = p.root.findAll((n) => n.tag === 'input');
   inputs[0].value = user.apiKey; inputs[1].value = totpAt(user.totpSecret, clock.now);
@@ -85,8 +89,22 @@ test('Painel: com emissor cadastrado a seção Emissores mostra a tabela e as a�
   assert.match(table.textContent, /Emissor Teste/);
   assert.deepEqual(ctx.k.issuers.list()[0].authorizedNetworks, ['solana']);
   assert.ok(p.root.find((n) => n.attrs.id === 'res'), 'cartão de resultado presente');
-  assert.equal(p.root.findAll((n) => n.tag === 'button' && n.textContent === 'Executar').length, 8, 'ações da seção presentes');
+  // As etapas ficam em abas; o resultado da última ação continua visível em todas elas.
+  assert.deepEqual(p.root.find((n) => n.className === 'tabs').children.map((n) => n.textContent), ['1Registrar emissor', '2Domínio', '3Carteira', '4Manifesto', 'Suspender / revogar', 'Consultar']);
+  let total = 0; const perTab = {};
+  for (const id of TABS) {
+    await openTab(p, id);
+    assert.equal(p.root.find((n) => n.tag === 'button' && n.attrs['data-tab'] === id).className, 'on');
+    perTab[id] = p.root.findAll((n) => n.tag === 'button' && n.textContent === 'Executar').length; total += perTab[id];
+    assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /Emissor Teste/, 'resultado mantido na aba ' + id);
+    assert.equal(p.root.findAll((n) => n.attrs.id === 'res').length, 1);
+  }
+  assert.deepEqual(perTab, { reg: 1, dom: 2, wal: 0, man: 1, sit: 3, ver: 1 }); assert.equal(total, 8);
+  await openTab(p, 'wal');
   assert.ok(p.button('Gerar mensagem para assinar'), 'formulário único de carteira presente');
+  // Trocar de seção limpa o resultado; voltar mantém a aba em que estava.
+  await p.click(p.button('Tokens')); assert.equal(p.root.find((n) => n.attrs.id === 'res').textContent, '—');
+  await p.click(p.button('Emissores')); assert.equal(p.root.find((n) => n.tag === 'button' && n.attrs['data-tab'] === 'wal').className, 'on');
 });
 
 test('Painel: recarregar a página mantém a sessão e a seção; aba nova pede login; Sair apaga o token', async () => {
@@ -134,6 +152,7 @@ async function panelWithIssuer(window) {
   return { ctx, app, p, issuer };
 }
 async function generate(p, issuer, address) {
+  await openTab(p, 'wal');
   const card = cardOf(p, 'Verificar carteira do emissor (Solana)');
   card.find((n) => n.tag === 'select').value = issuer.id;
   card.findAll((n) => n.tag === 'input')[0].value = address;
@@ -143,7 +162,9 @@ async function generate(p, issuer, address) {
 
 test('Painel: os cinco formulários de carteira viraram um só, sem campo de rede', async () => {
   const { p } = await panelWithIssuer({});
-  for (const t of ['Adicionar carteira institucional', 'Criar desafio de assinatura da carteira', 'Verificar carteira por assinatura (Solana)', 'Atestar carteira manualmente (EVM)', 'Cadastrar chave pública Ed25519']) assert.equal(cardOf(p, t), null, t);
+  for (const id of TABS) { await openTab(p, id);
+    for (const t of ['Adicionar carteira institucional', 'Criar desafio de assinatura da carteira', 'Verificar carteira por assinatura (Solana)', 'Atestar carteira manualmente (EVM)', 'Cadastrar chave pública Ed25519']) assert.equal(cardOf(p, t), null, t); }
+  await openTab(p, 'wal');
   const card = cardOf(p, 'Verificar carteira do emissor (Solana)');
   assert.deepEqual(card.findAll((n) => n.tag === 'label').map((n) => n.textContent), ['Emissor', 'Endereço da carteira', 'Rótulo (opcional)']);
 });
@@ -228,16 +249,23 @@ test('Painel: dados do emissor ficam visíveis (domínio, registro TXT, carteira
   ctx.k.issuers.addWallet(issuer.id, { network: 'solana', address: w.address, label: 'principal' }, 'test');
   await p.click(p.button('Atualizar listas'));
   assert.deepEqual(p.errors, []);
-  // Único emissor: já vem escolhido, sem clicar em nada.
+  // Os dados ficam recolhidos; a seta da linha abre e fecha.
+  assert.equal(p.root.find((n) => n.attrs.id === 'issuer-detail'), null, 'recolhido por padrão');
+  assert.ok(issuerRows(p)[0].find((n) => n.className === 'chev'), 'seta na linha do emissor');
+  await p.click(issuerRows(p)[0]);
+  assert.equal(issuerRows(p)[0].className, 'click open');
   const det = p.root.find((n) => n.attrs.id === 'issuer-detail');
-  assert.ok(det, 'cartão de dados do emissor presente');
+  assert.ok(det, 'dados do emissor abertos');
+  assert.equal(p.root.find((n) => n.tag === 'tr' && n.className === 'detail').children[0].attrs.colspan, '5', 'abre dentro da tabela, logo abaixo da linha');
   const token = ctx.k.issuers.get(issuer.id).officialDomains[0].challengeToken;
-  assert.match(det.textContent, /Dados do emissor: Emissor Teste/);
   assert.ok(det.textContent.includes('_kiryat.exemplo.com  →  kiryat-verify=' + token), 'mostra o registro TXT a publicar');
   assert.ok(det.textContent.includes(w.address)); assert.match(det.textContent, /ainda não assinada/);
   assert.match(det.textContent, /Falta: verificar o domínio .*; assinar com a carteira/);
-  assert.match(p.root.find((n) => n.tag === 'table').textContent, /0 de 10 de 1/, 'colunas de domínios e carteiras na lista');
-  for (const sel of p.root.findAll((n) => n.tag === 'select')) assert.equal(sel.value, issuer.id, 'emissor já preenchido');
+  assert.match(issuerRows(p)[0].textContent, /0 de 10 de 1/, 'colunas de domínios e carteiras na lista');
+  await p.click(issuerRows(p)[0]);
+  assert.equal(p.root.find((n) => n.attrs.id === 'issuer-detail'), null, 'segundo clique recolhe');
+  await p.click(issuerRows(p)[0]);
+  for (const id of ['dom', 'wal', 'man', 'sit', 'ver']) { await openTab(p, id); for (const sel of p.root.findAll((n) => n.tag === 'select')) assert.equal(sel.value, issuer.id, 'emissor já preenchido na aba ' + id); }
   assert.ok(!p.text().includes('token de trabalho'), 'seletor de token não aparece em Emissores');
 
   // Depois de assinar, o cartão passa a mostrar a carteira provada e deixa de pedir a assinatura.
@@ -245,7 +273,7 @@ test('Painel: dados do emissor ficam visíveis (domínio, registro TXT, carteira
   card.findAll((n) => n.tag === 'input')[2].value = w.sign(message);
   await p.click(p.button('Verificar assinatura colada'));
   const after = p.root.find((n) => n.attrs.id === 'issuer-detail').textContent;
-  assert.match(after, /assinatura da carteira/); assert.match(after, /Falta: verificar o domínio[^;]*\.$|Falta: verificar o domínio[^;]*\.Domínios/);
+  assert.match(after, /assinatura da carteira/); assert.match(after, /Falta: verificar o domínio[^;]*\.Domínios/);
 });
 
 test('Painel: com dois emissores nenhum vem escolhido; clicar na linha abre os dados daquele emissor e sobrevive ao F5', async () => {
@@ -258,11 +286,15 @@ test('Painel: com dois emissores nenhum vem escolhido; clicar na linha abre os d
   await loginInPanel(p, user, ctx.clock);
   await p.click(p.button('Emissores'));
   assert.equal(p.root.find((n) => n.attrs.id === 'issuer-detail'), null);
-  await p.click(p.root.findAll((n) => n.tag === 'tr' && n.className === 'click')[1]);
-  assert.match(p.root.find((n) => n.attrs.id === 'issuer-detail').textContent, /Dados do emissor: Segundo/);
-  assert.ok(p.root.find((n) => n.attrs.id === 'issuer-detail').textContent.includes(b.id));
+  await p.click(issuerRows(p)[1]);
+  assert.deepEqual(issuerRows(p).map((n) => n.className), ['click ', 'click open']);
+  assert.ok(issuerRows(p)[1].textContent.includes(b.id));
+  await openTab(p, 'dom');
   const reloaded = await openPanel(app, tab);
-  assert.match(reloaded.root.find((n) => n.attrs.id === 'issuer-detail').textContent, /Dados do emissor: Segundo/);
+  assert.deepEqual(issuerRows(reloaded).map((n) => n.className), ['click ', 'click open'], 'emissor aberto continua aberto');
+  assert.ok(reloaded.root.find((n) => n.attrs.id === 'issuer-detail'));
+  assert.equal(reloaded.root.find((n) => n.tag === 'button' && n.attrs['data-tab'] === 'dom').className, 'on', 'aba continua a mesma');
+  assert.equal(reloaded.root.find((n) => n.tag === 'select').value, b.id);
 });
 
 test('Painel: escolha de carteira lista Verum, Phantom e Solflare sem repetir; a Verum (assinatura em base64) verifica a carteira', async () => {

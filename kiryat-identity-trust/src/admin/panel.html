@@ -38,6 +38,24 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 #res.err{border-color:var(--er)}#res.ok{border-color:#1f5a46}
 .login{max-width:420px;margin:12vh auto;padding:0 16px}.login .card{padding:20px}.note{color:var(--mu);font-size:12px;margin-top:10px}
 .pill{font-size:12px;color:var(--mu)}
+th{text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+.st.pending{background:#3a2d12;color:var(--wa)}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:0 0 14px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);padding:10px 14px;font:500 13px Inter,sans-serif;cursor:pointer;margin-bottom:-1px;border-radius:8px 8px 0 0}
+.tabs button:hover{color:var(--tx);background:var(--s2)}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--pri);background:var(--s1)}
+.tabs .n{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:99px;background:var(--s2);color:var(--mu);font-size:11px;font-weight:600;margin-right:7px}
+.tabs button.on .n{background:var(--pri);color:#fff}
+.chev{display:inline-block;width:22px;height:22px;line-height:19px;text-align:center;border:1px solid var(--bd);border-radius:6px;margin-right:9px;color:var(--mu);font-size:15px;transition:transform .15s}
+tr.click:hover .chev{color:var(--tx);border-color:var(--pri)}
+tr.open .chev{transform:rotate(90deg);color:#fff;background:var(--pri);border-color:var(--pri)}
+tr.open{background:var(--s2)}
+tr.detail>td{background:var(--bg);padding:6px 16px 16px;border-left:3px solid var(--pri)}
+.sub{font:600 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:16px 0 4px}
+.need,.done{border-radius:8px;padding:9px 12px;font-size:12.5px;margin:10px 0 0}
+.need{background:#3a2d12;color:var(--wa)}.done{background:#12372c;color:var(--ok)}
+.card.res{position:sticky;bottom:0;box-shadow:0 -8px 24px rgba(0,0,0,.45);border-color:#2c3a61}
+.card.res #res{max-height:220px}
 @media(max-width:760px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{width:100%}nav button{width:auto;padding:6px 10px}main{padding:12px}}
 </style>
 </head>
@@ -47,12 +65,12 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 <script>
 (function(){
 'use strict';
-var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',issuerSel:'',run:0,section:'overview'};
+var API='/api/v1', S={token:null,user:null,tokens:[],issuers:[],sel:'',issuerSel:'',issuerOpen:false,tabs:{},result:null,run:0,section:'overview'};
 var app=document.getElementById('app');
 // O token de sessão fica no sessionStorage: sobrevive ao recarregar (F5) e some ao fechar a aba. A chave de API nunca é guardada.
 var SK='kiryat.admin.session';
 function saved(){try{return JSON.parse(sessionStorage.getItem(SK)||'null');}catch(e){return null;}}
-function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel,issuerSel:S.issuerSel}));else sessionStorage.removeItem(SK);}catch(e){}}
+function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel,issuerSel:S.issuerSel,issuerOpen:S.issuerOpen,tabs:S.tabs}));else sessionStorage.removeItem(SK);}catch(e){}}
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
 // Filhos podem vir soltos ou em lista (ex.: as células de uma linha de tabela).
 var kids=[];for(var i=2;i<arguments.length;i++){if(Array.isArray(arguments[i]))kids=kids.concat(arguments[i]);else kids.push(arguments[i]);}
@@ -64,7 +82,9 @@ async function api(method,path,body,otp){
   var r=await fetch(API+path,o);var t=await r.text();var j;try{j=t?JSON.parse(t):null;}catch(e){j={raw:t};}
   if(!r.ok){var er=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));er.code=j&&j.error&&j.error.code;er.details=j&&j.error&&j.error.details;er.status=r.status;throw er;}
   return j;}
-function show(data,isErr){var r=document.getElementById('res');if(!r)return;r.className=isErr?'err':'ok';r.textContent=typeof data==='string'?data:JSON.stringify(data,null,2);r.scrollIntoView({block:'nearest'});}
+// O resultado da última ação fica guardado: continua visível ao trocar de aba ou redesenhar a seção.
+function paintRes(scroll){var r=document.getElementById('res');if(!r)return;var x=S.result;r.className=x?(x.isErr?'err':'ok'):'';r.textContent=!x?'—':typeof x.data==='string'?x.data:JSON.stringify(x.data,null,2);if(scroll&&x)r.scrollIntoView({block:'nearest'});}
+function show(data,isErr){S.result={data:data,isErr:!!isErr};paintRes(true);}
 function tk(){if(!S.sel)throw new Error('Selecione um token no topo da página.');var i=S.sel.indexOf(':');return{network:S.sel.slice(0,i),address:S.sel.slice(i+1)};}
 function tpath(){var t=tk();return '/admin/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address);}
 function csv(v){return v.split(',').map(function(x){return x.trim();}).filter(Boolean);}
@@ -75,16 +95,16 @@ var F=function(name,label,type,extra){var o={name:name,label:label,type:type||'t
 var ISS={name:'issuer',label:'Emissor',type:'issuer'};
 var SECTIONS={
 overview:{title:'Visão geral'},
-issuers:{title:'Emissores',list:'issuers',actions:[
- {t:'Registrar emissor',d:'Cadastro institucional. Verificação aqui é técnica; não é certificação jurídica.',f:[F('name','Nome institucional'),F('legalName','Razão social (opcional)')],run:function(v){return api('POST','/admin/issuers',{name:v.name,legalName:v.legalName||null,authorizedNetworks:['solana']});}},
- {t:'Adicionar domínio oficial',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains',{domain:v.domain});}},
- {t:'Verificar domínio (DNS TXT / well-known)',d:'Publique TXT em _kiryat.<domínio> com kiryat-verify=<challengeToken> (ver detalhes do emissor).',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains/verify',{domain:v.domain});}},
- {custom:'wallet'},
- {t:'Publicar manifesto assinado do emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/manifest/publish',{},o);}},
- {t:'Suspender emissor',crit:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/suspend',{reason:v.reason},o);}},
- {t:'Reativar emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/reinstate',{},o);}},
- {t:'Revogar emissor (irreversível)',crit:true,danger:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/revoke',{reason:v.reason},o);}},
- {t:'Ver emissor (interno)',f:[ISS],run:function(v){return api('GET','/admin/issuers/'+v.issuer);}}]},
+issuers:{title:'Emissores',list:'issuers',tabs:[{id:'reg',n:'1',label:'Registrar emissor'},{id:'dom',n:'2',label:'Domínio'},{id:'wal',n:'3',label:'Carteira'},{id:'man',n:'4',label:'Manifesto'},{id:'sit',label:'Suspender / revogar'},{id:'ver',label:'Consultar'}],actions:[
+ {tab:'reg',t:'Registrar emissor',d:'Cadastro institucional. Verificação aqui é técnica; não é certificação jurídica.',f:[F('name','Nome institucional'),F('legalName','Razão social (opcional)')],run:function(v){return api('POST','/admin/issuers',{name:v.name,legalName:v.legalName||null,authorizedNetworks:['solana']});}},
+ {tab:'dom',t:'Adicionar domínio oficial',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains',{domain:v.domain});}},
+ {tab:'dom',t:'Verificar domínio (DNS TXT / well-known)',d:'Publique TXT em _kiryat.<domínio> com kiryat-verify=<challengeToken> (ver detalhes do emissor).',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains/verify',{domain:v.domain});}},
+ {tab:'wal',custom:'wallet'},
+ {tab:'man',t:'Publicar manifesto assinado do emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/manifest/publish',{},o);}},
+ {tab:'sit',t:'Suspender emissor',crit:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/suspend',{reason:v.reason},o);}},
+ {tab:'sit',t:'Reativar emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/reinstate',{},o);}},
+ {tab:'sit',t:'Revogar emissor (irreversível)',crit:true,danger:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/revoke',{reason:v.reason},o);}},
+ {tab:'ver',t:'Ver emissor (interno)',f:[ISS],run:function(v){return api('GET','/admin/issuers/'+v.issuer);}}]},
 tokens:{title:'Tokens',list:'tokens',actions:[
  {t:'Cadastrar token',d:'Identificador fundamental: rede + endereço do contrato/mint. Nunca nome/símbolo.',f:[F('payload','Token (JSON)','json',{def:'{\n  "issuerId": "",\n  "network": "solana",\n  "address": "",\n  "name": "",\n  "symbol": "",\n  "decimals": 6,\n  "totalSupplyRaw": "0",\n  "website": "https://",\n  "issuerAddress": "",\n  "pricing": {\n    "nominal": {"value": "1", "currency": "USD"},\n    "redemption": {"value": "1", "currency": "USD", "conditions": "", "contractRef": ""}\n  }\n}'})],run:function(v){return api('POST','/admin/tokens',J(v.payload));}},
  {t:'Verificar contrato on-chain e tentar promover',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/verify-contract',{});}},
@@ -155,10 +175,10 @@ function tokenSelector(){
   S.tokens.forEach(function(t){var o=h('option',{value:t.key,text:t.symbol+' · '+t.network+' · '+t.address.slice(0,6)+'…'+t.address.slice(-4)+' ['+t.status+']'});if(t.key===S.sel)o.selected=true;sel.appendChild(o);});
   return sel;
 }
-function renderTable(rows,cols,onclick){
+function renderTable(rows,cols,onclick,opt){opt=opt||{};
   if(!rows.length)return h('p',{class:'pill',text:'Nenhum registro.'});
   var tb=h('table',{},h('thead',{},h('tr',{},cols.map(function(c){return h('th',{text:c[1]});}))));
-  var body=h('tbody');rows.forEach(function(r){var tr=h('tr',{class:onclick?'click':''},cols.map(function(c){var v=c[2]?c[2](r):r[c[0]];var td=h('td');if(v instanceof Node)td.appendChild(v);else td.textContent=v==null?'':String(v);return td;}));if(onclick)tr.addEventListener('click',function(){onclick(r);});body.appendChild(tr);});tb.appendChild(body);return tb;}
+  var body=h('tbody');rows.forEach(function(r){var tr=h('tr',{class:(onclick?'click':'')+(opt.rowClass?' '+opt.rowClass(r):'')},cols.map(function(c){var v=c[2]?c[2](r):r[c[0]];var td=h('td');if(v instanceof Node)td.appendChild(v);else td.textContent=v==null?'':String(v);return td;}));if(onclick)tr.addEventListener('click',function(){onclick(r);});body.appendChild(tr);var ex=opt.expand?opt.expand(r):null;if(ex)body.appendChild(h('tr',{class:'detail'},h('td',{colspan:String(cols.length)},ex)));});tb.appendChild(body);return tb;}
 
 function actionCard(a){
   var vals={},inputs={};
@@ -199,11 +219,11 @@ function issuerDetail(d){
   if(!idOk)falta.push(doms.length?'verificar o domínio (publique o registro TXT abaixo e use "Verificar domínio")':'adicionar e verificar o domínio oficial');
   if(!sigOk)falta.push(ws.length?'assinar com a carteira (formulário "Verificar carteira do emissor")':'informar e assinar a carteira do emissor');
   var st=d.verification.status;
-  return h('div',{class:'card',id:'issuer-detail'},h('h3',{text:'Dados do emissor: '+d.name}),
-    h('p',{class:'d'},'ID ',h('span',{class:'mono',text:d.id}),' · Situação: ',statusTag(st),' · Rede: solana'+(d.legalName?' · Razão social: '+d.legalName:'')),
-    h('p',{class:'d',text:(st==='suspended'||st==='revoked')?'Emissor '+st+'.':falta.length?'Falta: '+falta.join('; ')+'.':'Nada pendente: emissor verificado tecnicamente.'}),
-    h('label',{text:'Domínios'}),renderTable(doms,[['domain','Domínio'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Como foi verificado',function(r){return r.verification.method||'—';}],['t','Registro TXT a publicar',function(r){return r.verification.status==='verified'?'—':h('span',{class:'mono',text:'_kiryat.'+r.domain+'  →  kiryat-verify='+r.challengeToken});}]]),
-    h('label',{text:'Carteiras'}),renderTable(ws,[['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['label','Rótulo'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Prova',function(r){var m=r.verification.method;return m==='challenge_signature'?'assinatura da carteira':m==='manual_evidence'?'atestado manual (não vale para verificar token)':'ainda não assinada';}]]));
+  return h('div',{id:'issuer-detail'},
+    h('p',{class:(st==='technically_verified'?'done':'need'),text:(st==='suspended'||st==='revoked')?'Emissor '+st+'.':falta.length?'Falta: '+falta.join('; ')+'.':'Nada pendente: emissor verificado tecnicamente.'}),
+    h('p',{class:'sub',text:'Domínios'}),renderTable(doms,[['domain','Domínio'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Como foi verificado',function(r){return r.verification.method||'—';}],['t','Registro TXT a publicar',function(r){return r.verification.status==='verified'?'—':h('span',{class:'mono',text:'_kiryat.'+r.domain+'  →  kiryat-verify='+r.challengeToken});}]]),
+    h('p',{class:'sub',text:'Carteiras'}),renderTable(ws,[['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['label','Rótulo'],['s','Situação',function(r){return statusTag(r.verification.status);}],['m','Prova',function(r){var m=r.verification.method;return m==='challenge_signature'?'assinatura da carteira':m==='manual_evidence'?'atestado manual (não vale para verificar token)':'ainda não assinada';}]]),
+    d.legalName?h('p',{class:'note',text:'Razão social: '+d.legalName}):null);
 }
 
 /* ---- Carteira do emissor: cadastro + desafio + assinatura num formulário só (rede Solana) ---- */
@@ -291,18 +311,28 @@ async function renderSection(){
   }
   if(sec.list==='tokens')main.appendChild(h('div',{class:'card'},h('h3',{text:'Tokens registrados'}),renderTable(S.tokens,[['symbol','Símbolo'],['name','Nome'],['network','Rede'],['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['status','Status',function(r){return statusTag(r.status);}],['contract','Contrato'],['metadata','Metadados'],['openFlags','Alertas']],function(r){S.sel=r.key;renderSection();})));
   if(sec.list==='issuers'){
-    main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),h('p',{class:'d',text:'Clique num emissor para ver os dados dele (domínios, carteiras e o que falta). O emissor escolhido já vem preenchido nos formulários abaixo.'}),renderTable(S.issuers,[['name','Nome',function(r){return (r.id===S.issuerSel?'▸ ':'')+r.name;}],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['domains','Domínios verificados',function(r){var d=r.domains||[];return d.filter(function(x){return x.status==='verified';}).length+' de '+d.length;}],['wallets','Carteiras verificadas',function(r){var w=r.wallets||[];return w.filter(function(x){return x.status==='verified'&&x.method==='challenge_signature';}).length+' de '+w.length;}]],function(r){S.issuerSel=r.id;renderSection();})));
-    if(S.issuerSel){try{var det=await api('GET','/admin/issuers/'+S.issuerSel);if(run!==S.run)return;main.appendChild(issuerDetail(det));}catch(e){if(run!==S.run)return;S.issuerSel='';}}
+    var det=null;
+    if(S.issuerSel&&S.issuerOpen){try{det=await api('GET','/admin/issuers/'+S.issuerSel);}catch(e){S.issuerSel='';S.issuerOpen=false;}if(run!==S.run)return;}
+    main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),h('p',{class:'d',text:'Clique na seta para abrir ou fechar os dados do emissor (domínios, carteiras e o que falta). O emissor marcado já vem preenchido nas abas abaixo.'}),
+      renderTable(S.issuers,[['name','Nome',function(r){return h('span',{},h('span',{class:'chev',text:'›'}),r.name);}],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['domains','Domínios verificados',function(r){var d=r.domains||[];return d.filter(function(x){return x.status==='verified';}).length+' de '+d.length;}],['wallets','Carteiras verificadas',function(r){var w=r.wallets||[];return w.filter(function(x){return x.status==='verified'&&x.method==='challenge_signature';}).length+' de '+w.length;}]],
+        function(r){if(S.issuerSel===r.id)S.issuerOpen=!S.issuerOpen;else{S.issuerSel=r.id;S.issuerOpen=true;}renderSection();},
+        {rowClass:function(r){return r.id===S.issuerSel&&det?'open':'';},expand:function(r){return r.id===S.issuerSel&&det?issuerDetail(det):null;}})));
   }
-  if(sec.list==='listings'){try{var l=await api('GET','/admin/listings?limit=100');main.appendChild(h('div',{class:'card'},h('h3',{text:'Solicitações'}),renderTable(l.data,[['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['platform','Plataforma'],['tokenKey','Token'],['status','Status',function(r){return statusTag(r.status);}],['integrationTest','Teste de integração',function(r){return r.integrationTest.status;}]])));}catch(e){}}
-  (sec.actions||[]).forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():actionCard(a));});
-  main.appendChild(h('div',{class:'card'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));
+  var acts=sec.actions||[];
+  if(sec.tabs){
+    var curTab=S.tabs[S.section];if(!sec.tabs.some(function(t){return t.id===curTab;}))curTab=sec.tabs[0].id;
+    var bar=h('div',{class:'tabs',role:'tablist'});
+    sec.tabs.forEach(function(t){bar.appendChild(h('button',{class:t.id===curTab?'on':'','data-tab':t.id,role:'tab',onclick:function(){S.tabs[S.section]=t.id;renderSection();}},t.n?h('span',{class:'n',text:t.n}):null,t.label));});
+    main.appendChild(bar);acts=acts.filter(function(a){return a.tab===curTab;});
+  }
+  acts.forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():actionCard(a));});
+  main.appendChild(h('div',{class:'card res'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));paintRes(false);
 }
 
 function renderApp(){
   clear(app);
   var nav=h('nav',{},h('h1',{text:'Kiryat Identity & Trust'},h('small',{text:S.user.name+' · '+S.user.role})));
-  Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){S.section=k;renderApp();}}));});
+  Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){if(S.section!==k)S.result=null;S.section=k;renderApp();}}));});
   nav.appendChild(h('button',{text:'Sair',onclick:async function(){try{await api('DELETE','/admin/session');}catch(e){}S.token=null;save();renderLogin();}}));
   app.appendChild(h('div',{class:'wrap'},nav,h('main',{id:'main'})));renderSection();
 }
@@ -319,7 +349,7 @@ function renderLogin(){
   try{
     var me=await api('GET','/admin/me');S.user={id:me.id,name:me.name,role:me.role};
     if(typeof sv.section==='string'&&SECTIONS[sv.section])S.section=sv.section;
-    if(typeof sv.sel==='string')S.sel=sv.sel;if(typeof sv.issuerSel==='string')S.issuerSel=sv.issuerSel;
+    if(typeof sv.sel==='string')S.sel=sv.sel;if(typeof sv.issuerSel==='string')S.issuerSel=sv.issuerSel;S.issuerOpen=sv.issuerOpen===true;if(sv.tabs&&typeof sv.tabs==='object')for(var tk0 in sv.tabs)if(typeof sv.tabs[tk0]==='string')S.tabs[tk0]=sv.tabs[tk0];
     await loadLists();renderApp();
   }catch(e){S.token=null;save();renderLogin();}
 })();

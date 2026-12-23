@@ -41,6 +41,13 @@
 - **Testes:** `npm test` 191/191 (2 novos: lista sem repetição + Verum simulada verifica a carteira; recusa do usuário não verifica nada).
 - **Não testado:** Verum Wallet real (extensão ou celular) — só carteira simulada conforme o guia.
 
+## 2026-12-23 — Kiryat Ident: seção Emissores em abas, dados do emissor recolhíveis
+- **Pedido do responsável:** estilizar a página; dados do emissor abrindo pela seta da linha; cada etapa do cadastro numa aba de um menu horizontal; resultado reaproveitado em todas as abas.
+- **Painel (`src/admin/panel.html`):** `SECTIONS.issuers.tabs` + `tab` em cada ação (mecanismo genérico; outras seções continuam sem abas); `renderTable` aceita linha expansível (`opt.expand`, `opt.rowClass`), usada para abrir `issuerDetail()` logo abaixo da linha, recolhido por padrão; resultado guardado em `S.result` (`paintRes`), mantido ao trocar de aba e limpo ao trocar de seção; aba e emissor aberto sobrevivem ao F5. Estilo: abas numeradas, seta, cabeçalhos de tabela, faixa "Falta: …", etiqueta `pending`, cartão de resultado fixo no rodapé.
+- **Servidor:** nada mudou.
+- **Testes:** `npm test` 191/191 (testes do painel adaptados: abas, resultado mantido, abrir/fechar pela seta).
+- **Conferência visual:** painel aberto no Edge sem interface (servidor local com dados de exemplo em memória) e capturas conferidas nas abas Registrar e Carteira. Cliques e carteira real não foram exercitados em navegador.
+
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
 - **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).

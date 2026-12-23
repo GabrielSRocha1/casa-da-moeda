@@ -8,6 +8,7 @@ Projeto sem tags/versões git — referência é **data + commit**.
 - **Kiryat Ident — sessão do painel passa a durar 8 h** (antes: 15 min sem uso, 4 h no total). Ajustável por `KIRYAT_SESSION_IDLE_MINUTES` e `KIRYAT_SESSION_MAX_HOURS`. Continua presa ao IP do login e as ações críticas continuam pedindo OTP novo. Recarregar a página (F5) não desloga mais; fechar a aba continua pedindo login. Ainda não publicado na VPS.
 
 - **Correção ERR-024:** painel do Kiryat Ident ficava em branco depois do primeiro emissor ou token cadastrado (as tabelas não eram desenhadas). O cadastro era gravado normalmente.
+- **Kiryat Ident — verificação de carteira do emissor num formulário só (Solana):** o painel cadastra a carteira, gera a mensagem e confere a assinatura sem redigitar nada; assina com Phantom/Solflare em um clique ou colando a assinatura (base58 ou base64). Saíram do painel "Atestar carteira manualmente (EVM)" e "Cadastrar chave pública Ed25519"; a API não mudou. Novo `npm run sign:challenge` para assinar com arquivo de chave. Assinatura com extensão real ainda não conferida.
 
 ## 2026-12-22
 - **Produção:** integração Kiryat publicada em `kiryatbit.com` (41 commits, migrations 0014/0015 aditivas). **Correção ERR-023:** chave do cliente do Ident colada em uma linha é aceita, e chave inválida não derruba mais o site.

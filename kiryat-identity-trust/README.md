@@ -126,6 +126,20 @@ Programas de cofre reconhecidos: `verum_protocol` em mainnet e devnet (`src/chai
 Estado real em 2026-12-22: BDC, VRC e ESCT conferem com a rede, mas **nenhum está verificado** — falta o responsável
 verificar o domínio e assinar o desafio com as carteiras que controlam os tokens (ver a verificação ao vivo).
 
+## Passo a passo no painel (rede Solana)
+
+1. **Emissores → Registrar emissor**: nome (e razão social, opcional). A rede é sempre `solana`.
+2. **Adicionar domínio oficial** e **Verificar domínio**: publique o TXT `_kiryat.<domínio>` com `kiryat-verify=<challengeToken>` (o token aparece em "Ver emissor").
+3. **Verificar carteira do emissor (Solana)** — um formulário só: escolha o emissor, informe o endereço e clique em "Gerar mensagem para assinar". O painel cadastra a carteira e gera a mensagem (vale 15 min). Depois:
+   - com Phantom ou Solflare no navegador: "Assinar com a carteira do navegador" (a conta ativa na extensão precisa ser a carteira informada);
+   - sem extensão: assine fora e cole a assinatura (base58 ou base64) em "Verificar assinatura colada".
+4. **Tokens → Cadastrar token**, selecione o token no topo e use **Verificar contrato on-chain e tentar promover**.
+
+Carteira que só existe como arquivo de chave da Solana (JSON com 64 números): salve a mensagem num arquivo de texto e rode, no computador onde a chave está,
+`npm run sign:challenge -- <chave.json> <mensagem.txt>`. O comando não usa rede, confere que a chave é da carteira pedida na mensagem e imprime só a assinatura.
+
+A API continua aceitando os passos separados (`/wallets`, `/wallets/challenge`, `/wallets/verify-signature`, `/wallets/attest`, `/keys`); só o painel foi simplificado.
+
 ## Hospedagem
 
 Precisa de **processo residente com disco persistente** (VPS, contêiner com volume): o registro é um arquivo JSON regravado a

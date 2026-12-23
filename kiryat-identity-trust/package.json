@@ -16,7 +16,8 @@
     "smoke": "node scripts/smoke-live.js",
     "e2e:live": "node scripts/e2e-live.js",
     "e2e:service": "node scripts/e2e-service-auth.js",
-    "smoke:proofs": "node scripts/smoke-control-proofs.js"
+    "smoke:proofs": "node scripts/smoke-control-proofs.js",
+    "sign:challenge": "node scripts/sign-wallet-challenge.js"
   },
   "license": "UNLICENSED",
   "private": true

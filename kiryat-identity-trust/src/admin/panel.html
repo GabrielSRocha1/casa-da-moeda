@@ -76,14 +76,10 @@ var ISS={name:'issuer',label:'Emissor',type:'issuer'};
 var SECTIONS={
 overview:{title:'Visão geral'},
 issuers:{title:'Emissores',list:'issuers',actions:[
- {t:'Registrar emissor',d:'Cadastro institucional. Verificação aqui é técnica; não é certificação jurídica.',f:[F('name','Nome institucional'),F('legalName','Razão social (opcional)'),F('authorizedNetworks','Redes autorizadas (csv: solana,ethereum)')],run:function(v){return api('POST','/admin/issuers',{name:v.name,legalName:v.legalName||null,authorizedNetworks:csv(v.authorizedNetworks||'')});}},
+ {t:'Registrar emissor',d:'Cadastro institucional. Verificação aqui é técnica; não é certificação jurídica.',f:[F('name','Nome institucional'),F('legalName','Razão social (opcional)')],run:function(v){return api('POST','/admin/issuers',{name:v.name,legalName:v.legalName||null,authorizedNetworks:['solana']});}},
  {t:'Adicionar domínio oficial',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains',{domain:v.domain});}},
  {t:'Verificar domínio (DNS TXT / well-known)',d:'Publique TXT em _kiryat.<domínio> com kiryat-verify=<challengeToken> (ver detalhes do emissor).',f:[ISS,F('domain','Domínio')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/domains/verify',{domain:v.domain});}},
- {t:'Adicionar carteira institucional',f:[ISS,F('network','Rede'),F('address','Endereço'),F('label','Rótulo')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets',{network:v.network,address:v.address,label:v.label||null});}},
- {t:'Criar desafio de assinatura da carteira',f:[ISS,F('network','Rede'),F('address','Endereço')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/challenge',{network:v.network,address:v.address});}},
- {t:'Verificar carteira por assinatura (Solana)',f:[ISS,F('network','Rede'),F('address','Endereço'),F('signature','Assinatura (base64)')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/verify-signature',{network:v.network,address:v.address,signature:v.signature});}},
- {t:'Atestar carteira manualmente (EVM)',d:'Exige evidência; fica marcado como manual_evidence publicamente.',f:[ISS,F('network','Rede'),F('address','Endereço'),F('evidence','Evidência (JSON: txHash|uri, description)','json')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/wallets/attest',{network:v.network,address:v.address,evidence:J(v.evidence)});}},
- {t:'Cadastrar chave pública Ed25519',f:[ISS,F('pem','PEM da chave pública','textarea')],run:function(v){return api('POST','/admin/issuers/'+v.issuer+'/keys',{publicKeyPem:v.pem});}},
+ {custom:'wallet'},
  {t:'Publicar manifesto assinado do emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/manifest/publish',{},o);}},
  {t:'Suspender emissor',crit:true,f:[ISS,F('reason','Motivo')],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/suspend',{reason:v.reason},o);}},
  {t:'Reativar emissor',crit:true,f:[ISS],run:function(v,o){return api('POST','/admin/issuers/'+v.issuer+'/reinstate',{},o);}},
@@ -194,6 +190,58 @@ function actionCard(a){
   card.appendChild(btn);return card;
 }
 
+/* ---- Carteira do emissor: cadastro + desafio + assinatura num formulário só (rede Solana) ---- */
+function walletProvider(){var w=typeof window!=='undefined'?window:{};return (w.phantom&&w.phantom.solana)||w.solflare||w.solana||null;}
+function toB64(bytes){var s='';for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s);}
+function walletCard(){
+  var cur=null;
+  var iss=h('select',{},h('option',{value:'',text:'— emissor —'}));S.issuers.forEach(function(i){iss.appendChild(h('option',{value:i.id,text:i.name+' ['+i.status+']'}));});
+  var addr=h('input',{type:'text',autocomplete:'off',spellcheck:'false'}),label=h('input',{type:'text',autocomplete:'off'});
+  var step=h('div');
+  var card=h('div',{class:'card'},h('h3',{text:'Verificar carteira do emissor (Solana)'}),
+    h('p',{class:'d',text:'Prova que o emissor controla a carteira que é autoridade do token. Informe os dados uma vez: o painel cadastra a carteira, gera a mensagem e confere a assinatura.'}),
+    h('div',{class:'row'},h('div',{},h('label',{text:'Emissor'}),iss),h('div',{},h('label',{text:'Endereço da carteira'}),addr),h('div',{},h('label',{text:'Rótulo (opcional)'}),label)));
+  function fail(e){show((e.code?e.code+': ':'')+e.message+(e.details?'\n'+JSON.stringify(e.details,null,2):''),true);}
+  async function verify(signature){
+    var r=await api('POST','/admin/issuers/'+cur.issuer+'/wallets/verify-signature',{network:'solana',address:cur.address,signature:signature});
+    var w=(r.wallets||[]).filter(function(x){return x.address===cur.address;})[0];
+    var out={carteira:cur.address,verificacao:w?w.verification:null,emissor:r.verification.status};
+    if(r.verification.status!=='technically_verified')out.falta='Carteira verificada. O emissor ainda precisa do domínio verificado (ou atestado de identidade aprovado).';
+    await loadLists();await renderSection();show(out,false);
+  }
+  var gen=h('button',{class:'b',text:'Gerar mensagem para assinar',onclick:async function(){
+    gen.disabled=true;
+    try{
+      var a=addr.value.trim();if(!iss.value||!a)throw new Error('Escolha o emissor e informe o endereço da carteira.');
+      try{await api('POST','/admin/issuers/'+iss.value+'/wallets',{network:'solana',address:a,label:label.value.trim()||null});}catch(e){if(e.code!=='WALLET_EXISTS')throw e;}
+      var c=await api('POST','/admin/issuers/'+iss.value+'/wallets/challenge',{network:'solana',address:a});
+      cur={issuer:iss.value,address:a,message:c.message};
+      clear(step);
+      var msg=h('textarea',{readonly:'readonly',spellcheck:'false'});msg.value=c.message;
+      step.appendChild(h('label',{text:'Mensagem a assinar (válida até '+c.expiresAt+'). Assine exatamente este texto.'}));step.appendChild(msg);
+      var p=walletProvider();
+      if(p){var wb=h('button',{class:'b',text:'Assinar com a carteira do navegador',onclick:async function(){
+        wb.disabled=true;
+        try{
+          var conn=await p.connect();var pk=(conn&&conn.publicKey)||p.publicKey;var who=pk?pk.toString():'';
+          if(who!==cur.address)throw new Error('A carteira conectada no navegador ('+(who||'nenhuma')+') não é a carteira informada ('+cur.address+'). Troque a conta na extensão e tente de novo.');
+          var sg=await p.signMessage(new TextEncoder().encode(cur.message),'utf8');
+          await verify(toB64(sg.signature||sg));
+        }catch(e){fail(e);}
+        wb.disabled=false;}});step.appendChild(wb);}
+      else step.appendChild(h('p',{class:'note',text:'Nenhuma carteira de navegador encontrada (Phantom, Solflare). Assine a mensagem fora do painel e cole a assinatura abaixo.'}));
+      var sig=h('input',{type:'text',autocomplete:'off',spellcheck:'false',placeholder:'base58 ou base64'});
+      var vb=h('button',{class:'b sec',text:'Verificar assinatura colada',onclick:async function(){
+        vb.disabled=true;
+        try{if(!sig.value.trim())throw new Error('Cole a assinatura.');await verify(sig.value.trim());}catch(e){fail(e);}
+        vb.disabled=false;}});
+      step.appendChild(h('label',{text:'Ou cole a assinatura'}));step.appendChild(sig);step.appendChild(vb);
+      show('Mensagem gerada. Assine com a carteira '+a+'.',false);
+    }catch(e){fail(e);}
+    gen.disabled=false;}});
+  card.appendChild(gen);card.appendChild(step);return card;
+}
+
 async function renderSection(){
   save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
   main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()),h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
@@ -206,9 +254,9 @@ async function renderSection(){
     }catch(e){show(e.message,true);}
   }
   if(sec.list==='tokens')main.appendChild(h('div',{class:'card'},h('h3',{text:'Tokens registrados'}),renderTable(S.tokens,[['symbol','Símbolo'],['name','Nome'],['network','Rede'],['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['status','Status',function(r){return statusTag(r.status);}],['contract','Contrato'],['metadata','Metadados'],['openFlags','Alertas']],function(r){S.sel=r.key;renderSection();})));
-  if(sec.list==='issuers')main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),renderTable(S.issuers,[['name','Nome'],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['authorizedNetworks','Redes',function(r){return r.authorizedNetworks.join(', ');}]])));
+  if(sec.list==='issuers')main.appendChild(h('div',{class:'card'},h('h3',{text:'Emissores'}),renderTable(S.issuers,[['name','Nome'],['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['status','Verificação técnica',function(r){return statusTag(r.status);}],['wallets','Carteiras verificadas',function(r){var w=r.wallets||[];return w.filter(function(x){return x.status==='verified'&&x.method==='challenge_signature';}).length+' de '+w.length;}]])));
   if(sec.list==='listings'){try{var l=await api('GET','/admin/listings?limit=100');main.appendChild(h('div',{class:'card'},h('h3',{text:'Solicitações'}),renderTable(l.data,[['id','ID',function(r){return h('span',{class:'mono',text:r.id});}],['platform','Plataforma'],['tokenKey','Token'],['status','Status',function(r){return statusTag(r.status);}],['integrationTest','Teste de integração',function(r){return r.integrationTest.status;}]])));}catch(e){}}
-  (sec.actions||[]).forEach(function(a){main.appendChild(actionCard(a));});
+  (sec.actions||[]).forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():actionCard(a));});
   main.appendChild(h('div',{class:'card'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));
 }
 

@@ -86,3 +86,15 @@ test('Histórico de alterações registra campos modificados', () => {
   h.record({ entity: 'x', id: '1', action: 'updated', actor: 'a', before: { a: 1, b: 2 }, after: { a: 1, b: 3 } });
   assert.deepEqual(h.list('x', '1')[0].changedFields, ['b']);
 });
+
+test('verifySolanaSignature aceita assinatura em base64 e em base58; recusa formato ou assinatura errados', async () => {
+  const { verifySolanaSignature, base58Encode } = await import('../src/core/crypto.js');
+  const w = newSolWallet(); const msg = 'kiryat-issuer-wallet-verification:v1\nnonce:abc';
+  const b64 = w.sign(msg); const b58 = base58Encode(Buffer.from(b64, 'base64'));
+  assert.equal(verifySolanaSignature(w.address, msg, b64), true);
+  assert.equal(verifySolanaSignature(w.address, msg, b58), true);
+  assert.equal(verifySolanaSignature(w.address, msg, '  ' + b58 + '\n'), true, 'espaços de colagem são ignorados');
+  assert.equal(verifySolanaSignature(w.address, msg + 'x', b58), false);
+  assert.equal(verifySolanaSignature(newSolWallet().address, msg, b58), false);
+  for (const bad of ['', 'abc', b64.slice(0, 40), b58.slice(0, 40), null, undefined, 12]) assert.equal(verifySolanaSignature(w.address, msg, bad), false);
+});

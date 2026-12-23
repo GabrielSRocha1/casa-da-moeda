@@ -180,7 +180,7 @@ export function buildRoutes(k, options = {}) {
   });
 
   // ================= ADMIN: EMISSORES =================
-  A('GET', '/issuers', 'read.admin', 'Listar emissores', ({ k, query }) => ({ body: paginate(k.issuers.list().map(({ id, name, verification, authorizedNetworks, createdAt }) => ({ id, name, status: verification.status, authorizedNetworks, createdAt })), query) }));
+  A('GET', '/issuers', 'read.admin', 'Listar emissores', ({ k, query }) => ({ body: paginate(k.issuers.list().map(({ id, name, verification, authorizedNetworks, createdAt, wallets }) => ({ id, name, status: verification.status, authorizedNetworks, createdAt, wallets: wallets.map((w) => ({ network: w.network, address: w.address, label: w.label, status: w.verification.status, method: w.verification.method })) })), query) }));
   A('POST', '/issuers', 'issuer.write', 'Registrar emissor', ({ k, body, user }) => ({ status: 201, body: k.issuers.create(body, actorOf({ user })) }));
   A('GET', '/issuers/:id', 'read.admin', 'Emissor (visão interna)', ({ k, params }) => ({ body: k.issuers.get(params.id) }));
   A('PATCH', '/issuers/:id', 'issuer.write', 'Atualizar emissor', ({ k, params, body, user }) => ({ body: k.issuers.update(params.id, body, user.id) }));

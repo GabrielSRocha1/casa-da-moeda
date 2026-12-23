@@ -18,6 +18,15 @@
 - **Correção ERR-024 (mesmo dia):** painel ficava em branco depois do primeiro emissor cadastrado (a função `h()` não aceitava lista de filhos, usada pelas tabelas). Corrigido; novo `test/panel.test.js` executa o script real do painel com um DOM mínimo e cobre também F5, aba nova e Sair. `npm test` 181/181. Sem navegador real.
 - **Publicação:** commit `ede9f07` enviado ao GitHub; a correção do ERR-024 vai em commit seguinte. A aplicação na VPS (`git pull` + `systemctl restart kiryat-ident`) é feita pelo responsável.
 
+## 2026-12-23 — Kiryat Ident: verificação de carteira do emissor simplificada (só Solana)
+- **Pedido do responsável:** uma única verificação, só Solana, sem redigitar emissor/rede/endereço em três formulários. Plano aprovado antes da implementação.
+- **Painel (`kiryat-identity-trust/src/admin/panel.html`):** os formulários "Adicionar carteira institucional", "Criar desafio de assinatura" e "Verificar carteira por assinatura" viraram o cartão único "Verificar carteira do emissor (Solana)" (`walletCard()`); "Atestar carteira manualmente (EVM)" e "Cadastrar chave pública Ed25519" saíram do painel. "Registrar emissor" não pergunta mais as redes (envia `["solana"]`). A tabela de emissores mostra "Carteiras verificadas".
+- **O que NÃO foi eliminado:** a assinatura da carteira e o desafio com validade (o painel só passou a gerá-lo sozinho); verificação de domínio; regra do token `verified`.
+- **Servidor:** `verifySolanaSignature` aceita assinatura em base58 além de base64 (`src/core/crypto.js`); `GET /admin/issuers` passa a trazer `wallets` resumidas (aditivo). Nenhuma rota removida.
+- **Novo:** `scripts/sign-wallet-challenge.js` (`npm run sign:challenge`) — assina o desafio com arquivo de chave da Solana, offline, sem imprimir a chave.
+- **Testes:** `npm test` 187/187 (6 novos: formulário único, colar assinatura nos dois formatos, assinatura de outra carteira recusada, carteira de navegador simulada, script, base58).
+- **Não testado:** extensão real (Phantom/Solflare) e navegador real — só com carteira simulada; fica para a conferência do responsável em produção.
+
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
 - **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).

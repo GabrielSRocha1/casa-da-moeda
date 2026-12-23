@@ -106,13 +106,23 @@ export function base58Encode(buf) {
 
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 /** Verifica assinatura Ed25519 usando um endereço Solana (chave pública de 32 bytes). */
-export function verifySolanaSignature(address, messageUtf8, signatureB64) {
+export function verifySolanaSignature(address, messageUtf8, signature) {
   const raw = base58Decode(address);
   if (!raw || raw.length !== 32) return false;
+  const sig = decodeSolanaSignature(signature);
+  if (!sig) return false;
   try {
     const key = crypto.createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, raw]), format: 'der', type: 'spki' });
-    return crypto.verify(null, Buffer.from(messageUtf8), key, Buffer.from(signatureB64, 'base64'));
+    return crypto.verify(null, Buffer.from(messageUtf8), key, sig);
   } catch { return false; }
+}
+/** Assinatura Ed25519 (64 bytes) em base64 ou em base58 (formato que carteiras e a CLI da Solana mostram). */
+export function decodeSolanaSignature(signature) {
+  if (typeof signature !== 'string') return null;
+  const s = signature.trim();
+  if (/^[A-Za-z0-9+/]{86}==$/.test(s)) return Buffer.from(s, 'base64');
+  const b58 = base58Decode(s);
+  return b58 && b58.length === 64 ? b58 : null;
 }
 
 // ---------- Keccak-256 (para EIP-55) ----------

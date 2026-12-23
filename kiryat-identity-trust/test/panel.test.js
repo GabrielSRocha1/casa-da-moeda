@@ -2,7 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { setup } from './helpers.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { setup, newSolWallet } from './helpers.js';
+import { base58Encode, base58Decode } from '../src/core/crypto.js';
+import { signChallenge } from '../scripts/sign-wallet-challenge.js';
 import { createApp } from '../src/api/app.js';
 import { totpAt } from '../src/core/crypto.js';
 
@@ -23,7 +30,7 @@ class Element extends Node { constructor(tag) { super(); this.tag = tag; this.va
 class Text extends Node { constructor(t) { super(); this._text = t; } }
 
 /** Abre o painel numa "aba": `storage` é o sessionStorage dela (o mesmo objeto = recarregar; outro = aba nova). */
-async function openPanel(app, storage, ip = '10.0.0.1') {
+async function openPanel(app, storage, { ip = '10.0.0.1', window = {} } = {}) {
   const html = (await app.handleRequest({ method: 'GET', url: '/admin', headers: {}, ip })).body;
   const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
   const root = new Element('div'); root.attrs.id = 'app';
@@ -37,7 +44,7 @@ async function openPanel(app, storage, ip = '10.0.0.1') {
     const r = await app.handleRequest({ method: o.method ?? 'GET', url, headers: o.headers ?? {}, body: o.body ?? null, ip });
     return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body };
   };
-  const ctx = vm.createContext({ document, sessionStorage, fetch, Node, confirm: () => true, console, JSON, Promise, Error, Array, Object, encodeURIComponent });
+  const ctx = vm.createContext({ window, TextEncoder, btoa, document, sessionStorage, fetch, Node, confirm: () => true, console, JSON, Promise, Error, Array, Object, encodeURIComponent });
   vm.runInContext(script, ctx);
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
   process.once('unhandledRejection', (e) => errors.push(e));
@@ -64,7 +71,8 @@ test('Painel: com emissor cadastrado a seção Emissores mostra a tabela e as a�
   // Registrar emissor pelo próprio formulário do painel.
   const card = p.root.find((n) => n.className === 'card' && n.children[0]?.textContent === 'Registrar emissor');
   const fields = card.findAll((n) => n.tag === 'input');
-  fields[0].value = 'Emissor Teste'; fields[2].value = 'solana';
+  assert.equal(fields.length, 2, 'sem campo de redes: o painel é só Solana');
+  fields[0].value = 'Emissor Teste';
   await p.click(card.find((n) => n.tag === 'button'));
   assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /Emissor Teste/);
 
@@ -73,10 +81,12 @@ test('Painel: com emissor cadastrado a seção Emissores mostra a tabela e as a�
   assert.deepEqual(p.errors, []);
   const table = p.root.find((n) => n.tag === 'table');
   assert.ok(table, 'tabela de emissores desenhada');
-  assert.deepEqual(table.findAll((n) => n.tag === 'th').map((n) => n.textContent), ['Nome', 'ID', 'Verificação técnica', 'Redes']);
+  assert.deepEqual(table.findAll((n) => n.tag === 'th').map((n) => n.textContent), ['Nome', 'ID', 'Verificação técnica', 'Carteiras verificadas']);
   assert.match(table.textContent, /Emissor Teste/);
+  assert.deepEqual(ctx.k.issuers.list()[0].authorizedNetworks, ['solana']);
   assert.ok(p.root.find((n) => n.attrs.id === 'res'), 'cartão de resultado presente');
-  assert.ok(p.root.findAll((n) => n.tag === 'button' && n.textContent === 'Executar').length >= 10, 'ações da seção presentes');
+  assert.equal(p.root.findAll((n) => n.tag === 'button' && n.textContent === 'Executar').length, 8, 'ações da seção presentes');
+  assert.ok(p.button('Gerar mensagem para assinar'), 'formulário único de carteira presente');
 });
 
 test('Painel: recarregar a página mantém a sessão e a seção; aba nova pede login; Sair apaga o token', async () => {
@@ -110,4 +120,100 @@ test('Painel: sessão guardada que o servidor não aceita mais é apagada e o lo
   const p = await openPanel(app, tab);
   assert.ok(p.button('Entrar'));
   assert.deepEqual(tab, {});
+});
+
+// ---------- carteira do emissor: formulário único ----------
+const cardOf = (p, title) => p.root.find((n) => n.className === 'card' && n.children[0]?.textContent === title);
+async function panelWithIssuer(window) {
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  const issuer = ctx.k.issuers.create({ name: 'Emissor Teste', authorizedNetworks: ['solana'] }, 'test');
+  const p = await openPanel(app, {}, { window });
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Emissores'));
+  return { ctx, app, p, issuer };
+}
+async function generate(p, issuer, address) {
+  const card = cardOf(p, 'Verificar carteira do emissor (Solana)');
+  card.find((n) => n.tag === 'select').value = issuer.id;
+  card.findAll((n) => n.tag === 'input')[0].value = address;
+  await p.click(p.button('Gerar mensagem para assinar'));
+  return { card: cardOf(p, 'Verificar carteira do emissor (Solana)'), message: card.find((n) => n.tag === 'textarea')?.value };
+}
+
+test('Painel: os cinco formulários de carteira viraram um só, sem campo de rede', async () => {
+  const { p } = await panelWithIssuer({});
+  for (const t of ['Adicionar carteira institucional', 'Criar desafio de assinatura da carteira', 'Verificar carteira por assinatura (Solana)', 'Atestar carteira manualmente (EVM)', 'Cadastrar chave pública Ed25519']) assert.equal(cardOf(p, t), null, t);
+  const card = cardOf(p, 'Verificar carteira do emissor (Solana)');
+  assert.deepEqual(card.findAll((n) => n.tag === 'label').map((n) => n.textContent), ['Emissor', 'Endereço da carteira', 'Rótulo (opcional)']);
+});
+
+test('Painel: carteira verificada colando a assinatura (base58 ou base64), digitando o endereço uma vez', async () => {
+  for (const format of ['base64', 'base58']) {
+    const { ctx, p, issuer } = await panelWithIssuer({});
+    const w = newSolWallet();
+    const { card, message } = await generate(p, issuer, w.address);
+    assert.match(message, new RegExp('address:' + w.address));
+    assert.match(p.text(), /Nenhuma carteira de navegador encontrada/);
+    const b64 = w.sign(message);
+    card.findAll((n) => n.tag === 'input')[2].value = format === 'base64' ? b64 : base58Encode(Buffer.from(b64, 'base64'));
+    await p.click(p.button('Verificar assinatura colada'));
+    assert.deepEqual(p.errors, []);
+    const saved = ctx.k.issuers.get(issuer.id).wallets[0];
+    assert.equal(saved.verification.status, 'verified', format); assert.equal(saved.verification.method, 'challenge_signature');
+    assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /precisa do domínio verificado/);
+    assert.match(p.root.find((n) => n.tag === 'table').textContent, /1 de 1/);
+  }
+});
+
+test('Painel: assinatura de outra carteira é recusada e nada fica verificado', async () => {
+  const { ctx, p, issuer } = await panelWithIssuer({});
+  const w = newSolWallet();
+  const { card, message } = await generate(p, issuer, w.address);
+  card.findAll((n) => n.tag === 'input')[2].value = newSolWallet().sign(message);
+  await p.click(p.button('Verificar assinatura colada'));
+  assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /INVALID_SIGNATURE/);
+  assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'pending');
+});
+
+test('Painel: carteira do navegador assina com um clique; conta diferente da informada é barrada antes de assinar', async () => {
+  const w = newSolWallet(); const other = newSolWallet();
+  let connected = other.address; let signCalls = 0;
+  const provider = {
+    connect: async () => ({ publicKey: { toString: () => connected } }),
+    signMessage: async (bytes) => { signCalls++; return { signature: new Uint8Array(Buffer.from(w.sign(Buffer.from(bytes).toString('utf8')), 'base64')) }; },
+  };
+  const { ctx, p, issuer } = await panelWithIssuer({ phantom: { solana: provider } });
+  await generate(p, issuer, w.address);
+  await p.click(p.button('Assinar com a carteira do navegador'));
+  assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /não é a carteira informada/);
+  assert.equal(signCalls, 0); assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'pending');
+  connected = w.address;
+  await p.click(p.button('Assinar com a carteira do navegador'));
+  assert.deepEqual(p.errors, []);
+  assert.equal(signCalls, 1); assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'verified');
+});
+
+test('Script sign-wallet-challenge: assina o desafio real com arquivo de chave; chave de outra carteira é recusada', () => {
+  const ctx = setup();
+  const mk = () => { const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    const pub = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32); const priv = privateKey.export({ type: 'pkcs8', format: 'der' }).subarray(-32);
+    return { address: base58Encode(pub), json: JSON.stringify([...priv, ...pub]) }; };
+  const a = mk(); const b = mk();
+  const issuer = ctx.k.issuers.create({ name: 'Emissor Teste', authorizedNetworks: ['solana'] }, 'test');
+  ctx.k.issuers.addWallet(issuer.id, { network: 'solana', address: a.address }, 'test');
+  const { message } = ctx.k.issuers.createWalletChallenge(issuer.id, { network: 'solana', address: a.address });
+  assert.throws(() => signChallenge(b.json, message), /mas a mensagem pede a carteira/);
+  assert.throws(() => signChallenge('[1,2,3]', message), /64 números/);
+  const out = signChallenge(a.json, message.replace(/\n/g, '\r\n') + '\n');
+  assert.equal(out.address, a.address); assert.equal(base58Decode(out.signature).length, 64);
+  assert.ok(!JSON.stringify(out).includes(a.json));
+  const saved = ctx.k.issuers.verifyWalletSignature(issuer.id, { network: 'solana', address: a.address, signature: out.signature }, 'test');
+  assert.equal(saved.wallets[0].verification.status, 'verified');
+  // Pela linha de comando: só a assinatura sai na saída padrão.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiryat-sign-')); const kf = path.join(dir, 'k.json'); const mf = path.join(dir, 'm.txt');
+  try { fs.writeFileSync(kf, a.json); fs.writeFileSync(mf, message);
+    const r = spawnSync(process.execPath, ['scripts/sign-wallet-challenge.js', kf, mf], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout.trim(), out.signature);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

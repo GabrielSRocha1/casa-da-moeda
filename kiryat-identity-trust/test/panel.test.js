@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { setup, newSolWallet } from './helpers.js';
+import { setup, newSolWallet, makeVerifiedIssuer, makeVerifiedToken, tokenInput } from './helpers.js';
 import { base58Encode, base58Decode } from '../src/core/crypto.js';
 import { signChallenge } from '../scripts/sign-wallet-challenge.js';
 import { createApp } from '../src/api/app.js';
@@ -329,4 +329,116 @@ test('Painel: recusa na carteira (WalletError com code e detail) aparece no resu
   const res = p.root.find((n) => n.attrs.id === 'res').textContent;
   assert.match(res, /USER_REJECTED: Solicitação recusada/); assert.match(res, /o usuário fechou a aprovação/);
   assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'pending');
+});
+
+// ---------- seção Tokens: abas, seta que abre os dados e formulário único de endereço ----------
+const TOKEN_TABS = ['reg', 'con', 'end', 'dad', 'sit', 'ver'];
+const resText = (p) => p.root.find((n) => n.attrs.id === 'res').textContent;
+const tokenDetailOf = (p) => p.root.find((n) => n.attrs.id === 'token-detail');
+async function panelOnTokens(prepare = async () => ({})) {
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  const extra = await prepare(ctx);
+  const storage = {};
+  const p = await openPanel(app, storage);
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Tokens'));
+  return { ctx, app, p, storage, ...extra };
+}
+
+test('Painel Tokens: cadastro por formulário, abas, seta que abre os dados e o que falta até virar verified', async () => {
+  const { ctx, app, p, storage, issuer, wallet } = await panelOnTokens((ctx) => makeVerifiedIssuer(ctx.k));
+  assert.deepEqual(p.root.findAll((n) => n.tag === 'button' && n.attrs['data-tab']).map((n) => n.attrs['data-tab']), TOKEN_TABS);
+  // Sem token escolhido, as ações que dependem dele avisam em vez de quebrar.
+  await openTab(p, 'end');
+  await p.click(p.button('Gerar mensagem para assinar'));
+  assert.match(resText(p), /Selecione um token/);
+  await openTab(p, 'reg');
+  assert.match(resText(p), /Selecione um token/, 'o resultado continua visível ao trocar de aba');
+  assert.equal(cardOf(p, 'Verificar contrato on-chain e tentar promover'), null, 'cada aba mostra só os seus formulários');
+
+  const mint = newSolWallet().address;
+  ctx.readerState.tokens[mint] = { standard: 'SPL Token', decimals: 6, name: 'Dolar Teste', symbol: 'USDT1', totalSupplyRaw: '5000000', authorities: { mintAuthority: null, freezeAuthority: null, updateAuthority: wallet.address }, metadata: null, observedAt: { slot: 9 } };
+  const card = cardOf(p, 'Cadastrar token');
+  assert.deepEqual(card.findAll((n) => n.tag === 'label').map((n) => n.textContent).slice(0, 6), ['Emissor', 'Endereço do mint', 'Nome', 'Símbolo', 'Decimais', 'Supply total em unidades mínimas (só dígitos)']);
+  assert.equal(card.findAll((n) => n.tag === 'textarea').length, 0, 'sem JSON para preencher');
+  card.find((n) => n.tag === 'select').value = issuer.id;
+  const f = card.findAll((n) => n.tag === 'input');
+  assert.equal(f[3].value, '6'); assert.equal(f[8].value, 'USD');
+  f[0].value = mint; f[1].value = 'Dolar Teste'; f[2].value = 'USDT1'; f[4].value = '5000000'; f[6].value = wallet.address; f[7].value = '1';
+  await p.click(card.find((n) => n.tag === 'button'));
+  assert.deepEqual(p.errors, []);
+  const saved = ctx.k.tokens.get('solana', mint);
+  assert.equal(saved.decimals, 6); assert.equal(saved.issuerAddress, wallet.address); assert.equal(saved.pricing.nominal.value, '1'); assert.equal(saved.pricing.redemption, undefined);
+
+  // O token recém-cadastrado fica marcado e aberto, com o que falta.
+  let rows = issuerRows(p);
+  assert.equal(rows.length, 1); assert.ok(rows[0].find((n) => n.className === 'chev'), 'seta na linha do token'); assert.match(rows[0].className, /open/);
+  assert.match(tokenDetailOf(p).textContent, /Falta: conferir o contrato na rede \(aba 2\)\./);
+  assert.match(tokenDetailOf(p).textContent, /Contrato ainda não conferido na rede/);
+
+  await openTab(p, 'con');
+  await p.click(cardOf(p, 'Verificar contrato on-chain e tentar promover').find((n) => n.tag === 'button'));
+  assert.match(resText(p), /"promoted": true/);
+  assert.equal(ctx.k.tokens.get('solana', mint).status, 'verified');
+  assert.match(tokenDetailOf(p).textContent, /Nada pendente: token verificado\./);
+  assert.match(tokenDetailOf(p).textContent, new RegExp('updateAuthority' + wallet.address + 'sim'));
+
+  // Seta fecha e abre; F5 mantém token, aba e dados abertos.
+  await p.click(issuerRows(p)[0]);
+  assert.equal(tokenDetailOf(p), null);
+  await p.click(issuerRows(p)[0]);
+  assert.ok(tokenDetailOf(p));
+  const p2 = await openPanel(app, storage);
+  assert.ok(tokenDetailOf(p2), 'dados continuam abertos depois de recarregar');
+  assert.equal(p2.root.find((n) => n.tag === 'button' && n.attrs['data-tab'] === 'con').className, 'on');
+  assert.deepEqual(p2.errors, []);
+});
+
+test('Painel Tokens: token com pendência mostra o motivo (controle não provado)', async () => {
+  const { ctx, p } = await panelOnTokens(async (ctx) => {
+    const { issuer } = await makeVerifiedIssuer(ctx.k);
+    const mint = newSolWallet().address; const stranger = newSolWallet().address;
+    ctx.readerState.tokens[mint] = { standard: 'SPL Token', decimals: 6, name: 'Kiryat Dollar', symbol: 'KUSD', totalSupplyRaw: '1000000000000', authorities: { mintAuthority: stranger, freezeAuthority: null, updateAuthority: null }, metadata: null, observedAt: { slot: 1 } };
+    ctx.k.tokens.register(tokenInput(issuer.id, mint), 'test');
+    return { mint, stranger };
+  });
+  await p.click(issuerRows(p)[0]); // único token: já vem marcado; o clique abre
+  await openTab(p, 'con');
+  await p.click(cardOf(p, 'Verificar contrato on-chain e tentar promover').find((n) => n.tag === 'button'));
+  assert.match(resText(p), /ISSUER_CONTROL_NOT_PROVEN/);
+  assert.match(tokenDetailOf(p).textContent, /Falta: provar o controle/);
+  assert.match(tokenDetailOf(p).textContent, /mintAuthority[1-9A-HJ-NP-Za-km-z]+não/);
+  assert.match(tokenDetailOf(p).textContent, /freezeAuthorityrevogada/);
+  assert.equal(ctx.k.tokens.all()[0].status, 'pending_verification');
+});
+
+test('Painel Tokens: os três formulários de endereço viraram um só; assinatura errada é recusada e a certa verifica', async () => {
+  const { ctx, p, key } = await panelOnTokens((ctx) => makeVerifiedToken(ctx));
+  for (const id of TOKEN_TABS) { await openTab(p, id);
+    for (const t of ['Cadastrar endereço de reserva/vault/pool', 'Desafio de assinatura do endereço', 'Verificar endereço por assinatura (Solana)']) assert.equal(cardOf(p, t), null, t); }
+  await openTab(p, 'end');
+  const title = 'Verificar endereço de reserva do token (Solana)';
+  let card = cardOf(p, title);
+  assert.deepEqual(card.findAll((n) => n.tag === 'label').map((n) => n.textContent), ['Papel', 'Endereço', 'Rótulo (opcional)']);
+  const w = newSolWallet();
+  card.findAll((n) => n.tag === 'input')[0].value = w.address;
+  await p.click(p.button('Gerar mensagem para assinar'));
+  const message = card.find((n) => n.tag === 'textarea').value;
+  assert.match(message, /^kiryat-address-verification:v1\n/); assert.match(message, /role:reserve/); assert.match(message, new RegExp('address:' + w.address));
+
+  card.findAll((n) => n.tag === 'input')[2].value = newSolWallet().sign(message);
+  await p.click(p.button('Verificar assinatura colada'));
+  assert.match(resText(p), /INVALID_SIGNATURE/);
+  assert.equal(ctx.k.tokens.all()[0].reserveAddresses[0].verification.status, 'unverified');
+
+  card.findAll((n) => n.tag === 'input')[2].value = base58Encode(Buffer.from(w.sign(message), 'base64'));
+  await p.click(p.button('Verificar assinatura colada'));
+  assert.deepEqual(p.errors, []);
+  const a = ctx.k.tokens.all()[0].reserveAddresses[0];
+  assert.equal(a.address, w.address); assert.equal(a.verification.status, 'verified'); assert.equal(a.verification.method, 'challenge_signature');
+  assert.match(resText(p), /challenge_signature/);
+  await p.click(issuerRows(p)[0]);
+  assert.match(tokenDetailOf(p).textContent, new RegExp('reserve' + w.address + '—verifiedassinatura do endereço'));
+  assert.equal(key, ctx.k.tokens.all()[0].key);
 });

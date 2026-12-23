@@ -5,6 +5,7 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-23
+- **Kiryat Ident (painel, seção Tokens)**: mesma organização da seção Emissores. Seta na linha abre os dados do token (cadastro, autoridades lidas da rede, endereços, alertas e o que falta para virar `verified`); abas Cadastrar token / Contrato na rede / Endereços de reserva / Dados e alertas / Suspender-revogar / Consultar; cadastro por campos (sem JSON); os três formulários de endereço de reserva viraram um só, com assinatura pela carteira do navegador ou colada. API: `GET /admin/tokens/:network/:address` passou a trazer também `promotionBlockers` (aditivo). Testes 194/194.
 - **Kiryat Ident — sessão do painel passa a durar 8 h** (antes: 15 min sem uso, 4 h no total). Ajustável por `KIRYAT_SESSION_IDLE_MINUTES` e `KIRYAT_SESSION_MAX_HOURS`. Continua presa ao IP do login e as ações críticas continuam pedindo OTP novo. Recarregar a página (F5) não desloga mais; fechar a aba continua pedindo login. Ainda não publicado na VPS.
 
 - **Correção ERR-024:** painel do Kiryat Ident ficava em branco depois do primeiro emissor ou token cadastrado (as tabelas não eram desenhadas). O cadastro era gravado normalmente.

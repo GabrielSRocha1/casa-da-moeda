@@ -192,7 +192,7 @@ test('Painel: HTML autocontido com CSP por hash do script e sem dependências de
   const script = /<script>([\s\S]*?)<\/script>/.exec(r.raw)[1];
   assert.ok(PANEL_CSP.includes('sha256-' + Buffer.from(sha256Hex(script), 'hex').toString('base64')));
   // Sessão sobrevive ao F5 (sessionStorage) e termina ao fechar a aba: nunca localStorage, e a chave de API nunca é guardada.
-  assert.match(script, /sessionStorage\.setItem\(SK,JSON\.stringify\(\{token:S\.token,section:S\.section,sel:S\.sel,issuerSel:S\.issuerSel,issuerOpen:S\.issuerOpen,tabs:S\.tabs\}\)\)/);
+  assert.match(script, /sessionStorage\.setItem\(SK,JSON\.stringify\(\{token:S\.token,section:S\.section,sel:S\.sel,tokenOpen:S\.tokenOpen,issuerSel:S\.issuerSel,issuerOpen:S\.issuerOpen,tabs:S\.tabs\}\)\)/);
   assert.ok(!/localStorage/.test(script), 'nada persiste além da aba');
   assert.equal((script.match(/sessionStorage\.setItem/g) ?? []).length, 1, 'só o token de sessão é guardado');
   assert.ok(!/<script[^>]+src=/i.test(r.raw), 'sem scripts externos');

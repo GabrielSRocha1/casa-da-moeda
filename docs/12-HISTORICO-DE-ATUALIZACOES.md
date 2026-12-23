@@ -41,6 +41,14 @@
 - **Testes:** `npm test` 191/191 (2 novos: lista sem repetição + Verum simulada verifica a carteira; recusa do usuário não verifica nada).
 - **Não testado:** Verum Wallet real (extensão ou celular) — só carteira simulada conforme o guia.
 
+## 2026-12-23 — Kiryat Ident: seção Tokens em abas, dados do token recolhíveis
+- **Pedido do responsável:** estilizar a página de Tokens igual à de Emissores.
+- **Painel (`src/admin/panel.html`):** `SECTIONS.tokens.tabs` (reg, con, end, dad, sit, ver); tabela de tokens com seta e linha expansível (`tokenDetail`: o que falta, cadastro, autoridades lidas da rede, divergências, endereços, alertas abertos); estado novo `S.tokenOpen` (guardado no sessionStorage junto do resto); token único vem marcado; o token recém-cadastrado fica marcado e aberto. "Cadastrar token" virou formulário de campos (rede fixa `solana`). O cartão de assinatura da carteira do emissor foi generalizado (`signCard`) e reaproveitado em `addressCard`, que substitui no painel "Cadastrar endereço", "Desafio de assinatura do endereço" e "Verificar endereço por assinatura"; a verificação manual com evidência continua. Cabeçalhos de tabela não quebram mais no meio da palavra.
+- **API (`src/api/routes.js`):** `GET /admin/tokens/:network/:address` devolve também `promotionBlockers` (aditivo). Nenhuma rota removida; as rotas separadas de endereço continuam.
+- **Regra de verificação:** inalterada. O token só vira `verified` com autoridade ativa na rede sendo carteira do emissor verificada por assinatura.
+- **Testes:** `npm test` em `kiryat-identity-trust/` 194/194 (3 novos em `test/panel.test.js`: cadastro + abas + seta + F5; pendência "controle não provado"; formulário único de endereço com assinatura errada e certa). A asserção do formato do sessionStorage em `test/api.test.js` foi atualizada para incluir `tokenOpen`.
+- **Conferência visual:** capturas no Edge sem interface (servidor local com dados de exemplo em memória) nas abas Cadastrar token e Endereços de reserva. Cliques reais e carteira real não foram testados.
+
 ## 2026-12-23 — Kiryat Ident: seção Emissores em abas, dados do emissor recolhíveis
 - **Pedido do responsável:** estilizar a página; dados do emissor abrindo pela seta da linha; cada etapa do cadastro numa aba de um menu horizontal; resultado reaproveitado em todas as abas.
 - **Painel (`src/admin/panel.html`):** `SECTIONS.issuers.tabs` + `tab` em cada ação (mecanismo genérico; outras seções continuam sem abas); `renderTable` aceita linha expansível (`opt.expand`, `opt.rowClass`), usada para abrir `issuerDetail()` logo abaixo da linha, recolhido por padrão; resultado guardado em `S.result` (`paintRes`), mantido ao trocar de aba e limpo ao trocar de seção; aba e emissor aberto sobrevivem ao F5. Estilo: abas numeradas, seta, cabeçalhos de tabela, faixa "Falta: …", etiqueta `pending`, cartão de resultado fixo no rodapé.

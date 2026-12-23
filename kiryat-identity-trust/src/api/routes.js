@@ -210,7 +210,7 @@ export function buildRoutes(k, options = {}) {
   // ================= ADMIN: TOKENS =================
   const T = '/tokens/:network/:address';
   A('GET', '/tokens', 'read.admin', 'Listar tokens (todos os status)', ({ k, query }) => ({ body: paginate(k.tokens.list({ status: query.status, network: query.network, issuerId: query.issuerId, q: query.q }).map((t) => ({ ...tokenSummary(k, t), registryStatus: t.status, contract: t.verification.contract.status, metadata: t.metadata?.verification.status ?? 'none', openFlags: t.reviewFlags.filter((f) => f.status === 'open').length })), query) }));
-  A('GET', T, 'read.admin', 'Token (visão interna completa)', ({ k, params }) => ({ body: resolveToken(k, params) }));
+  A('GET', T, 'read.admin', 'Token (visão interna completa)', ({ k, params }) => { const t = resolveToken(k, params); return { body: { ...t, promotionBlockers: k.tokens.promotionBlockers(t) } }; });
   A('POST', '/tokens', 'token.write', 'Cadastrar token', ({ k, body, user }) => ({ status: 201, body: k.tokens.register(body, user.id) }));
   A('PATCH', T, 'token.write', 'Atualizar metadados descritivos do token', ({ k, params, body, user }) => ({ body: k.tokens.update(resolveToken(k, params).key, body, user.id) }));
   A('POST', T + '/verify-contract', 'token.verify', 'Verificar contrato/mint on-chain e tentar promoção', async ({ k, params, user }) => {

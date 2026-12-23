@@ -133,7 +133,9 @@ verificar o domínio e assinar o desafio com as carteiras que controlam os token
 3. **Verificar carteira do emissor (Solana)** — um formulário só: escolha o emissor, informe o endereço e clique em "Gerar mensagem para assinar". O painel cadastra a carteira e gera a mensagem (vale 15 min). Depois:
    - com Verum Wallet, Phantom ou Solflare no navegador: "Assinar com a carteira do navegador" abre a escolha da carteira (a conta ativa nela precisa ser a carteira informada);
    - sem extensão: assine fora e cole a assinatura (base58 ou base64) em "Verificar assinatura colada".
-4. **Tokens → Cadastrar token**, selecione o token no topo e use **Verificar contrato on-chain e tentar promover**.
+4. **Tokens → aba 1 Cadastrar token**: emissor, endereço do mint, nome, símbolo, decimais e supply em unidades mínimas (iguais aos da rede). O token cadastrado fica marcado e com os dados abertos; a seta da linha abre e fecha esses dados, que mostram o que falta.
+5. **Aba 2 Contrato na rede → Verificar contrato on-chain e tentar promover**: o token só vira `verified` se uma autoridade ativa lida da rede for carteira do emissor verificada por assinatura.
+6. **Aba 3 Endereços de reserva** (opcional): um formulário só para reserva, vault, tesouraria ou pool, com a mesma assinatura por carteira do navegador ou colada.
 
 Carteira que só existe como arquivo de chave da Solana (JSON com 64 números): salve a mensagem num arquivo de texto e rode, no computador onde a chave está,
 `npm run sign:challenge -- <chave.json> <mensagem.txt>`. O comando não usa rede, confere que a chave é da carteira pedida na mensagem e imprime só a assinatura.

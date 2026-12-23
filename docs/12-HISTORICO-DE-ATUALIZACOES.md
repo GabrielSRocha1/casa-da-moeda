@@ -41,6 +41,14 @@
 - **Testes:** `npm test` 191/191 (2 novos: lista sem repetição + Verum simulada verifica a carteira; recusa do usuário não verifica nada).
 - **Não testado:** Verum Wallet real (extensão ou celular) — só carteira simulada conforme o guia.
 
+## 2026-12-23 — Kiryat Ident: supply circulante dinâmico (validade de 24 h)
+- **Pedido do responsável:** deixar o supply circulante dinâmico, com recálculo automático a cada 24 h.
+- **Serviço (`src/tokens.js`):** `computeCirculatingSupply` lê o supply total do mint na mesma chamada (grava `totalSupplyRaw`, `totalSource: onchain`, `totalRef` dentro de `circulatingSupply`); em token com contrato conferido o `totalSupplyRaw` do registro acompanha a leitura. Novos `circulatingIsFresh` e `refreshCirculatingIfStale`: só para contrato `verified`, uma execução por vez por token, falha registrada na auditoria (`token.circulating_auto_failed`) sem alterar o valor anterior, nova tentativa após 10 min. Validade configurável (`circulatingMaxAgeMs`, env `KIRYAT_CIRCULATING_MAX_AGE_HOURS`, padrão 24 h).
+- **API (`src/api/routes.js`):** o recálculo automático roda antes de responder em `GET /tokens/:network/:address` (pública), na rota de serviço equivalente e em `GET /admin/tokens/:network/:address` (que ganhou `circulatingMaxAgeHours` e `circulatingFresh`). `POST …/addresses/verify-signature` recalcula na hora para reserva, vault e tesouraria; se a rede falhar, a verificação do endereço vale e o circulante anterior fica. Tudo aditivo.
+- **Painel:** dados do token mostram supply total, circulante, origem, data, situação (em dia / vencido) e endereços descontados, em números legíveis; o botão virou "Atualizar supply circulante agora".
+- **Não é temporizador:** o recálculo acontece quando alguém consulta o token. Token que ninguém consulta fica com o valor antigo até a próxima consulta.
+- **Testes:** `npm test` 198/198 (3 novos: validade de 24 h, cunhagem refletida, consultas simultâneas, falha de rede e espera de 10 min; token pendente não calcula; API pública e verificação de endereço; e asserções novas no teste do painel).
+
 ## 2026-12-23 — Kiryat Ident: verificação manual de endereço removida do painel e da API
 - **Pedido do responsável:** remover "Verificar endereço manualmente (com evidência)" da aba Endereços de reserva.
 - **Painel:** a aba fica só com o formulário único de assinatura.

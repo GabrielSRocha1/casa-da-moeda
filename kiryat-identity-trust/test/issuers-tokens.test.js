@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, makeVerifiedIssuer, makeVerifiedToken, tokenInput, newSolWallet, ACTOR } from './helpers.js';
+import { setup, makeVerifiedIssuer, makeVerifiedToken, tokenInput, newSolWallet, addSignedReserve, ACTOR } from './helpers.js';
 import { createDomainVerifier } from '../src/issuers.js';
 
 test('Emissor: verificação técnica exige domínio E carteira; legalCertification nunca é preenchido', async () => {
@@ -210,4 +210,56 @@ test('Supply circulante: verificado apenas quando calculado on-chain; declarado 
   assert.equal(c.raw, '600000000000'); assert.equal(c.verified, true);
   const d = k.tokens.setCirculatingSupplyDeclared(key, '1', ACTOR).circulatingSupply;
   assert.equal(d.verified, false);
+});
+
+test('Supply circulante dinâmico: total lido da rede no mesmo cálculo; recalcula sozinho após 24 h; falha de rede mantém o valor anterior', async () => {
+  const ctx = setup(); const { k, readerState, clock } = ctx;
+  const { key, mint } = await makeVerifiedToken(ctx);
+  const r = addSignedReserve(k, key);
+  readerState.balances[`${r.address}|${mint}`] = { amountRaw: '400000000000', slot: 9 };
+  let reads = 0; const reader = k.tokens.chainReaders.solana; const readToken = reader.readToken.bind(reader);
+  reader.readToken = async (a) => { reads++; return readToken(a); };
+
+  // Nunca calculado: a primeira consulta calcula.
+  assert.equal(await k.tokens.refreshCirculatingIfStale(key), true);
+  let c = k.tokens.getByKey(key).circulatingSupply;
+  assert.equal(c.raw, '600000000000'); assert.equal(c.totalSupplyRaw, '1000000000000'); assert.equal(c.totalSource, 'onchain'); assert.equal(c.verified, true);
+  const first = c.asOf;
+
+  // Dentro da validade não lê a rede de novo.
+  clock.advance(23 * 3600_000); reads = 0;
+  assert.equal(await k.tokens.refreshCirculatingIfStale(key), false); assert.equal(reads, 0);
+
+  // Cunhagem na rede + validade vencida: recalcula com o total novo e o cadastro acompanha.
+  readerState.tokens[mint].totalSupplyRaw = '1500000000000';
+  clock.advance(3600_000);
+  const [a, b] = await Promise.all([k.tokens.refreshCirculatingIfStale(key), k.tokens.refreshCirculatingIfStale(key)]);
+  assert.equal(a, true); assert.equal(b, true); assert.equal(reads, 1, 'consultas simultâneas fazem um cálculo só');
+  c = k.tokens.getByKey(key).circulatingSupply;
+  assert.equal(c.raw, '1100000000000'); assert.notEqual(c.asOf, first);
+  assert.equal(k.tokens.getByKey(key).totalSupplyRaw, '1500000000000');
+
+  // Rede fora do ar: o valor anterior fica, com a data dele; nova tentativa só depois de 10 minutos.
+  clock.advance(25 * 3600_000); delete readerState.balances[`${r.address}|${mint}`]; reads = 0;
+  assert.equal(await k.tokens.refreshCirculatingIfStale(key), false);
+  assert.deepEqual(k.tokens.getByKey(key).circulatingSupply, c);
+  assert.equal(k.tokens.circulatingIsFresh(k.tokens.getByKey(key)), false);
+  assert.equal(await k.tokens.refreshCirculatingIfStale(key), false); assert.equal(reads, 1, 'não insiste a cada consulta');
+  clock.advance(10 * 60_000); readerState.balances[`${r.address}|${mint}`] = { amountRaw: '100000000000', slot: 11 };
+  assert.equal(await k.tokens.refreshCirculatingIfStale(key), true);
+  assert.equal(k.tokens.getByKey(key).circulatingSupply.raw, '1400000000000');
+});
+
+test('Supply circulante dinâmico: token sem contrato conferido não é calculado sozinho; valor declarado é trocado pelo lido da rede', async () => {
+  const ctx = setup(); const { k } = ctx;
+  const { issuer } = await makeVerifiedIssuer(k);
+  const pending = k.tokens.register(tokenInput(issuer.id, newSolWallet().address), ACTOR);
+  assert.equal(await k.tokens.refreshCirculatingIfStale(pending.key), false);
+  assert.equal(k.tokens.getByKey(pending.key).circulatingSupply, null);
+
+  const ctx2 = setup(); const { key } = await makeVerifiedToken(ctx2);
+  ctx2.k.tokens.setCirculatingSupplyDeclared(key, '1', ACTOR);
+  assert.equal(await ctx2.k.tokens.refreshCirculatingIfStale(key), true);
+  const c = ctx2.k.tokens.getByKey(key).circulatingSupply;
+  assert.equal(c.verified, true); assert.equal(c.raw, '1000000000000');
 });

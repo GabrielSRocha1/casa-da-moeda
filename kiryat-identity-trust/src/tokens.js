@@ -16,8 +16,11 @@ function validateUri(u, field) {
 }
 
 export class TokenService {
-  constructor({ store, audit, changes, clock, networks, issuers, chainReaders = {}, vaultPrograms = DEFAULT_VAULT_PROGRAMS }) {
+  constructor({ store, audit, changes, clock, networks, issuers, chainReaders = {}, vaultPrograms = DEFAULT_VAULT_PROGRAMS, circulatingMaxAgeMs = 24 * 3600_000 }) {
     this.vaultPrograms = vaultPrograms;
+    assert(Number.isFinite(circulatingMaxAgeMs) && circulatingMaxAgeMs > 0, 'INVALID_CONFIG', 'circulatingMaxAgeMs deve ser positivo.');
+    this.circulatingMaxAgeMs = circulatingMaxAgeMs;
+    this.circulatingInFlight = new Map(); this.circulatingLastFailure = new Map();
     Object.assign(this, { store, audit, changes, clock, networks, issuers, chainReaders });
   }
   #now() { return new Date(this.clock()).toISOString(); }
@@ -432,20 +435,53 @@ export class TokenService {
     const reader = this.chainReaders[this.networks.get(t.network).family];
     if (!reader) throw err('READER_NOT_AVAILABLE', 'Sem leitor on-chain.', 501);
     const excluded = this.verifiedAddresses(t).filter((a) => NON_CIRCULATING_ROLES.has(a.role) && a.network === t.network);
+    // O total vem da MESMA leitura da rede que os saldos descontados (cunhagem e queima aparecem sem depender do cadastro).
+    const obs = await reader.readToken({ network: t.network, address: t.address });
+    assert(typeof obs.totalSupplyRaw === 'string' && /^\d+$/.test(obs.totalSupplyRaw), 'ONCHAIN_SUPPLY_UNAVAILABLE', 'A rede não devolveu o supply total do token.', 502);
     let locked = 0n; const detail = [];
     for (const a of excluded) {
       const b = await reader.readBalance({ network: t.network, holder: a.address, token: t.address });
       locked += BigInt(b.amountRaw); detail.push({ address: a.address, role: a.role, amountRaw: b.amountRaw, ref: b.block ?? b.slot ?? null });
     }
-    const total = BigInt(t.totalSupplyRaw);
+    const total = BigInt(obs.totalSupplyRaw);
     const fresh = this.#load(key); const before = structuredClone(fresh);
     fresh.circulatingSupply = {
       raw: (total > locked ? total - locked : 0n).toString(), verified: true, method: 'total_minus_verified_non_circulating_balances',
-      asOf: this.#now(), excludedBalances: detail,
+      asOf: this.#now(), totalSupplyRaw: obs.totalSupplyRaw, totalSource: 'onchain', totalRef: obs.observedAt?.slot ?? obs.observedAt?.block ?? null, excludedBalances: detail,
     };
+    // Registro com contrato já conferido usa o supply da rede: acompanha a leitura nova. Sem conferência, o cadastro não é tocado.
+    if (fresh.verification.contract.status === 'verified' && fresh.supplySource?.source === 'onchain' && fresh.totalSupplyRaw !== obs.totalSupplyRaw) {
+      fresh.totalSupplyRaw = obs.totalSupplyRaw; fresh.supplySource = { source: 'onchain', observedAt: obs.observedAt ?? null, readAt: this.#now() };
+    }
+    this.circulatingLastFailure.delete(key);
     this.#save(fresh, 'circulating_computed', actor, before);
     return fresh.circulatingSupply;
   }
+  /** O cálculo guardado ainda vale? (existe, veio da rede e tem menos que a validade configurada) */
+  circulatingIsFresh(t) {
+    const c = t.circulatingSupply;
+    return !!c && c.verified === true && Number.isFinite(Date.parse(c.asOf)) && this.clock() - Date.parse(c.asOf) < this.circulatingMaxAgeMs;
+  }
+
+  /**
+   * Recalcula sozinho quando o valor guardado venceu. Só para token com contrato conferido na rede. Falha de leitura não
+   * apaga nem altera o valor anterior: ele continua sendo devolvido com a data dele, e a nova tentativa espera 10 minutos.
+   */
+  async refreshCirculatingIfStale(key, actor = 'system:circulating-auto') {
+    const t = this.store.get('tokens', key);
+    if (!t || t.status === 'revoked' || t.verification.contract.status !== 'verified' || this.circulatingIsFresh(t)) return false;
+    const failedAt = this.circulatingLastFailure.get(key);
+    if (failedAt != null && this.clock() - failedAt < 10 * 60_000) return false;
+    if (this.circulatingInFlight.has(key)) return this.circulatingInFlight.get(key);
+    const p = this.computeCirculatingSupply(key, actor).then(() => true, (e) => {
+      this.circulatingLastFailure.set(key, this.clock());
+      this.audit.record({ actor, action: 'token.circulating_auto_failed', target: key, outcome: 'failure', details: { code: e.code ?? 'ERROR', message: String(e.message).slice(0, 200) } });
+      return false;
+    }).finally(() => this.circulatingInFlight.delete(key));
+    this.circulatingInFlight.set(key, p);
+    return p;
+  }
+
   setCirculatingSupplyDeclared(key, raw, actor) {
     assert(/^\d+$/.test(raw), 'INVALID_SUPPLY', 'Supply inválido.');
     const t = this.#load(key); const before = structuredClone(t);

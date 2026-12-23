@@ -77,7 +77,7 @@ export function buildRoutes(k, options = {}) {
   R.push({ method: 'POST', path: base + '/tokens/check', public: true, body: true, summary: 'Verifica se um candidato é oficial, suspeito de imitação ou desconhecido', tags: ['Anti-falsificação'],
     handler: ({ k, body }) => ({ body: k.tokens.checkCandidate(body ?? {}) }) });
 
-  P('/tokens/:network/:address', 'Registro oficial do token', ['Tokens'], ({ k, params }) => ({ body: tokenDetail(k, resolveToken(k, params)) }));
+  P('/tokens/:network/:address', 'Registro oficial do token', ['Tokens'], async ({ k, params }) => { const key = resolveToken(k, params).key; await k.tokens.refreshCirculatingIfStale(key); return { body: tokenDetail(k, k.tokens.getByKey(key)) }; });
 
   P('/tokens/:network/:address/identity', 'Identidade: emissor, manifesto assinado e selos', ['Tokens'], ({ k, params }) => {
     const t = resolveToken(k, params);
@@ -210,7 +210,7 @@ export function buildRoutes(k, options = {}) {
   // ================= ADMIN: TOKENS =================
   const T = '/tokens/:network/:address';
   A('GET', '/tokens', 'read.admin', 'Listar tokens (todos os status)', ({ k, query }) => ({ body: paginate(k.tokens.list({ status: query.status, network: query.network, issuerId: query.issuerId, q: query.q }).map((t) => ({ ...tokenSummary(k, t), registryStatus: t.status, contract: t.verification.contract.status, metadata: t.metadata?.verification.status ?? 'none', openFlags: t.reviewFlags.filter((f) => f.status === 'open').length })), query) }));
-  A('GET', T, 'read.admin', 'Token (visão interna completa)', ({ k, params }) => { const t = resolveToken(k, params); return { body: { ...t, promotionBlockers: k.tokens.promotionBlockers(t) } }; });
+  A('GET', T, 'read.admin', 'Token (visão interna completa)', async ({ k, params }) => { const key = resolveToken(k, params).key; await k.tokens.refreshCirculatingIfStale(key); const t = k.tokens.getByKey(key); return { body: { ...t, promotionBlockers: k.tokens.promotionBlockers(t), circulatingMaxAgeHours: k.tokens.circulatingMaxAgeMs / 3600_000, circulatingFresh: k.tokens.circulatingIsFresh(t) } }; });
   A('POST', '/tokens', 'token.write', 'Cadastrar token', ({ k, body, user }) => ({ status: 201, body: k.tokens.register(body, user.id) }));
   A('PATCH', T, 'token.write', 'Atualizar metadados descritivos do token', ({ k, params, body, user }) => ({ body: k.tokens.update(resolveToken(k, params).key, body, user.id) }));
   A('POST', T + '/verify-contract', 'token.verify', 'Verificar contrato/mint on-chain e tentar promoção', async ({ k, params, user }) => {
@@ -221,7 +221,13 @@ export function buildRoutes(k, options = {}) {
   A('POST', T + '/review-flags/:flagId/resolve', 'token.verify', 'Resolver alerta de semelhança', ({ k, params, body, user }) => ({ body: k.tokens.resolveReviewFlag(resolveToken(k, params).key, params.flagId, body, user.id) }));
   A('POST', T + '/addresses', 'address.manage', 'Cadastrar endereço de reserva/vault/tesouraria/pool', ({ k, params, body, user }) => ({ status: 201, body: k.tokens.addAddress(resolveToken(k, params).key, body.role, body, user.id) }));
   A('POST', T + '/addresses/challenge', 'address.manage', 'Criar desafio de assinatura do endereço', ({ k, params, body }) => ({ body: k.tokens.createAddressChallenge(resolveToken(k, params).key, body.role, body) }));
-  A('POST', T + '/addresses/verify-signature', 'address.manage', 'Verificar endereço por assinatura (Solana)', ({ k, params, body, user }) => ({ body: k.tokens.verifyAddressBySignature(resolveToken(k, params).key, body.role, body, user.id) }));
+  A('POST', T + '/addresses/verify-signature', 'address.manage', 'Verificar endereço por assinatura (Solana)', async ({ k, params, body, user }) => {
+    const key = resolveToken(k, params).key;
+    const r = k.tokens.verifyAddressBySignature(key, body.role, body, user.id);
+    // Endereço novo de reserva/vault/tesouraria muda o circulante: recalcula já. Se a rede falhar, a verificação do endereço vale do mesmo jeito.
+    if (body.role !== 'pool' && r.verification.contract.status === 'verified') { try { await k.tokens.computeCirculatingSupply(key, user.id); return { body: k.tokens.getByKey(key) }; } catch { /* fica o valor anterior */ } }
+    return { body: r };
+  });
   A('POST', T + '/metadata/publish', 'metadata.publish', 'Gerar e publicar logo+JSON em armazenamento redundante', async ({ k, params, user }) => ({ status: 201, body: await k.metadata.publish(resolveToken(k, params).key, user.id) }), { noBody: true });
   A('POST', T + '/metadata/verify', 'metadata.publish', 'Reler URIs e conferir hash dos metadados', async ({ k, params, user }) => ({ body: await k.metadata.verifyPublished(resolveToken(k, params).key, user.id) }), { noBody: true });
   A('POST', T + '/manifest/publish', 'manifest.publish', 'Publicar manifesto assinado do token', ({ k, params, user }) => ({ status: 201, body: k.manifests.publishToken(resolveToken(k, params).key, user.id) }), { noBody: true });
@@ -233,7 +239,7 @@ export function buildRoutes(k, options = {}) {
     if (k.signer && k.manifests.latest('token', t.key)) revocation = k.manifests.revokeSubject('token', t.key, body.reason, user.id);
     return { body: { token: out, manifestRevocation: revocation, signerConfigured: !!k.signer } };
   });
-  A('POST', T + '/circulating/compute', 'token.verify', 'Calcular supply circulante on-chain', async ({ k, params, user }) => ({ body: await k.tokens.computeCirculatingSupply(resolveToken(k, params).key, user.id) }), { noBody: true });
+  A('POST', T + '/circulating/compute', 'token.verify', 'Atualizar supply circulante (lido da rede)', async ({ k, params, user }) => ({ body: await k.tokens.computeCirculatingSupply(resolveToken(k, params).key, user.id) }), { noBody: true });
   A('POST', T + '/price/refresh', 'price.refresh', 'Atualizar cotações agora', async ({ k, params, user }) => ({ body: await k.price.refresh(resolveToken(k, params).key, user.id) }), { noBody: true });
   A('GET', T + '/price/history', 'read.admin', 'Histórico de snapshots de preço', ({ k, params, query }) => ({ body: { snapshots: k.price.history(resolveToken(k, params).key, Math.min(200, parseInt(query.limit ?? '50', 10) || 50)) } }));
   A('GET', T + '/trust', 'read.admin', 'Perfil de selos e pendências', ({ k, params }) => ({ body: k.trust.profile(resolveToken(k, params).key) }));
@@ -372,7 +378,7 @@ export function buildRoutes(k, options = {}) {
     const contract = await k.tokens.verifyContract(t.key, user.id);
     return { body: { tokenKey: t.key, status: k.tokens.getByKey(t.key).status, contract: { status: contract.status, checkedAt: contract.checkedAt, mismatches: contract.mismatches, control: contract.control } } };
   }, { noBody: true });
-  S('GET', '/tokens/:network/:address', 'tokens:read', 'Identidade, papéis e status de um token (sem cache)', ({ k, params }) => ({ body: tokenDetail(k, resolveToken(k, params)) }));
+  S('GET', '/tokens/:network/:address', 'tokens:read', 'Identidade, papéis e status de um token (sem cache)', async ({ k, params }) => { const key = resolveToken(k, params).key; await k.tokens.refreshCirculatingIfStale(key); return { body: tokenDetail(k, k.tokens.getByKey(key)) }; });
   S('GET', '/tokens/:network/:address/control', 'verification:read', 'Detalhe da prova de controle: método, evidências on-chain, histórico de autoridades e proveniência', ({ k, params }) => {
     const t = resolveToken(k, params); const c = t.verification.contract;
     return { body: { tokenKey: t.key, status: k.tokens.effectiveStatus(t), contract: { status: c.status, checkedAt: c.checkedAt, standard: c.standard ?? null, mismatches: c.mismatches, warnings: c.warnings }, control: c.control ?? null, roles: k.tokens.roles(t), authorityHistory: t.authorityHistory ?? [], provenance: t.provenance ?? null, promotionBlockers: k.tokens.promotionBlockers(t) } };

@@ -392,3 +392,31 @@ test('Endereço de reserva: a verificação manual saiu da API; só a assinatura
   assert.equal(ok.status, 200);
   assert.equal(ctx.k.tokens.getByKey(key).reserveAddresses[0].verification.method, 'challenge_signature');
 });
+
+test('Supply circulante: a consulta pública calcula sozinha; verificar um endereço de reserva recalcula na hora', async () => {
+  const ctx = setup(); const c = client(ctx); const adm = await c.admin();
+  const { key, mint } = await verifiedTokenViaCtx(ctx);
+  const pub = await c.get('/api/v1/tokens/' + pathOf(key));
+  assert.equal(pub.status, 200);
+  assert.equal(pub.json.circulatingSupply.raw, '1000000000000'); assert.equal(pub.json.circulatingSupply.verified, true);
+
+  const w = newSolWallet(); const base = '/tokens/' + pathOf(key) + '/addresses';
+  ctx.readerState.balances[`${w.address}|${mint}`] = { amountRaw: '250000000000', slot: 5 };
+  await adm.call('POST', base, { role: 'treasury', network: 'solana', address: w.address });
+  const ch = (await adm.call('POST', base + '/challenge', { role: 'treasury', network: 'solana', address: w.address })).json;
+  const ok = await adm.call('POST', base + '/verify-signature', { role: 'treasury', network: 'solana', address: w.address, signature: w.sign(ch.message) });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.circulatingSupply.raw, '750000000000');
+  assert.deepEqual(ok.json.circulatingSupply.excludedBalances.map((x) => [x.role, x.address, x.amountRaw]), [['treasury', w.address, '250000000000']]);
+
+  // Rede sem resposta para o saldo: o endereço fica verificado do mesmo jeito e o circulante anterior continua.
+  const w2 = newSolWallet();
+  await adm.call('POST', base, { role: 'reserve', network: 'solana', address: w2.address });
+  const ch2 = (await adm.call('POST', base + '/challenge', { role: 'reserve', network: 'solana', address: w2.address })).json;
+  const ok2 = await adm.call('POST', base + '/verify-signature', { role: 'reserve', network: 'solana', address: w2.address, signature: w2.sign(ch2.message) });
+  assert.equal(ok2.status, 200);
+  assert.equal(ok2.json.reserveAddresses.find((x) => x.address === w2.address).verification.status, 'verified');
+  assert.equal(ok2.json.circulatingSupply.raw, '750000000000');
+  const admin = (await adm.call('GET', '/tokens/' + pathOf(key))).json;
+  assert.equal(admin.circulatingMaxAgeHours, 24); assert.equal(admin.circulatingFresh, true);
+});

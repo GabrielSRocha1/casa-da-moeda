@@ -414,7 +414,7 @@ test('Painel Tokens: token com pendência mostra o motivo (controle não provado
 });
 
 test('Painel Tokens: os três formulários de endereço viraram um só; assinatura errada é recusada e a certa verifica', async () => {
-  const { ctx, p, key } = await panelOnTokens((ctx) => makeVerifiedToken(ctx));
+  const { ctx, p, key, mint } = await panelOnTokens((ctx) => makeVerifiedToken(ctx));
   for (const id of TOKEN_TABS) { await openTab(p, id);
     for (const t of ['Cadastrar endereço de reserva/vault/pool', 'Desafio de assinatura do endereço', 'Verificar endereço por assinatura (Solana)', 'Verificar endereço manualmente (com evidência)']) assert.equal(cardOf(p, t), null, t); }
   await openTab(p, 'end');
@@ -432,6 +432,7 @@ test('Painel Tokens: os três formulários de endereço viraram um só; assinatu
   assert.match(resText(p), /INVALID_SIGNATURE/);
   assert.equal(ctx.k.tokens.all()[0].reserveAddresses[0].verification.status, 'unverified');
 
+  ctx.readerState.balances[w.address + '|' + mint] = { amountRaw: '250000500000', slot: 3 };
   card.findAll((n) => n.tag === 'input')[2].value = base58Encode(Buffer.from(w.sign(message), 'base64'));
   await p.click(p.button('Verificar assinatura colada'));
   assert.deepEqual(p.errors, []);
@@ -440,5 +441,11 @@ test('Painel Tokens: os três formulários de endereço viraram um só; assinatu
   assert.match(resText(p), /challenge_signature/);
   await p.click(issuerRows(p)[0]);
   assert.match(tokenDetailOf(p).textContent, new RegExp('reserve' + w.address + '—verifiedassinatura do endereço'));
+  // Verificar o endereço recalcula o circulante, e os dados do token mostram a conta em números legíveis.
+  assert.match(tokenDetailOf(p).textContent, /Supply circulante/);
+  assert.match(tokenDetailOf(p).textContent, /1\.000\.000749\.999,5calculado com saldos lidos da rede/);
+  assert.match(tokenDetailOf(p).textContent, new RegExp('reserve' + w.address + '250\\.000,5'));
+  assert.match(tokenDetailOf(p).textContent, /em dia/);
+  assert.match(tokenDetailOf(p).textContent, /Recalculado sozinho a cada 24 h/);
   assert.equal(key, ctx.k.tokens.all()[0].key);
 });

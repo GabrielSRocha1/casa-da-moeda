@@ -114,7 +114,7 @@ tokens:{title:'Tokens',list:'tokens',tabs:[{id:'reg',n:'1',label:'Cadastrar toke
    if(pr.nominal||pr.redemption)b.pricing=pr;
    return api('POST','/admin/tokens',b);}},
  {tab:'con',t:'Verificar contrato on-chain e tentar promover',d:'Lê o mint na rede, compara com o cadastro e confere se alguma autoridade ativa é carteira do emissor verificada por assinatura. Se tudo bater, o token vira verified.',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/verify-contract',{});}},
- {tab:'con',t:'Calcular supply circulante on-chain',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/circulating/compute',{});}},
+ {tab:'con',t:'Atualizar supply circulante agora',d:'Lê na rede o supply total e o saldo dos endereços verificados de reserva, vault e tesouraria, e grava a diferença. O serviço já refaz essa conta sozinho quando o valor guardado vence; use este botão para não esperar.',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/circulating/compute',{});}},
  {tab:'end',custom:'address'},
  {tab:'dad',t:'Atualizar dados descritivos',needsToken:true,f:[F('patch','Campos (JSON: website, description, logo, documentation, pricing)','json',{def:'{"website":"https://"}'})],run:function(v){return api('PATCH',tpath(),J(v.patch));}},
  {tab:'dad',t:'Resolver alerta de semelhança',d:'O ID do alerta aparece nos dados do token (seta na lista).',needsToken:true,f:[F('flagId','ID do alerta'),F('resolution','Resolução','select',{opts:['cleared','confirmed_impersonation']}),F('note','Justificativa')],run:function(v){return api('POST',tpath()+'/review-flags/'+encodeURIComponent(v.flagId)+'/resolve',{resolution:v.resolution,note:v.note});}},
@@ -326,15 +326,21 @@ function addressCard(){
 
 /* ---- Dados do token escolhido: cadastro, o que a rede mostra e o que falta ---- */
 var BLOCK={ISSUER_NOT_TECHNICALLY_VERIFIED:'verificar o emissor (domínio e carteira) na seção Emissores',NETWORK_NOT_AUTHORIZED:'autorizar o emissor nesta rede',CONTRACT_NOT_VERIFIED_ONCHAIN:'conferir o contrato na rede (aba 2)',ISSUER_CONTROL_NOT_PROVEN:'provar o controle: uma autoridade ativa do token precisa ser carteira do emissor verificada por assinatura (Emissores, aba 3 Carteira) e depois conferir o contrato de novo',OPEN_REVIEW_FLAG:'resolver o alerta de semelhança (aba "Dados e alertas")',TOKEN_REVOKED:'registro revogado'};
+// Unidades mínimas → número legível (ex.: "1500000" com 6 decimais → "1,5"). Só texto: nada de ponto flutuante.
+function fmtRaw(raw,dec){raw=String(raw==null?'':raw);if(!/^\d+$/.test(raw))return '—';dec=dec||0;while(raw.length<=dec)raw='0'+raw;var i=raw.slice(0,raw.length-dec),f=dec?raw.slice(raw.length-dec).replace(/0+$/,''):'';return i.replace(/\B(?=(\d{3})+$)/g,'.')+(f?','+f:'');}
 function tokenDetail(d){
   var c=d.verification.contract,obs=c.observed,ctl=c.control||{},via=(ctl.via||[]).map(function(x){return x.address;});
   var bl=(d.promotionBlockers||[]).map(function(x){return x==='CONTRACT_NOT_VERIFIED_ONCHAIN'&&c.status!=='not_checked'?'corrigir as divergências entre o cadastro e a rede (abaixo) e conferir o contrato de novo':(BLOCK[x]||x);});
+  var cs=d.circulatingSupply;
   var st=d.status,iss=S.issuers.filter(function(i){return i.id===d.issuerId;})[0];
   var auth=obs?Object.keys(obs.authorities||{}).map(function(k){return{role:k,address:obs.authorities[k]};}):[];
   var addrs=(d.reserveAddresses||[]).concat(d.pools||[]),flags=(d.reviewFlags||[]).filter(function(f){return f.status==='open';});
   return h('div',{id:'token-detail'},
     h('p',{class:st==='verified'?'done':'need',text:st==='verified'?'Nada pendente: token verificado.':(st==='suspended'||st==='revoked')?'Token '+st+'.':bl.length?'Falta: '+bl.join('; ')+'.':'Nada bloqueando: use "Verificar contrato on-chain e tentar promover" (aba 2).'}),
     h('p',{class:'sub',text:'Cadastro'}),renderTable([d],[['address','Mint',function(r){return h('span',{class:'mono',text:r.address});}],['decimals','Decimais'],['totalSupplyRaw','Supply (unidades mínimas)'],['i','Emissor',function(){return iss?iss.name:d.issuerId;}],['issuerAddress','Carteira do emissor informada',function(r){return r.issuerAddress?h('span',{class:'mono',text:r.issuerAddress}):'—';}],['website','Site',function(r){return r.website||'—';}]]),
+    h('p',{class:'sub',text:'Supply circulante'}),cs?renderTable([cs],[['t','Supply total',function(r){return fmtRaw(r.totalSupplyRaw||d.totalSupplyRaw,d.decimals);}],['raw','Circulante',function(r){return fmtRaw(r.raw,d.decimals);}],['o','Origem',function(r){return r.verified?'calculado com saldos lidos da rede':'declarado pelo emissor (não verificado)';}],['asOf','Calculado em'],['v','Situação',function(r){return !r.verified?'—':d.circulatingFresh?'em dia':'vencido: a rede não respondeu na última tentativa';}]]):h('p',{class:'pill',text:'Ainda não calculado. É calculado sozinho depois que o contrato é conferido na rede (aba 2).'}),
+    cs&&cs.verified?h('p',{class:'note',text:'Recalculado sozinho a cada '+(d.circulatingMaxAgeHours||24)+' h, quando alguém consulta o token, e sempre que um endereço de reserva é verificado.'}):null,
+    cs&&(cs.excludedBalances||[]).length?renderTable(cs.excludedBalances,[['role','Descontado: papel'],['address','Endereço',function(r){return h('span',{class:'mono',text:r.address});}],['amountRaw','Saldo do token',function(r){return fmtRaw(r.amountRaw,d.decimals);}]]):null,
     h('p',{class:'sub',text:'Autoridades lidas da rede'}),obs?renderTable(auth,[['role','Autoridade'],['address','Endereço',function(r){return r.address?h('span',{class:'mono',text:r.address}):'revogada';}],['p','Carteira assinada do emissor',function(r){return !r.address?'—':via.indexOf(r.address)>=0?'sim':'não';}]]):h('p',{class:'pill',text:'Contrato ainda não conferido na rede (aba 2).'}),
     (c.mismatches||[]).length?h('p',{class:'sub',text:'Divergências entre o cadastro e a rede'}):null,
     (c.mismatches||[]).length?renderTable(c.mismatches,[['field','Campo'],['registry','Cadastro'],['onchain','Rede']]):null,

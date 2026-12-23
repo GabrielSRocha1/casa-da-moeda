@@ -36,6 +36,12 @@ function loadServiceAuth() {
   return { signingKeyPem: fs.readFileSync(f, 'utf8'), issuer };
 }
 
+function positiveHours(name) {
+  const n = Number(env[name]);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${name} deve ser um número positivo.`);
+  return n * 3600_000;
+}
+
 /** Duração da sessão do painel (padrão do AuthService: 8 h de inatividade, 8 h no total). */
 function sessionConfig() {
   const out = {};
@@ -72,6 +78,7 @@ export function buildFromEnv() {
     minRedundancy: Number(env.KIRYAT_MIN_REDUNDANCY ?? 2),
     serviceAuth: loadServiceAuth(),
     authConfig: sessionConfig(),
+    ...(env.KIRYAT_CIRCULATING_MAX_AGE_HOURS ? { circulatingMaxAgeMs: positiveHours('KIRYAT_CIRCULATING_MAX_AGE_HOURS') } : {}),
     ...(env.KIRYAT_SCAN_URL ? { poolFeed: createScanPoolFeed({ baseUrl: env.KIRYAT_SCAN_URL }) } : {}),
   });
   return { k, app: createApp(k, { trustProxy: env.KIRYAT_TRUST_PROXY === '1', proxyHops: Number(env.KIRYAT_PROXY_HOPS ?? 1), requireTls: prod ? env.KIRYAT_REQUIRE_TLS !== '0' : env.KIRYAT_REQUIRE_TLS === '1' }) };

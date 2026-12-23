@@ -32,6 +32,7 @@ npm start                                            # http://127.0.0.1:8787 —
 | `KIRYAT_RPC_SOLANA` (e `KIRYAT_RPC_<REDE>`) | Endpoints RPC separados por vírgula (com fallback). Sem RPC não há verificação de contrato. |
 | `KIRYAT_PRICE_SOURCES` | `geckoterminal,dexscreener,coingecko,kiryat-scan`. Sem fonte não existe preço de mercado. `kiryat-scan` (exige `KIRYAT_SCAN_URL`) lê o motor de preço do Scan — preço calculado em pool conferido na rede — e só o aceita no estado `PRICE_AVAILABLE`. |
 | `KIRYAT_TRUST_PROXY=1`, `KIRYAT_PROXY_HOPS` | Atrás de proxy confiável: nº de proxies entre o cliente e o serviço (padrão 1). |
+| `KIRYAT_CIRCULATING_MAX_AGE_HOURS` | Validade do supply circulante calculado. Vencida, o serviço recalcula sozinho na próxima consulta do token. Padrão: 24 h. |
 | `KIRYAT_SESSION_IDLE_MINUTES`, `KIRYAT_SESSION_MAX_HOURS` | Duração da sessão do painel: tempo sem uso e tempo total desde o login. Padrão: 480 min e 8 h. A sessão continua presa ao IP do login. |
 | `KIRYAT_SERVICE_JWT_KEY_FILE` + `KIRYAT_PUBLIC_URL` | Ligam a autenticação servidor-servidor (as duas juntas). A chave é Ed25519, **diferente** da de manifestos; a URL é o endereço público (https em produção). |
 | `KIRYAT_REQUIRE_TLS` | Em produção `/oauth/token` e `/api/v1/service/*` só aceitam HTTPS (padrão ligado; `0` desliga). Fora de produção, `1` liga. |
@@ -139,6 +140,8 @@ verificar o domínio e assinar o desafio com as carteiras que controlam os token
 
 Carteira que só existe como arquivo de chave da Solana (JSON com 64 números): salve a mensagem num arquivo de texto e rode, no computador onde a chave está,
 `npm run sign:challenge -- <chave.json> <mensagem.txt>`. O comando não usa rede, confere que a chave é da carteira pedida na mensagem e imprime só a assinatura.
+
+**Supply circulante** (supply total lido da rede menos o saldo dos endereços verificados de reserva, vault e tesouraria): é calculado sozinho para tokens com contrato conferido, quando alguém consulta o token e o valor guardado tem mais de 24 h, e sempre que um endereço de reserva é verificado por assinatura. Se a rede falhar, fica o valor anterior com a data dele e a nova tentativa espera 10 minutos. Os dados do token no painel mostram total, circulante, data e endereços descontados.
 
 A API continua aceitando os passos separados (`/wallets`, `/wallets/challenge`, `/wallets/verify-signature`, `/wallets/attest`, `/keys`); só o painel foi simplificado.
 

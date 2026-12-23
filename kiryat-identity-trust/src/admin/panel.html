@@ -207,7 +207,16 @@ function issuerDetail(d){
 }
 
 /* ---- Carteira do emissor: cadastro + desafio + assinatura num formulário só (rede Solana) ---- */
-function walletProvider(){var w=typeof window!=='undefined'?window:{};return (w.phantom&&w.phantom.solana)||w.solflare||w.solana||null;}
+// Carteiras Solana presentes no navegador. A Verum Wallet se anuncia em window.verum (isVerum) e pode ocupar window.solana como apelido.
+function walletList(){
+  var w=typeof window!=='undefined'?window:{},out=[],seen=[];
+  function add(name,p){if(p&&typeof p.signMessage==='function'&&typeof p.connect==='function'&&seen.indexOf(p)<0){seen.push(p);out.push({name:name,p:p});}}
+  add('Verum Wallet',w.verum&&w.verum.isVerum?w.verum:null);
+  add('Phantom',w.phantom&&w.phantom.solana);
+  add('Solflare',w.solflare);
+  add(w.solana&&w.solana.isVerum?'Verum Wallet':'Outra carteira Solana',w.solana);
+  return out;
+}
 function toB64(bytes){var s='';for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s);}
 function walletCard(){
   var cur=null;
@@ -217,7 +226,7 @@ function walletCard(){
   var card=h('div',{class:'card'},h('h3',{text:'Verificar carteira do emissor (Solana)'}),
     h('p',{class:'d',text:'Prova que o emissor controla a carteira que é autoridade do token. Informe os dados uma vez: o painel cadastra a carteira, gera a mensagem e confere a assinatura.'}),
     h('div',{class:'row'},h('div',{},h('label',{text:'Emissor'}),iss),h('div',{},h('label',{text:'Endereço da carteira'}),addr),h('div',{},h('label',{text:'Rótulo (opcional)'}),label)));
-  function fail(e){show((e.code?e.code+': ':'')+e.message+(e.details?'\n'+JSON.stringify(e.details,null,2):''),true);}
+  function fail(e){show((e.code?e.code+': ':'')+e.message+(e.detail?'\n'+e.detail:'')+(e.details?'\n'+JSON.stringify(e.details,null,2):''),true);}
   async function verify(signature){
     var r=await api('POST','/admin/issuers/'+cur.issuer+'/wallets/verify-signature',{network:'solana',address:cur.address,signature:signature});
     var w=(r.wallets||[]).filter(function(x){return x.address===cur.address;})[0];
@@ -235,17 +244,27 @@ function walletCard(){
       clear(step);
       var msg=h('textarea',{readonly:'readonly',spellcheck:'false'});msg.value=c.message;
       step.appendChild(h('label',{text:'Mensagem a assinar (válida até '+c.expiresAt+'). Assine exatamente este texto.'}));step.appendChild(msg);
-      var p=walletProvider();
-      if(p){var wb=h('button',{class:'b',text:'Assinar com a carteira do navegador',onclick:async function(){
-        wb.disabled=true;
+      var list=walletList(),choices=h('div',{id:'wallet-choices'});
+      function signWith(item,btn){return async function(){
+        btn.disabled=true;
         try{
-          var conn=await p.connect();var pk=(conn&&conn.publicKey)||p.publicKey;var who=pk?pk.toString():'';
-          if(who!==cur.address)throw new Error('A carteira conectada no navegador ('+(who||'nenhuma')+') não é a carteira informada ('+cur.address+'). Troque a conta na extensão e tente de novo.');
-          var sg=await p.signMessage(new TextEncoder().encode(cur.message),'utf8');
-          await verify(toB64(sg.signature||sg));
+          var conn=await item.p.connect();var pk=(conn&&conn.publicKey)||item.p.publicKey;var who=pk?pk.toString():'';
+          if(who!==cur.address)throw new Error('A conta aberta na '+item.name+' ('+(who||'nenhuma')+') não é a carteira informada ('+cur.address+'). Troque a conta na carteira e tente de novo.');
+          var sg=await item.p.signMessage(new TextEncoder().encode(cur.message),'utf8');
+          var raw=sg&&sg.signature!==undefined?sg.signature:sg;
+          // Phantom/Solflare devolvem bytes; a Verum devolve a assinatura já em base64.
+          await verify(typeof raw==='string'?raw:toB64(raw));
         }catch(e){fail(e);}
-        wb.disabled=false;}});step.appendChild(wb);}
-      else step.appendChild(h('p',{class:'note',text:'Nenhuma carteira de navegador encontrada (Phantom, Solflare). Assine a mensagem fora do painel e cole a assinatura abaixo.'}));
+        btn.disabled=false;};}
+      if(list.length){
+        var wb=h('button',{class:'b',text:'Assinar com a carteira do navegador',onclick:function(){
+          clear(choices);choices.appendChild(h('label',{text:'Escolha a carteira'}));
+          list.forEach(function(item){var b=h('button',{class:'b sec',style:'margin-right:8px',text:item.name});b.addEventListener('click',signWith(item,b));choices.appendChild(b);});}});
+        step.appendChild(wb);step.appendChild(choices);
+      }else{
+        step.appendChild(h('p',{class:'note',text:'Nenhuma carteira encontrada neste navegador (Verum Wallet, Phantom, Solflare). Instale ou ative a extensão e recarregue a página, abra o painel no navegador da Verum Wallet no celular, ou assine fora do painel e cole a assinatura abaixo.'}));
+        step.appendChild(h('a',{class:'note',href:'verumwallet://browse?url='+encodeURIComponent(typeof location!=='undefined'?location.href:''),text:'Abrir este painel dentro da Verum Wallet (celular)'}));
+      }
       var sig=h('input',{type:'text',autocomplete:'off',spellcheck:'false',placeholder:'base58 ou base64'});
       var vb=h('button',{class:'b sec',text:'Verificar assinatura colada',onclick:async function(){
         vb.disabled=true;

@@ -33,6 +33,14 @@
 - **Servidor:** `GET /admin/issuers` traz `domains` resumidos (aditivo).
 - **Testes:** `npm test` 189/189 (2 novos em `test/panel.test.js`). Sem navegador real.
 
+## 2026-12-23 — Kiryat Ident: escolha da carteira ao assinar (Verum Wallet)
+- **Pedido do responsável:** ao clicar para assinar, poder escolher a carteira; a dele é a Verum Wallet (guia de integração de 18/12/2026 fornecido).
+- **Painel (`walletList()` em `src/admin/panel.html`):** "Assinar com a carteira do navegador" passa a abrir a lista das carteiras encontradas — Verum Wallet (`window.verum.isVerum`), Phantom (`window.phantom.solana`), Solflare (`window.solflare`) e outra em `window.solana` — sem repetir quando `window.solana` é apelido da Verum. Nada é assinado antes da escolha.
+- **Defeito corrigido antes de chegar ao uso:** `signMessage` da Verum devolve a assinatura em base64 (texto), não em bytes como Phantom/Solflare; o painel convertia como bytes e a verificação falharia com `INVALID_SIGNATURE`. Agora texto segue como está.
+- **Também:** erros da carteira mostram `code` e `detail`; sem carteira no navegador aparece o link `verumwallet://browse?url=…` para abrir o painel no navegador da Verum no celular (exige novo login lá).
+- **Testes:** `npm test` 191/191 (2 novos: lista sem repetição + Verum simulada verifica a carteira; recusa do usuário não verifica nada).
+- **Não testado:** Verum Wallet real (extensão ou celular) — só carteira simulada conforme o guia.
+
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).
 - **3.0:** commit local de `kiryat-scan/`, `kiryat-identity-trust/`, CI e `.vercelignore` (sem push).

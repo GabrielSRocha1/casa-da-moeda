@@ -131,7 +131,7 @@ verificar o domínio e assinar o desafio com as carteiras que controlam os token
 1. **Emissores → Registrar emissor**: nome (e razão social, opcional). A rede é sempre `solana`.
 2. **Adicionar domínio oficial** e **Verificar domínio**: publique o TXT `_kiryat.<domínio>` com `kiryat-verify=<challengeToken>` (o token aparece em "Ver emissor").
 3. **Verificar carteira do emissor (Solana)** — um formulário só: escolha o emissor, informe o endereço e clique em "Gerar mensagem para assinar". O painel cadastra a carteira e gera a mensagem (vale 15 min). Depois:
-   - com Phantom ou Solflare no navegador: "Assinar com a carteira do navegador" (a conta ativa na extensão precisa ser a carteira informada);
+   - com Verum Wallet, Phantom ou Solflare no navegador: "Assinar com a carteira do navegador" abre a escolha da carteira (a conta ativa nela precisa ser a carteira informada);
    - sem extensão: assine fora e cole a assinatura (base58 ou base64) em "Verificar assinatura colada".
 4. **Tokens → Cadastrar token**, selecione o token no topo e use **Verificar contrato on-chain e tentar promover**.
 

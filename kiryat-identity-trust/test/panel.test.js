@@ -44,7 +44,7 @@ async function openPanel(app, storage, { ip = '10.0.0.1', window = {} } = {}) {
     const r = await app.handleRequest({ method: o.method ?? 'GET', url, headers: o.headers ?? {}, body: o.body ?? null, ip });
     return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body };
   };
-  const ctx = vm.createContext({ window, TextEncoder, btoa, document, sessionStorage, fetch, Node, confirm: () => true, console, JSON, Promise, Error, Array, Object, encodeURIComponent });
+  const ctx = vm.createContext({ window, location: { href: 'https://ident.exemplo/admin' }, TextEncoder, btoa, document, sessionStorage, fetch, Node, confirm: () => true, console, JSON, Promise, Error, Array, Object, encodeURIComponent });
   vm.runInContext(script, ctx);
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
   process.once('unhandledRejection', (e) => errors.push(e));
@@ -154,7 +154,8 @@ test('Painel: carteira verificada colando a assinatura (base58 ou base64), digit
     const w = newSolWallet();
     const { card, message } = await generate(p, issuer, w.address);
     assert.match(message, new RegExp('address:' + w.address));
-    assert.match(p.text(), /Nenhuma carteira de navegador encontrada/);
+    assert.match(p.text(), /Nenhuma carteira encontrada neste navegador/);
+    assert.match(p.root.find((n) => n.tag === 'a').attrs.href, /^verumwallet:\/\/browse\?url=/);
     const b64 = w.sign(message);
     card.findAll((n) => n.tag === 'input')[2].value = format === 'base64' ? b64 : base58Encode(Buffer.from(b64, 'base64'));
     await p.click(p.button('Verificar assinatura colada'));
@@ -186,10 +187,12 @@ test('Painel: carteira do navegador assina com um clique; conta diferente da inf
   const { ctx, p, issuer } = await panelWithIssuer({ phantom: { solana: provider } });
   await generate(p, issuer, w.address);
   await p.click(p.button('Assinar com a carteira do navegador'));
+  assert.deepEqual(p.root.find((n) => n.attrs.id === 'wallet-choices').findAll((n) => n.tag === 'button').map((n) => n.textContent), ['Phantom']);
+  await p.click(p.button('Phantom'));
   assert.match(p.root.find((n) => n.attrs.id === 'res').textContent, /não é a carteira informada/);
   assert.equal(signCalls, 0); assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'pending');
   connected = w.address;
-  await p.click(p.button('Assinar com a carteira do navegador'));
+  await p.click(p.button('Phantom'));
   assert.deepEqual(p.errors, []);
   assert.equal(signCalls, 1); assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'verified');
 });
@@ -260,4 +263,35 @@ test('Painel: com dois emissores nenhum vem escolhido; clicar na linha abre os d
   assert.ok(p.root.find((n) => n.attrs.id === 'issuer-detail').textContent.includes(b.id));
   const reloaded = await openPanel(app, tab);
   assert.match(reloaded.root.find((n) => n.attrs.id === 'issuer-detail').textContent, /Dados do emissor: Segundo/);
+});
+
+test('Painel: escolha de carteira lista Verum, Phantom e Solflare sem repetir; a Verum (assinatura em base64) verifica a carteira', async () => {
+  const w = newSolWallet(); const calls = [];
+  const mk = (name, sign) => ({ connect: async () => ({ publicKey: { toString: () => w.address } }), signMessage: async (bytes) => { calls.push(name); return sign(Buffer.from(bytes).toString('utf8')); } });
+  // Verum: window.verum com isVerum, window.solana é o MESMO objeto (apelido) e signMessage devolve base64 em texto.
+  const verum = { isVerum: true, isPhantom: true, ...mk('verum', (m) => ({ signature: w.sign(m), publicKey: w.address })) };
+  const phantom = mk('phantom', (m) => ({ signature: new Uint8Array(Buffer.from(w.sign(m), 'base64')) }));
+  const solflare = mk('solflare', (m) => ({ signature: new Uint8Array(Buffer.from(w.sign(m), 'base64')) }));
+  const { ctx, p, issuer } = await panelWithIssuer({ verum, solana: verum, phantom: { solana: phantom }, solflare });
+  await generate(p, issuer, w.address);
+  assert.equal(p.root.find((n) => n.attrs.id === 'wallet-choices').children.length, 0, 'a lista só abre ao clicar');
+  await p.click(p.button('Assinar com a carteira do navegador'));
+  assert.deepEqual(p.root.find((n) => n.attrs.id === 'wallet-choices').findAll((n) => n.tag === 'button').map((n) => n.textContent), ['Verum Wallet', 'Phantom', 'Solflare']);
+  assert.deepEqual(calls, [], 'nada é assinado antes de escolher');
+  await p.click(p.button('Verum Wallet'));
+  assert.deepEqual(p.errors, []); assert.deepEqual(calls, ['verum']);
+  const saved = ctx.k.issuers.get(issuer.id).wallets[0];
+  assert.equal(saved.verification.status, 'verified'); assert.equal(saved.verification.method, 'challenge_signature');
+});
+
+test('Painel: recusa na carteira (WalletError com code e detail) aparece no resultado e nada é verificado', async () => {
+  const w = newSolWallet();
+  const verum = { isVerum: true, connect: async () => ({ publicKey: { toString: () => w.address } }), signMessage: async () => { const e = new Error('Solicitação recusada'); e.name = 'WalletError'; e.code = 'USER_REJECTED'; e.detail = 'o usuário fechou a aprovação'; throw e; } };
+  const { ctx, p, issuer } = await panelWithIssuer({ verum });
+  await generate(p, issuer, w.address);
+  await p.click(p.button('Assinar com a carteira do navegador'));
+  await p.click(p.button('Verum Wallet'));
+  const res = p.root.find((n) => n.attrs.id === 'res').textContent;
+  assert.match(res, /USER_REJECTED: Solicitação recusada/); assert.match(res, /o usuário fechou a aprovação/);
+  assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].verification.status, 'pending');
 });

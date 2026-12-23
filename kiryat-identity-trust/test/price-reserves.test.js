@@ -163,9 +163,9 @@ test('Reservas: saldo de carteira on-chain NÃO é prova completa; item com hold
   let r = k.reserves.buildReport(key, {}, ACTOR);
   assert.equal(r.assets.items[0].evidenceClass, 'reported', 'holder ainda não verificado para este token');
   assert.equal(r.coverage.confirmedBps, 0);
-  // endereço 'verificado' só por evidência digitada NÃO basta: continua informado
+  // endereço marcado como verificado por evidência digitada (método que o serviço não oferece mais) NÃO basta: continua informado
   k.tokens.addAddress(key, 'reserve', { network: 'solana', address: holder }, ACTOR);
-  k.tokens.verifyAddressManually(key, 'reserve', { network: 'solana', address: holder, evidence: { uri: 'https://e.io/tx', description: 'prova' } }, ACTOR);
+  k.tokens.mutate(key, (t) => { t.reserveAddresses[0].verification = { status: 'verified', method: 'manual_evidence', verifiedAt: null, evidence: { uri: 'https://e.io/tx', description: 'prova' } }; }, 'test_manual', ACTOR);
   assert.equal(k.reserves.buildReport(key, {}, ACTOR).assets.items[0].evidenceClass, 'reported', 'evidência digitada não prova posse');
   // prova a posse por assinatura e reconstrói
   const ch = k.tokens.createAddressChallenge(key, 'reserve', { network: 'solana', address: holder });

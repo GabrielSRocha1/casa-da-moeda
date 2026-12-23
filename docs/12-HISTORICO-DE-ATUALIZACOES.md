@@ -45,7 +45,7 @@
 - **Pedido do responsável:** remover "Verificar endereço manualmente (com evidência)" da aba Endereços de reserva.
 - **Painel:** a aba fica só com o formulário único de assinatura.
 - **API (remoção autorizada pelo responsável: "já trate frontend e backend"):** a rota `POST /admin/tokens/:network/:address/addresses/verify-manual` foi removida de `src/api/routes.js` e some do OpenAPI. Nenhum consumidor no repositório (backend, frontend, scripts) a chamava.
-- **Mantido de propósito:** a função interna `verifyAddressManually` em `src/tokens.js` (sem rota) e a regra de `src/reserves.js` que não aceita `manual_evidence` como prova de posse, porque registros antigos podem ter esse método e os testes de regressão dessa regra dependem dela.
+- **Serviço:** a função `verifyAddressManually` de `src/tokens.js` também foi removida (o responsável confirmou que não há registros antigos com esse método). A regra de `src/reserves.js` que não aceita `manual_evidence` como prova de posse continua, com o teste de regressão montando esse estado direto no registro. Testes que usavam a função só como preparo passaram a verificar o endereço por assinatura.
 - **Testes:** `npm test` 195/195 (painel: o formulário não aparece em nenhuma aba; API: a rota responde 404, não está no OpenAPI e a assinatura continua verificando).
 
 ## 2026-12-23 — Kiryat Ident: seção Tokens em abas, dados do token recolhíveis

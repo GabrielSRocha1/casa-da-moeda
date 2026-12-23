@@ -213,14 +213,6 @@ export class TokenService {
     return this.#save(t, 'address_verified', actor, before);
   }
 
-  verifyAddressManually(key, role, { network, address, evidence }, actor) {
-    assert(evidence && (evidence.txHash || evidence.uri) && evidence.description, 'EVIDENCE_REQUIRED', 'Verificação manual exige evidência (txHash ou uri) e descrição.');
-    const t = this.#load(key); const before = structuredClone(t);
-    const a = this.#findAddr(t, role, network, this.networks.normalizeAddress(network, address));
-    a.verification = { status: 'verified', method: 'manual_evidence', verifiedAt: this.#now(), evidence };
-    return this.#save(t, 'address_verified_manually', actor, before);
-  }
-
   /** Usado por adapters (ex.: Kiryat Pool) que provam on-chain a relação do endereço com o token. */
   verifyAddressByAdapter(key, role, { network, address, adapter, evidence }, actor) {
     const t = this.#load(key); const before = structuredClone(t);

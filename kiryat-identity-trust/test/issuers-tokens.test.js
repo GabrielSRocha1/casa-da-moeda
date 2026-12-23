@@ -192,11 +192,11 @@ test('Endereços de reserva: verificação por assinatura (Solana) ou manual com
   assert.throws(() => k.tokens.verifyAddressBySignature(key, 'reserve', { network: 'solana', address: r.address, signature: newSolWallet().sign(ch.message) }, ACTOR), { code: 'INVALID_SIGNATURE' });
   k.tokens.verifyAddressBySignature(key, 'reserve', { network: 'solana', address: r.address, signature: r.sign(ch.message) }, ACTOR);
   assert.equal(k.tokens.verifiedAddresses(k.tokens.getByKey(key))[0].verification.method, 'challenge_signature');
+  // Não existe verificação manual: endereço sem assinatura continua não verificado.
   const v = newSolWallet();
   k.tokens.addAddress(key, 'vault', { network: 'solana', address: v.address }, ACTOR);
-  assert.throws(() => k.tokens.verifyAddressManually(key, 'vault', { network: 'solana', address: v.address, evidence: {} }, ACTOR), { code: 'EVIDENCE_REQUIRED' });
-  k.tokens.verifyAddressManually(key, 'vault', { network: 'solana', address: v.address, evidence: { txHash: '5abc', description: 'tx de prova' } }, ACTOR);
-  assert.equal(k.tokens.verifiedAddresses(k.tokens.getByKey(key), 'vault')[0].verification.method, 'manual_evidence');
+  assert.equal(typeof k.tokens.verifyAddressManually, 'undefined');
+  assert.equal(k.tokens.verifiedAddresses(k.tokens.getByKey(key), 'vault').length, 0);
 });
 
 test('Supply circulante: verificado apenas quando calculado on-chain; declarado fica verified=false', async () => {
@@ -204,7 +204,7 @@ test('Supply circulante: verificado apenas quando calculado on-chain; declarado 
   const { key, mint } = await makeVerifiedToken(ctx);
   const r = newSolWallet();
   k.tokens.addAddress(key, 'reserve', { network: 'solana', address: r.address }, ACTOR);
-  k.tokens.verifyAddressManually(key, 'reserve', { network: 'solana', address: r.address, evidence: { uri: 'https://x.io/tx', description: 'prova' } }, ACTOR);
+  k.tokens.verifyAddressBySignature(key, 'reserve', { network: 'solana', address: r.address, signature: r.sign(k.tokens.createAddressChallenge(key, 'reserve', { network: 'solana', address: r.address }).message) }, ACTOR);
   readerState.balances[`${r.address}|${mint}`] = { amountRaw: '400000000000', slot: 9 };
   const c = await k.tokens.computeCirculatingSupply(key, ACTOR);
   assert.equal(c.raw, '600000000000'); assert.equal(c.verified, true);

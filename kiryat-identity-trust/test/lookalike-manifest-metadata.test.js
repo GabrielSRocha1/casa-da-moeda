@@ -113,10 +113,10 @@ test('Manifesto: assinatura inválida com keyId legítimo é detectada', async (
 test('Manifesto: só endereços VERIFICADOS recebem status verified', async () => {
   const ctx = setup(); const { k } = ctx;
   const { key } = await makeVerifiedToken(ctx);
-  const a = newSolWallet().address; const b = newSolWallet().address;
+  const wa = newSolWallet(); const a = wa.address; const b = newSolWallet().address;
   k.tokens.addAddress(key, 'reserve', { network: 'solana', address: a }, ACTOR);
   k.tokens.addAddress(key, 'reserve', { network: 'solana', address: b }, ACTOR);
-  k.tokens.verifyAddressManually(key, 'reserve', { network: 'solana', address: a, evidence: { uri: 'https://e.io/1', description: 'ok' } }, ACTOR);
+  k.tokens.verifyAddressBySignature(key, 'reserve', { network: 'solana', address: a, signature: wa.sign(k.tokens.createAddressChallenge(key, 'reserve', { network: 'solana', address: a }).message) }, ACTOR);
   const m = k.manifests.publishToken(key, ACTOR);
   assert.equal(m.addresses.find((x) => x.address === a).status, 'verified');
   assert.equal(m.addresses.find((x) => x.address === b).status, 'unverified');

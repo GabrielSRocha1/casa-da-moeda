@@ -1,0 +1,22 @@
+[Unit]
+Description=Kiryat Ident
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kiryat
+Group=kiryat
+WorkingDirectory=/opt/kiryat/repo/kiryat-identity-trust
+EnvironmentFile=/etc/kiryat/ident.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/kiryat-ident
+
+[Install]
+WantedBy=multi-user.target

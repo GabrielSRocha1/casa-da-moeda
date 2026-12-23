@@ -400,3 +400,7 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Alterado:** `frontend/assets/auth.js` (`mfaStatus` apaga a sessão local em 401). Detalhes em docs/11 ERR-022.
 - **Testes executados:** `node --check` do arquivo; causa confirmada por leitura da API de produção. Não testado em navegador; testes Python do frontend não executados (sem Python).
 - **Produção:** não publicado.
+
+## 2026-12-22 — Arquivos de deploy na VPS (Ident e Scan)
+- **Criado:** `deploy/vps/` (dois serviços systemd, duas rotas do Traefik, modelo de ambiente do Scan, README). Sem segredos. `deploy` excluído do deploy do site (`.vercelignore`).
+- **Estado:** deploy em andamento pelo responsável na VPS; ainda não conferido. Nenhum teste automatizado se aplica.

@@ -1,0 +1,22 @@
+[Unit]
+Description=Kiryat Scan
+After=network-online.target kiryat-ident.service
+Wants=network-online.target
+
+[Service]
+User=kiryat
+Group=kiryat
+WorkingDirectory=/opt/kiryat/repo/kiryat-scan
+EnvironmentFile=/etc/kiryat/scan.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning scripts/serve-scan.ts
+Restart=on-failure
+RestartSec=5
+MemoryMax=768M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/kiryat-scan
+
+[Install]
+WantedBy=multi-user.target

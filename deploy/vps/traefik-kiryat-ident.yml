@@ -1,0 +1,14 @@
+http:
+  routers:
+    kiryat-ident:
+      rule: "Host(`ident.kiryatbit.com`)"
+      entryPoints:
+        - websecure
+      service: kiryat-ident
+      tls:
+        certResolver: letsencrypt
+  services:
+    kiryat-ident:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:8790"

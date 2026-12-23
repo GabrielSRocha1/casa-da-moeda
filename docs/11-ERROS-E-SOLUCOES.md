@@ -165,6 +165,16 @@
 - **Prevenção:** rodar os ensaios ao vivo em toda homologação, não só as suítes offline. **Limite que continua:** a PRIMEIRA consulta de um mint depois de o Scan iniciar ainda espera o cálculo completo (cerca de 20 s em RPC público).
 - **Soluções tentadas e DESCARTADAS:** devolver o relatório anterior sempre que houvesse um guardado quebrou 7 testes existentes (que exigem recálculo quando a descoberta está em dia); ligar por padrão dentro do motor quebrou 3. Ficou restrito à descoberta vencida e ligado só pela configuração do servidor.
 
+## ERR-023 — API não inicia com `IDENT_ENABLED=true` (chave do cliente ilegível)
+
+- **Data:** 2026-12-22 · **Componente:** backend, cliente do Kiryat Ident
+- **Sintoma:** deploy com a integração ligada responde "Falha ao iniciar a API" em todas as rotas. Log: `error:1E08010C:DECODER routines::unsupported` em `createPrivateKey` (`IdentClient`).
+- **Causa:** `IDENT_CLIENT_PRIVATE_KEY` colada no painel da Vercel num campo de uma linha: as quebras de linha do PEM viraram espaços. O código só aceitava PEM com quebras reais ou `\n` literais, e a exceção no construtor derrubava a aplicação inteira.
+- **Como foi pego:** deploy de produção **sem domínio** (`vercel deploy --prod --skip-domain`) testado com `vercel curl` antes de promover. O site no ar não foi afetado.
+- **Correção:** `normalizePrivateKeyPem` remonta o PEM (aceita espaços, CRLF, aspas, `\n` literais ou só o base64); chave que continue ilegível **desliga a integração com log de erro** em vez de derrubar o site (`buildRegistryOutbox` em `app.ts`).
+- **Teste de regressão:** `backend/tests/registry-ident.test.ts` ("chave colada num campo de uma linha só…").
+- **Prevenção:** todo deploy que liga variável nova vai primeiro sem domínio e só é promovido depois de conferido.
+
 ## Modelo para novas entradas
 
 ```markdown

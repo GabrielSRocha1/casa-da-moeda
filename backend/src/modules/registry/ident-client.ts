@@ -43,7 +43,7 @@ export class IdentClient {
 
   constructor(private readonly cfg: IdentClientConfig) {
     this.base = cfg.baseUrl.replace(/\/+$/, '');
-    this.key = createPrivateKey(cfg.privateKeyPem.replace(/\\n/g, '\n'));
+    this.key = createPrivateKey(normalizePrivateKeyPem(cfg.privateKeyPem));
     if (this.key.asymmetricKeyType !== 'ed25519') throw new Error('IDENT_CLIENT_PRIVATE_KEY deve ser uma chave Ed25519.');
     const der = createPublicKey(this.key).export({ type: 'spki', format: 'der' });
     this.kid = 'kkey_' + createHash('sha256').update(der).digest('hex').slice(0, 24);
@@ -154,6 +154,20 @@ export class IdentClient {
     if (!asset.success) throw new IdentError('IDENT_CONTRACT_VIOLATION', 'Resposta do Kiryat Ident fora do contrato do registro.', r.status, true);
     return asset.data;
   }
+}
+
+/**
+ * Aceita a chave como costuma chegar de um painel de variáveis: com "\n" literais, com as quebras de linha trocadas por
+ * espaços (campo de uma linha só), entre aspas, ou só o miolo em base64. Devolve um PEM PKCS#8 bem formado.
+ * Não valida a chave: isso continua com createPrivateKey.
+ */
+export function normalizePrivateKeyPem(raw: string): string {
+  const text = raw.replace(/\\r/g, '').replace(/\\n/g, '\n').trim().replace(/^["']|["']$/g, '');
+  const m = /-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----([\s\S]*?)-----END \1-----/.exec(text);
+  const label = m ? m[1]! : 'PRIVATE KEY';
+  const body = (m ? m[2]! : text).replace(/\s+/g, '');
+  if (!body || !/^[A-Za-z0-9+/=]+$/.test(body)) return text; // não parece PEM: deixa o erro original aparecer
+  return `-----BEGIN ${label}-----\n${body.match(/.{1,64}/g)!.join('\n')}\n-----END ${label}-----\n`;
 }
 
 /** Cria o cliente a partir do ambiente; `null` quando a integração está desligada (padrão). */

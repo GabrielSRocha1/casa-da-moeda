@@ -9,10 +9,12 @@ import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import net from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { buildTestApp } from './helpers.js';
 import { createDatabase } from '../src/db/client.js';
 import { integrationOutbox } from '../src/db/integration-schema.js';
 import { loadEnv } from '../src/config/env.js';
-import { IdentClient, IdentError, createIdentClientFromEnv } from '../src/modules/registry/ident-client.js';
+import { IdentClient, IdentError, createIdentClientFromEnv, normalizePrivateKeyPem } from '../src/modules/registry/ident-client.js';
 import { ASSET_SCHEMA, AssetRecordSchema, TOKEN_ISSUED_V2, TokenIssuedV2Schema, assetIdOf, buildTokenIssuedEvent, fieldProblems, networkFromCluster, tokenIssuedEventId, type TokenIssuedInput } from '../src/modules/registry/kutr.js';
 import { RegistryOutbox } from '../src/modules/registry/outbox.service.js';
 import { createLogger } from '../src/shared/logger.js';
@@ -362,6 +364,29 @@ describe('Kiryat Bit → Kiryat Ident (Ident real, OAuth real)', () => {
     const c = createIdentClientFromEnv(ok)!;
     expect(c.keyId).toMatch(/^kkey_[0-9a-f]{24}$/);
     expect(() => new IdentClient({ baseUrl, clientId: 'kiryat-bit', privateKeyPem: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string })).toThrow(/Ed25519/);
+  });
+
+  it('chave colada num campo de uma linha só continua válida; chave ilegível desliga a integração sem derrubar o site (ERR-023)', async () => {
+    const kid = new IdentClient({ baseUrl, clientId: 'kiryat-bit', privateKeyPem: bitKey.priv }).keyId;
+    const body = bitKey.priv.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+    const variants = [
+      bitKey.priv.replace(/\n/g, ' '), // quebras de linha viraram espaços
+      bitKey.priv.replace(/\n/g, '\r\n'),
+      '"' + bitKey.priv.replace(/\n/g, '\\n') + '"', // entre aspas, com \n literais
+      body, // só o miolo em base64
+      '  ' + bitKey.priv.trim() + '  ',
+    ];
+    for (const v of variants) expect(new IdentClient({ baseUrl, clientId: 'kiryat-bit', privateKeyPem: v }).keyId).toBe(kid);
+    expect(normalizePrivateKeyPem(bitKey.priv.replace(/\n/g, ' '))).toBe(bitKey.priv.trim() + '\n');
+    // lixo continua sendo recusado, e chave de outro tipo também
+    expect(() => new IdentClient({ baseUrl, clientId: 'kiryat-bit', privateKeyPem: 'isto não é uma chave' })).toThrow();
+    expect(() => new IdentClient({ baseUrl, clientId: 'kiryat-bit', privateKeyPem: body.slice(0, 20) })).toThrow();
+
+    // site com a variável estragada: sobe, responde, e a integração fica desligada
+    const t = await buildTestApp({ IDENT_ENABLED: 'true', IDENT_API_URL: baseUrl, IDENT_CLIENT_ID: 'kiryat-bit', IDENT_CLIENT_PRIVATE_KEY: 'isto não é uma chave', FACTORY_CLUSTER: 'devnet' });
+    expect((await request(t.app).get('/health')).status).toBe(200);
+    expect(t.registryOutbox ?? null).toBeNull();
+    await t.close();
   });
 
   it('o Bit não consegue ler a prova de controle nem agir fora do seu escopo', async () => {

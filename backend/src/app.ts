@@ -310,7 +310,14 @@ function vaultProgramId(env: Env): string {
 
 /** Fila do registro de tokens. null quando a integração está desligada (padrão). */
 function buildRegistryOutbox(env: Env, db: DatabaseHandle['db'], logger: Logger, deps: AppDeps): RegistryOutbox | null {
-  const client = deps.identClient !== undefined ? deps.identClient : createIdentClientFromEnv(env);
+  let client: IdentClient | null;
+  try {
+    client = deps.identClient !== undefined ? deps.identClient : createIdentClientFromEnv(env);
+  } catch (e) {
+    // Chave do cliente ilegível: a integração fica desligada, mas o site NÃO pode cair por causa dela (ERR-023).
+    logger.error({ err: e instanceof Error ? e.message : String(e) }, 'Registro de tokens: IDENT_CLIENT_PRIVATE_KEY inválida; integração com o Kiryat Ident DESATIVADA até corrigir a variável');
+    return null;
+  }
   if (!client) return null;
   if (env.FACTORY_CLUSTER === 'testnet') {
     logger.warn('Registro de tokens: FACTORY_CLUSTER=testnet não tem rede no registro; integração com o Kiryat Ident desativada');

@@ -410,3 +410,10 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Criado:** `kiryat-identity-trust/scripts/add-service-client.js` (serviço parado; só chave pública; auditoria com autor `server-console`) + `test/add-service-client.test.js`.
 - **Testes executados:** `npm test` no Ident: 178/178 (177 anteriores + 1 novo).
 - **Deploy:** Kiryat Ident no ar em `https://ident.kiryatbit.com` (VPS, systemd + Traefik), conferido pelo responsável: health 200 e login no painel aceito.
+
+## 2026-12-22 — Deploy de produção da integração Kiryat + correção ERR-023
+- **Autorização:** do responsável, nesta data ("pode publicar em produção").
+- **Deploy 1:** `feat/backend-onchain-bridge` avançada de `efb218c` para `11b18e6` (fast-forward) e `vercel --prod`, com a integração desligada. Conferido: `/health` 200 (banco ok), `/api/factory/status` 200, login inválido 401 em JSON, páginas 200, correção ERR-022 presente em `assets/auth.js`. **Backup do banco não foi feito por mim** (sem `pg_dump` neste ambiente); as migrations 0014/0015 só criam tabelas.
+- **Deploy 2 (integração ligada):** feito sem domínio e testado antes de promover; falhou ao iniciar (ERR-023) e **não foi promovido**. `IDENT_ENABLED` removida do painel em seguida.
+- **Alterado:** `backend/src/modules/registry/ident-client.ts` (`normalizePrivateKeyPem`), `backend/src/app.ts` (chave inválida desliga a integração, não o site), teste de regressão.
+- **Ponto de retorno:** deploy `casa-da-moeda-80kjnwbma` (commit `efb218c`).

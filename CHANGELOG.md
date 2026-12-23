@@ -5,6 +5,7 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-22
+- **Produção:** integração Kiryat publicada em `kiryatbit.com` (41 commits, migrations 0014/0015 aditivas). **Correção ERR-023:** chave do cliente do Ident colada em uma linha é aceita, e chave inválida não derruba mais o site.
 - **Deploy na VPS (em andamento):** arquivos prontos em `deploy/vps/` para publicar o Kiryat Ident e o Kiryat Scan (systemd + Traefik). Ainda não conferido em produção.
 - **Correção ERR-022** (página `seguranca` oscilando): sessão local recusada pelo servidor (401) agora é apagada em `CMMDAuth.mfaStatus()`, quebrando o laço `seguranca` ↔ `login`. Ainda não publicado em produção.
 - **Kiryat Global Price & Supply** (devnet, não publicado em mainnet/produção; resgate sem taxa NÃO feito por decisão do responsável): programa Anchor `kiryat_price` (uma PDA por mint, calculada pelo programa a partir das contas do cofre), atualizador/indexador no backend (`/v1/tokens/{mint}/feed`), leitura da PDA no SDK (`readPriceFeed`), cartão e rota `GET /api/v1/tokens/{mint}/global-price` no Kiryat Scan, guia para a Verum Wallet (carteira não alterada: sem código-fonte). Nenhum token fica `COVERED` porque o cofre cobra 2% na venda. Relatório e limitações: [docs/KIRYAT_GLOBAL_PRICE.md](docs/KIRYAT_GLOBAL_PRICE.md).

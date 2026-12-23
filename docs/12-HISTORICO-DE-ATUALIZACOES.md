@@ -417,3 +417,4 @@ Logo e favicon (`icon` e `apple-touch-icon`) das 10 páginas do `frontend/` pass
 - **Deploy 2 (integração ligada):** feito sem domínio e testado antes de promover; falhou ao iniciar (ERR-023) e **não foi promovido**. `IDENT_ENABLED` removida do painel em seguida.
 - **Alterado:** `backend/src/modules/registry/ident-client.ts` (`normalizePrivateKeyPem`), `backend/src/app.ts` (chave inválida desliga a integração, não o site), teste de regressão.
 - **Ponto de retorno:** deploy `casa-da-moeda-80kjnwbma` (commit `efb218c`).
+- **Deploy 3 (integração ligada, commit `2186426`):** `IDENT_ENABLED=true`, feito sem domínio, conferido (`/health` 200; log "encaminhamento ao Kiryat Ident ativo") e **promovido**. Pós-promoção: `/health` 200, `/api/factory/status` 200, login inválido 401, páginas 200. **Não conferido:** criação real de um token até `registered` no Ident (depende de o responsável criar um token).

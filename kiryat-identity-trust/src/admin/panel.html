@@ -54,7 +54,9 @@ var SK='kiryat.admin.session';
 function saved(){try{return JSON.parse(sessionStorage.getItem(SK)||'null');}catch(e){return null;}}
 function save(){try{if(S.token)sessionStorage.setItem(SK,JSON.stringify({token:S.token,section:S.section,sel:S.sel}));else sessionStorage.removeItem(SK);}catch(e){}}
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
-for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
+// Filhos podem vir soltos ou em lista (ex.: as células de uma linha de tabela).
+var kids=[];for(var i=2;i<arguments.length;i++){if(Array.isArray(arguments[i]))kids=kids.concat(arguments[i]);else kids.push(arguments[i]);}
+kids.forEach(function(c){if(c==null||c===false)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
 function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
 async function api(method,path,body,otp){
   var hd={'accept':'application/json'};if(S.token)hd['authorization']='Bearer '+S.token;if(otp)hd['x-kiryat-otp']=otp;

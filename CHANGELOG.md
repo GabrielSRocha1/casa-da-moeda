@@ -7,6 +7,8 @@ Projeto sem tags/versões git — referência é **data + commit**.
 ## 2026-12-23
 - **Kiryat Ident — sessão do painel passa a durar 8 h** (antes: 15 min sem uso, 4 h no total). Ajustável por `KIRYAT_SESSION_IDLE_MINUTES` e `KIRYAT_SESSION_MAX_HOURS`. Continua presa ao IP do login e as ações críticas continuam pedindo OTP novo. Recarregar a página (F5) não desloga mais; fechar a aba continua pedindo login. Ainda não publicado na VPS.
 
+- **Correção ERR-024:** painel do Kiryat Ident ficava em branco depois do primeiro emissor ou token cadastrado (as tabelas não eram desenhadas). O cadastro era gravado normalmente.
+
 ## 2026-12-22
 - **Produção:** integração Kiryat publicada em `kiryatbit.com` (41 commits, migrations 0014/0015 aditivas). **Correção ERR-023:** chave do cliente do Ident colada em uma linha é aceita, e chave inválida não derruba mais o site.
 - **Deploy na VPS (em andamento):** arquivos prontos em `deploy/vps/` para publicar o Kiryat Ident e o Kiryat Scan (systemd + Traefik). Ainda não conferido em produção.

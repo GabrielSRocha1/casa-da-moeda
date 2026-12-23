@@ -15,7 +15,8 @@
 - **Recarregar a página não desloga mais (pedido do responsável):** `src/admin/panel.html` guarda o token de sessão no `sessionStorage` (junto com a seção e o token selecionado) e, ao carregar, confere em `GET /admin/me`; se o servidor recusar, apaga e mostra o login. Fechar a aba continua exigindo login; "Sair" apaga o token guardado. A chave de API nunca é guardada.
 - **Não mudou:** sessão presa ao IP do login, OTP novo nas ações críticas.
 - **Testes:** `npm test` 178/178; o teste de expiração agora confere que a sessão vale após 7 h sem uso e cai após 8 h; o teste do painel confere que só o token vai para o `sessionStorage` e que não há `localStorage`. A retomada após F5 **não foi exercitada em navegador**.
-- **Não feito:** não publicado na VPS; sem commit.
+- **Correção ERR-024 (mesmo dia):** painel ficava em branco depois do primeiro emissor cadastrado (a função `h()` não aceitava lista de filhos, usada pelas tabelas). Corrigido; novo `test/panel.test.js` executa o script real do painel com um DOM mínimo e cobre também F5, aba nova e Sair. `npm test` 181/181. Sem navegador real.
+- **Publicação:** commit `ede9f07` enviado ao GitHub; a correção do ERR-024 vai em commit seguinte. A aplicação na VPS (`git pull` + `systemctl restart kiryat-ident`) é feita pelo responsável.
 
 ## 2026-12-22 — Fase 03 (integração Bit–Ident–Scan), etapas 3.0 e 3.1
 - **Decisões do responsável:** OAuth 2.0 Client Credentials com JWT; emissor = criador verificado pelo Ident (Bit é plataforma, não emissor); prova de controle criptográfica e on-chain (carteira, PDA, multisig). Arquitetura aprovada em 2026-12-22 (documentos em `Downloads/auditoria-kiryat/`, fora do repositório).

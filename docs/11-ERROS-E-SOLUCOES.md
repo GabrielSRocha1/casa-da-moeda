@@ -175,6 +175,15 @@
 - **Teste de regressão:** `backend/tests/registry-ident.test.ts` ("chave colada num campo de uma linha só…").
 - **Prevenção:** todo deploy que liga variável nova vai primeiro sem domínio e só é promovido depois de conferido.
 
+## ERR-024 — Painel do Ident fica em branco depois do primeiro cadastro
+
+- **Data:** 2026-12-23 · **Componente:** `kiryat-identity-trust/src/admin/panel.html`
+- **Sintoma:** depois de registrar o primeiro emissor, a seção mostra só o título e o seletor de token; tabela, formulários e o cartão "Resultado" somem. O cadastro em si é gravado.
+- **Causa:** a função `h()` que monta os elementos não aceitava lista de filhos; `renderTable` passa as células como lista (`cols.map(...)`), `appendChild` lançava erro e o desenho da seção parava ali. Só aparecia com pelo menos um registro: com a lista vazia a tabela não é desenhada. O teste antigo do painel conferia só o HTML servido, nunca executava o script.
+- **Correção:** `h()` aceita filhos soltos ou em lista.
+- **Teste de regressão:** `kiryat-identity-trust/test/panel.test.js` — executa o script real do painel contra a API real com um DOM mínimo (cadastro de emissor pelo formulário, tabela desenhada, F5 e Sair).
+- **Prevenção:** mudança no painel passa por `test/panel.test.js`, que executa o script.
+
 ## Modelo para novas entradas
 
 ```markdown

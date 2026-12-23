@@ -416,7 +416,7 @@ test('Painel Tokens: token com pendência mostra o motivo (controle não provado
 test('Painel Tokens: os três formulários de endereço viraram um só; assinatura errada é recusada e a certa verifica', async () => {
   const { ctx, p, key } = await panelOnTokens((ctx) => makeVerifiedToken(ctx));
   for (const id of TOKEN_TABS) { await openTab(p, id);
-    for (const t of ['Cadastrar endereço de reserva/vault/pool', 'Desafio de assinatura do endereço', 'Verificar endereço por assinatura (Solana)']) assert.equal(cardOf(p, t), null, t); }
+    for (const t of ['Cadastrar endereço de reserva/vault/pool', 'Desafio de assinatura do endereço', 'Verificar endereço por assinatura (Solana)', 'Verificar endereço manualmente (com evidência)']) assert.equal(cardOf(p, t), null, t); }
   await openTab(p, 'end');
   const title = 'Verificar endereço de reserva do token (Solana)';
   let card = cardOf(p, title);

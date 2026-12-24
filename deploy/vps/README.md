@@ -23,3 +23,36 @@ Backup obrigatório: `/var/lib/kiryat-ident` (registro e chaves de assinatura).
 
 Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de `/etc/kiryat/ident.env` carregadas):
 `node scripts/add-service-client.js kiryat-scan "Kiryat Scan" tokens:read,verification:read /var/lib/kiryat-scan/ident-client.pem.pub`
+
+## Armazenamento dos metadados do Ident (dois destinos)
+
+O painel (Metadados → "Gerar e publicar logo + JSON") grava o logo e o JSON em dois destinos. Variáveis em
+`ident-storage.env.example`. **Ainda não conferido na VPS**: os comandos do IPFS abaixo não foram executados por quem os escreveu.
+
+**Destino 1 — pasta na VPS.** O Ident grava em `/var/lib/kiryat-ident/cdn` e serve os arquivos em
+`https://ident.kiryatbit.com/files/<sha256>.<svg|json>` (só leitura; o conteúdo é conferido contra o nome). Não precisa de
+servidor web à parte nem de regra nova no Traefik.
+
+```bash
+install -d -o kiryat -g kiryat -m 750 /var/lib/kiryat-ident/cdn
+```
+
+**Destino 2 — nó IPFS (Kubo) em Docker.** API (5001) e gateway (8081) só em `127.0.0.1`; a porta 4001 é a de troca com a
+rede IPFS (sem ela aberta no firewall, o arquivo fica guardado no nó mas outros gateways podem não achá-lo).
+
+```bash
+install -d -m 700 /var/lib/kiryat-ipfs
+docker run -d --name kiryat-ipfs --restart unless-stopped --memory 768m \
+  -e IPFS_PROFILE=lowpower \
+  -v /var/lib/kiryat-ipfs:/data/ipfs \
+  -p 127.0.0.1:5001:5001 -p 127.0.0.1:8081:8080 -p 4001:4001 -p 4001:4001/udp \
+  ipfs/kubo:latest
+curl -s -X POST http://127.0.0.1:5001/api/v0/id | head -c 200    # deve devolver o ID do nó
+```
+
+Depois: acrescentar as quatro variáveis a `/etc/kiryat/ident.env`, `systemctl restart kiryat-ident` e conferir
+`curl -s https://ident.kiryatbit.com/api/v1/health` → `"storages":["cdn","ipfs"]`.
+
+Limites: os dois destinos ficam na mesma máquina, então protegem contra arquivo corrompido ou serviço parado, não contra a
+perda da VPS. Backup: `/var/lib/kiryat-ident` (já obrigatório) e `/var/lib/kiryat-ipfs`. A conferência de hash do IPFS lê
+pelo gateway local, ou seja, confirma o conteúdo guardado, não que ele esteja acessível por gateways públicos.

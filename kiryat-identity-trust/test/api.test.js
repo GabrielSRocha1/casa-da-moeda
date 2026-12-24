@@ -420,3 +420,40 @@ test('Supply circulante: a consulta pública calcula sozinha; verificar um ender
   const admin = (await adm.call('GET', '/tokens/' + pathOf(key))).json;
   assert.equal(admin.circulatingMaxAgeHours, 24); assert.equal(admin.circulatingFresh, true);
 });
+
+// ---------------- /files/:name — metadados do destino de pasta ----------------
+test('Arquivos publicados: /files serve logo e JSON da pasta do destino cdn, conferindo o hash; nada além disso', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const { FileCdnStorage, MemoryStorage } = await import('../src/storage.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiryat-cdn-'));
+  try {
+    const ctx = setup({ storages: [new FileCdnStorage({ dir, baseUrl: 'https://ident.example.invalid/files' }), new MemoryStorage('b', 'https://b.cdn.invalid')] });
+    const { key } = await makeVerifiedToken(ctx);
+    const md = await ctx.k.metadata.publish(key, ACTOR);
+    const c = client(ctx);
+    const jsonUri = md.uris.find((u) => u.startsWith('https://ident.example.invalid/files/'));
+    const logoUri = md.logo.uris.find((u) => u.startsWith('https://ident.example.invalid/files/'));
+    assert.ok(jsonUri && logoUri, 'o destino de pasta recebeu JSON e logo');
+    const j = await c.get(new URL(jsonUri).pathname);
+    assert.equal(j.status, 200); assert.match(j.headers['content-type'], /application\/json/);
+    assert.equal(sha256Hex(j.raw), md.sha256);
+    const l = await c.get(new URL(logoUri).pathname);
+    assert.equal(l.status, 200); assert.equal(l.headers['content-type'], 'image/svg+xml');
+    assert.match(l.headers['content-security-policy'], /sandbox/); assert.equal(l.headers['x-content-type-options'], 'nosniff');
+    assert.equal(sha256Hex(l.raw), md.logo.sha256);
+    // nomes fora do padrão, arquivo ausente e tentativa de sair da pasta
+    const absent = 'a'.repeat(64) + '.json';
+    for (const bad of ['/files/' + absent, '/files/x.json', '/files/' + 'a'.repeat(64) + '.html', '/files/..%2f..%2fetc%2fpasswd', '/files/' + path.basename(jsonUri).toUpperCase()]) assert.equal((await c.get(bad)).status, 404, bad);
+    // arquivo adulterado no disco não é servido
+    fs.writeFileSync(path.join(dir, path.basename(jsonUri)), '{"adulterado":true}');
+    const ctx2 = setup({ storages: [new FileCdnStorage({ dir, baseUrl: 'https://ident.example.invalid/files' }), new MemoryStorage('b', 'https://b.cdn.invalid')] });
+    assert.equal((await client(ctx2).get(new URL(jsonUri).pathname)).status, 500);
+    // a conferência de hash dos metadados usa a mesma pasta
+    assert.ok((await ctx.k.metadata.verifyPublished(key, ACTOR)));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Arquivos publicados: sem destino de pasta configurado a rota /files não existe', async () => {
+  const c = client(setup());
+  assert.equal((await c.get('/files/' + 'a'.repeat(64) + '.json')).status, 404);
+});

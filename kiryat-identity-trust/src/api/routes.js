@@ -11,6 +11,7 @@ import { PLATFORMS } from '../listings.js';
 import { integrationStatus, handleTokenIssued, syncReserveItems } from '../integrations/products.js';
 import { assetRecord, validateTokenIssuedV2, TOKEN_ISSUED_V2, ASSET_SCHEMA, FEED_SCHEMA, FEED_ITEM_SCHEMA, identityProfile, registryFeed } from '../registry.js';
 import { buildEvmTokenListEntry, buildSolanaTokenListEntry } from '../metadata.js';
+import { FileCdnStorage } from '../storage.js';
 import { STEP_UP_PERMISSIONS, ROLES } from '../auth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -166,6 +167,21 @@ export function buildRoutes(k, options = {}) {
     R.push({ method: 'GET', path: '/t/:network/:address', public: true, hidden: true, summary: 'Página pública do token', tags: ['Página'], handler: page });
     R.push({ method: 'GET', path: '/assets/app.js', public: true, hidden: true, cacheSec: 300, summary: 'Script da página pública', tags: ['Página'], handler: () => ({ raw: PUBLIC_UI.js, contentType: 'text/javascript; charset=utf-8' }) });
     R.push({ method: 'GET', path: '/assets/app.css', public: true, hidden: true, cacheSec: 300, summary: 'Estilo da página pública', tags: ['Página'], handler: () => ({ raw: PUBLIC_UI.css, contentType: 'text/css; charset=utf-8' }) });
+  }
+
+  // ================= ARQUIVOS PUBLICADOS (destino "cdn") =================
+  // Serve os metadados gravados pelo destino de pasta (KIRYAT_STORAGE_CDN_DIR). Só leitura, só arquivos nomeados pelo
+  // próprio SHA-256, e o conteúdo é conferido contra o nome antes de sair. O SVG vai com CSP `sandbox`: aberto direto
+  // no navegador, não executa script nem alcança o painel, que mora nesta mesma origem.
+  const cdn = (k.storages ?? []).find((s) => s instanceof FileCdnStorage);
+  if (cdn) {
+    R.push({ method: 'GET', path: '/files/:name', public: true, hidden: true, cacheSec: 300, summary: 'Arquivo de metadados publicado (imutável, nomeado pelo SHA-256)', tags: ['Metadados'], handler: async ({ params }) => {
+      const m = /^([0-9a-f]{64})\.(svg|json)$/.exec(params.name ?? '');
+      if (!m) throw err('NOT_FOUND', 'Não encontrado.', 404);
+      const bytes = await cdn.get(params.name);
+      if (sha256Hex(bytes) !== m[1]) throw err('STORAGE_CORRUPTED', 'O arquivo guardado não confere com o próprio hash.', 500);
+      return { raw: bytes, contentType: m[2] === 'svg' ? 'image/svg+xml' : 'application/json; charset=utf-8', headers: { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } };
+    } });
   }
 
   // ================= PAINEL / SESSÃO =================

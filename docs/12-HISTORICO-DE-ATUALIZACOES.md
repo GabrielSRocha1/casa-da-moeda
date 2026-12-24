@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-24 — Kiryat Ident: destinos de armazenamento dos metadados
+- **Pedido do responsável:** preparar os dois destinos na VPS para publicar os metadados do USDV antes do manifesto.
+- **Situação:** `GET /api/v1/health` em produção devolvia `"storages": []`; a publicação exige dois destinos.
+- **Mudança (`kiryat-identity-trust/src/api/routes.js`):** rota `GET /files/:name`, registrada só quando há destino de pasta (`KIRYAT_STORAGE_CDN_DIR`). Aceita apenas `<64 hex>.svg|json`, lê pelo nome-base (não sai da pasta), confere o SHA-256 do conteúdo contra o nome (divergência → 500) e envia o SVG com CSP `sandbox`, porque a origem é a mesma do painel.
+- **Deploy (`deploy/vps/`):** `ident-storage.env.example` e seção nova no `README.md`: destino 1 = `/var/lib/kiryat-ident/cdn` servido em `https://ident.kiryatbit.com/files`; destino 2 = Kubo em Docker (`ipfs/kubo`, API 5001 e gateway 8081 só em `127.0.0.1`).
+- **Testes:** 2 novos em `test/api.test.js` (publicar, servir, hash, nomes inválidos, arquivo adulterado, rota ausente sem destino); `npm test` 207/207.
+- **Não conferido:** nada disso rodou na VPS; os comandos do Docker/IPFS não foram executados. Os dois destinos ficam na mesma máquina.
+
 ## 2026-12-24 — Kiryat Scan: saldo com valor no portfólio
 - **Pedido do responsável:** mostrar o saldo com valor dos tokens criados (USDV já `verified` no Ident), no portfólio do Scan, no site e na Verum Wallet, usando o preço de referência do cofre.
 - **Causa:** `scripts/app.ts` criava o `PortfolioService` sem `prices`, mesmo com o motor de preço ligado; em produção `GET /api/v1/portfolio/info` devolvia `prices: null`.

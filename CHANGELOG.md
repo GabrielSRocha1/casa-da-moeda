@@ -5,8 +5,8 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 Projeto sem tags/versões git — referência é **data + commit**.
 
 ## 2026-12-24
-- **Kiryat Ident — raiz respondia 404 em produção:** a regra `public/` do `.gitignore` escondia `kiryat-identity-trust/src/public/`, então a página pública (lista de tokens) nunca chegou à VPS. Exceção adicionada e os três arquivos versionados (commit `2381aca`). Ainda não aplicado na VPS.
-- **Comando para atualizar a VPS** (como root; `git pull` direto falha com "detected dubious ownership" porque o repositório é do usuário `kiryat`): `sudo -u kiryat git -C /opt/kiryat/repo pull` e depois `systemctl restart kiryat-ident kiryat-scan`. Registrado em `deploy/vps/README.md`. Ainda não conferido na VPS.
+- **Kiryat Ident — raiz respondia 404 em produção:** a regra `public/` do `.gitignore` escondia `kiryat-identity-trust/src/public/`, então a página pública (lista de tokens) nunca chegou à VPS. Exceção adicionada e os três arquivos versionados (commit `2381aca`). Aplicado na VPS pelo responsável no mesmo dia; conferido por HTTP: `/`, `/assets/app.js`, `/assets/app.css`, `/admin` e `/api/v1/health` respondem 200 (lista de tokens no navegador não conferida).
+- **Comando para atualizar a VPS** (como root; `git pull` direto falha com "detected dubious ownership" porque o repositório é do usuário `kiryat`): `sudo -u kiryat git -C /opt/kiryat/repo pull` e depois `systemctl restart kiryat-ident kiryat-scan`. Registrado em `deploy/vps/README.md`. A atualização de 2026-12-24 foi rodada pelo responsável e chegou à VPS.
 - Health do Ident fica em `/api/v1/health` (não em `/health`); painel em `/admin`.
 
 ## 2026-12-23

@@ -4,6 +4,11 @@ Resumo cronológico (mais recente primeiro). Detalhes, testes executados e impac
 [docs/12-HISTORICO-DE-ATUALIZACOES.md](docs/12-HISTORICO-DE-ATUALIZACOES.md).
 Projeto sem tags/versões git — referência é **data + commit**.
 
+## 2026-12-24
+- **Kiryat Ident — raiz respondia 404 em produção:** a regra `public/` do `.gitignore` escondia `kiryat-identity-trust/src/public/`, então a página pública (lista de tokens) nunca chegou à VPS. Exceção adicionada e os três arquivos versionados (commit `2381aca`). Ainda não aplicado na VPS.
+- **Comando para atualizar a VPS** (como root; `git pull` direto falha com "detected dubious ownership" porque o repositório é do usuário `kiryat`): `sudo -u kiryat git -C /opt/kiryat/repo pull` e depois `systemctl restart kiryat-ident kiryat-scan`. Registrado em `deploy/vps/README.md`. Ainda não conferido na VPS.
+- Health do Ident fica em `/api/v1/health` (não em `/health`); painel em `/admin`.
+
 ## 2026-12-23
 - **Kiryat Ident: supply circulante dinâmico**: o cálculo lê o supply total da rede junto com os saldos; refaz sozinho quando o valor tem mais de 24 h (na consulta do token) e quando um endereço de reserva é verificado; falha de rede mantém o valor anterior. Painel mostra total, circulante, data e endereços descontados. Variável nova `KIRYAT_CIRCULATING_MAX_AGE_HOURS`. Testes 198/198.
 - **Kiryat Ident (painel, Tokens)**: removido do painel o formulário "Verificar endereço manualmente (com evidência)", a pedido do responsável. A rota `POST /admin/tokens/:network/:address/addresses/verify-manual` também foi removida da API (responde 404); endereço de reserva agora só é verificado por assinatura. Testes 195/195.

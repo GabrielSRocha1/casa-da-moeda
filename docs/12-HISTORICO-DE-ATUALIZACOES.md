@@ -8,6 +8,29 @@
 
 ---
 
+## 2026-12-24 — Kiryat Scan: saldo com valor no portfólio
+- **Pedido do responsável:** mostrar o saldo com valor dos tokens criados (USDV já `verified` no Ident), no portfólio do Scan, no site e na Verum Wallet, usando o preço de referência do cofre.
+- **Causa:** `scripts/app.ts` criava o `PortfolioService` sem `prices`, mesmo com o motor de preço ligado; em produção `GET /api/v1/portfolio/info` devolvia `prices: null`.
+- **Mudança (só `kiryat-scan/`):** novo `src/portfolio/engine-prices.ts` (`enginePriceSource`): preço de mercado só com `PRICE_AVAILABLE`; senão o `referencePrice` do relatório (política do cofre lida na rede), desde que tenha valor, horário, não esteja pausado e a confiabilidade não seja `none`. Mint não acompanhado, outra rede e ativo nativo não consultam o motor. `PriceSource.usd` pode devolver `source` e `kind`; `Holding` ganhou `priceKind` (`market` / `reference` / `null`) — aditivo na API. `PortfolioService` acrescenta um aviso quando há posição avaliada por referência. Tela: rótulo "ref. cofre" ao lado do preço.
+- **Não mudou:** nenhum contrato, nenhum fundo movido; o Ident continua aceitando só preço de mercado na fonte `kiryat-scan`.
+- **Testes:** `tests/portfolio-engine-prices.test.ts` (7 novos); suíte completa do Scan sem falhas; `tsc --noEmit` limpo. Ao vivo: servidor local contra a mainnet, `GET /api/v1/portfolio?items=solana:<cofre>:<mint USDV>` devolveu preço 0,9997 `reference` `onchain:vault-policy` e valor calculado. **Não conferido no navegador.**
+- **Limites conhecidos:** o símbolo do token vem `null` no portfólio da Solana (a tela mostra "token sem símbolo" + endereço); SOL continua sem preço (não há fonte para o ativo nativo).
+- **Identidade no portfólio:** `PortfolioService` aceita `known(network, id)`; `Holding` ganhou `name` e `identityStatus`, e o símbolo do registro Kiryat preenche a posição quando a rede não informa (Solana). Casa só pelo endereço do mint, nunca pelo símbolo.
+- **Pendente:** publicar na VPS (`sudo -u kiryat git -C /opt/kiryat/repo pull` + `systemctl restart kiryat-ident kiryat-scan`).
+
+## 2026-12-24 — Kiryat Ident: preço do cofre além do mercado
+- **Pedido do responsável:** deixar o Ident flexível — buscar o preço pelo cofre e pelo mercado.
+- **Mudança (só `kiryat-identity-trust/`):** a fonte `kiryat-scan` (`src/integrations/scan-price.js`) ganhou `vaultQuote`, que lê `referencePrice` do mesmo relatório do Scan (uma chamada só para mercado e cofre); recusa token sem cofre, cofre pausado e dado malformado. `PriceService` grava o preço do cofre no snapshot e devolve `vaultPrice` (`kind: vault_policy`, valor em texto decimal, cofre, programa, fase, `sellFeeBps`) e `displayPrice` (mercado se houver; senão cofre). `marketPrice`, `referencePrice` e `confidence` não mudaram: o preço do cofre não entra neles. Página pública mostra "6. Preço do cofre"; OpenAPI atualizado.
+- **Testes:** 7 novos em `test/scan-price-source.test.js`; `npm test` 205/205. Só respostas simuladas do Scan.
+- **Pendente:** definir `KIRYAT_PRICE_SOURCES=kiryat-scan` e `KIRYAT_SCAN_URL=https://scan.kiryatbit.com` no ambiente do Ident na VPS (hoje a rota responde `NO_SOURCES_CONFIGURED`) e publicar.
+
+## 2026-12-24 — Site: saldo da carteira nos Ativos nativos; guia da Verum Wallet
+- **Pedido do responsável:** saldo com valor no site, na seção "Ativos nativos"; para a Verum Wallet, API do Scan pronta e guia atualizado.
+- **Site (`frontend/index.html`, `frontend/assets/i18n.js`):** módulo `WalletBalance` e bloco `data-balance` em cada cartão do carrossel. Conecta pela `WalletActions.connect()`, lê `getTokenAccountsByOwner` na RPC pública da Solana (soma exata em `BigInt`) e mostra quantidade e valor = saldo × `priceUsd` do cartão. Estados: desconectado, lendo, erro com "tentar de novo", sem preço. Visitante deslogado que clica é levado ao login (regra geral dos botões). Textos em pt/es/en.
+- **Guia (`docs/VERUM_WALLET_GLOBAL_PRICE.md`):** rota `GET /api/v1/portfolio?items=solana:<endereço>`, campos por posição e regras de exibição por `priceKind`.
+- **Testes:** sintaxe dos scripts da página conferida; lógica do `WalletBalance` exercitada em Node com RPC simulada (soma de contas, sem preço, erro de RPC, sem carteira). **Não rodou em navegador:** os testes do site usam Playwright, que não está instalado nesta máquina.
+- **Limite conhecido:** a RPC pública pode recusar ou limitar pedidos do navegador; nesse caso o bloco mostra o erro com "tentar de novo". O USDV não está no carrossel (ele lista BDC, VRC e ESCT).
+
 ## 2026-12-23 — Kiryat Ident: sessão do painel de 8 h
 - **Pedido do responsável:** a sessão do painel caía no mesmo dia do login ("Sessão ausente ou expirada" ao registrar emissor); deve durar pelo menos 8 h.
 - **Causa:** limites fixos no código — 15 min sem uso e 4 h no total (`src/auth.js`), sem variável de ambiente.

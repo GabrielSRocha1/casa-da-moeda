@@ -1,6 +1,8 @@
 node_modules/
 dist/
 public/
+# Pagina publica do Kiryat Ident e codigo-fonte, nao saida de build: sem ela a raiz do Ident responde 404.
+!kiryat-identity-trust/src/public/
 backend/data/
 frontend/tests/output/
 __pycache__/

@@ -4,6 +4,9 @@
 //  3) marketPrice    — preço negociado, medido em fontes de mercado
 //  4) referencePrice — preço de referência calculado (≥2 fontes, outliers removidos)
 //  5) estimatedPrice — estimativa sem mercado ativo (rotulada como estimativa)
+//  6) vaultPrice     — preço que o contrato do cofre pratica, lido na rede (política do ativo; não é preço de mercado)
+// `displayPrice` não é uma sétima grandeza: só aponta qual das acima uma tela deve usar para avaliar um saldo
+// (mercado quando existe; senão o preço do cofre), sempre com o `kind` de origem.
 // Nunca há preço padrão/fictício: sem fonte confiável, os campos de mercado são null.
 import { err } from './core/errors.js';
 import { parseDec, fmtDec, mulScaled } from './core/decimal.js';
@@ -27,6 +30,7 @@ const fmt = (n) => { const s = n.toPrecision(12); return String(Number(s)); };
 // ---------------- adapters de fonte ----------------
 // Contrato: { id, name, kind, quote({network,address}) -> {price:number, currency:'USD', asOf:ms, liquidityUsd?, volume24hUsd?, poolAddress?, url?, asOfBasis?} }
 // Todos devem lançar erro quando não houver dado — nunca devolver preço padrão.
+// Opcional: vaultQuote({network,address}) -> {price:'decimal', currency:'USD', asOf:ms, vaultAddress, programId?, phase?, feeBps?, method?, url?}
 const GT_NET = { solana: 'solana', ethereum: 'eth', bsc: 'bsc', polygon: 'polygon_pos', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', avalanche: 'avax' };
 const DS_NET = { solana: 'solana', ethereum: 'ethereum', bsc: 'bsc', polygon: 'polygon', arbitrum: 'arbitrum', base: 'base', optimism: 'optimism', avalanche: 'avalanche' };
 const CG_NET = { solana: 'solana', ethereum: 'ethereum', bsc: 'binance-smart-chain', polygon: 'polygon-pos', arbitrum: 'arbitrum-one', base: 'base', optimism: 'optimistic-ethereum', avalanche: 'avalanche' };
@@ -147,10 +151,24 @@ export class PriceService {
         } catch (e) { return { sourceId: s.id, sourceName: s.name, ok: false, error: e.code ?? e.message }; }
       }));
       const { usable, excluded } = aggregateQuotes(results, this.cfg, now);
+      // Preço do cofre: categoria à parte, da primeira fonte que o informar. Falha aqui não afeta o preço de mercado.
+      let vault = null; const vaultErrors = [];
+      for (const s of this.sources.filter((x) => typeof x.vaultQuote === 'function')) {
+        try {
+          const q = await Promise.race([
+            s.vaultQuote({ network: t.network, address: t.address }),
+            new Promise((_, rej) => setTimeout(() => rej(err('SOURCE_TIMEOUT', 'timeout')), s.timeoutMs ?? this.cfg.sourceTimeoutMs).unref?.()),
+          ]);
+          if (!q || q.currency !== 'USD' || typeof q.price !== 'string' || !/^\d+(\.\d+)?$/.test(q.price) || !(Number(q.price) > 0) || !Number.isFinite(q.asOf) || q.asOf - now > 60_000) { vaultErrors.push({ source: s.id, reason: 'INVALID_VAULT_QUOTE' }); continue; }
+          vault = { source: s.id, price: q.price, currency: 'USD', asOf: q.asOf, asOfBasis: q.asOfBasis ?? null, vaultAddress: q.vaultAddress ?? null, programId: q.programId ?? null, phase: q.phase ?? null, feeBps: q.feeBps ?? null, method: q.method ?? null, url: q.url ?? null };
+          break;
+        } catch (e) { vaultErrors.push({ source: s.id, reason: e.code ?? 'SOURCE_ERROR' }); }
+      }
       const snap = {
         key, takenAt: new Date(now).toISOString(), takenAtMs: now,
         usable: usable.map(({ source, price, currency, asOf, liquidityUsd, volume24hUsd, poolAddress, asOfBasis, url }) => ({ source, price, currency, asOf, liquidityUsd, volume24hUsd, poolAddress, asOfBasis, url })),
         excluded, sourcesQueried: this.sources.map((s) => s.id),
+        vault, vaultErrors,
       };
       const hist = this.store.get('priceSnapshots', key) ?? { key, snapshots: [] };
       hist.snapshots.push(snap); hist.snapshots = hist.snapshots.slice(-200);
@@ -178,14 +196,15 @@ export class PriceService {
     }
     const good = this.latestGoodSnapshot(key);
     const snap = good ?? latest;
-    const out = this.compose(t, snap, refreshError);
+    // O preço do cofre vem sempre da consulta mais recente (não do último snapshot com mercado).
+    const out = this.compose(t, snap, refreshError, latest?.vault ?? null);
     if (latest && good && latest !== good && latest.takenAtMs > good.takenAtMs) {
       out.warnings.push({ code: 'LATEST_REFRESH_WITHOUT_USABLE_QUOTES', message: 'A atualização mais recente não obteve cotações utilizáveis; exibindo o último dado bom.', excluded: latest.excluded, attemptedAt: latest.takenAt });
     }
     return out;
   }
 
-  compose(t, snap, refreshError = null) {
+  compose(t, snap, refreshError = null, vaultQuote = snap?.vault ?? null) {
     const now = this.clock();
     const warnings = [];
     const nominal = t.pricing?.nominal ? { ...t.pricing.nominal, kind: 'declared_nominal', note: 'Valor declarado pelo emissor. Não é preço de mercado e não é garantia de resgate.' } : null;
@@ -234,6 +253,21 @@ export class PriceService {
       }
     }
 
+    // Preço do cofre: só enquanto a leitura está dentro do prazo de uma cotação (o mesmo limite do preço de mercado).
+    let vault = null;
+    if (vaultQuote) {
+      if (now - vaultQuote.asOf <= this.cfg.maxAgeMs) {
+        vault = {
+          kind: 'vault_policy', value: vaultQuote.price, currency: 'USD', asOf: new Date(vaultQuote.asOf).toISOString(), asOfBasis: vaultQuote.asOfBasis,
+          source: vaultQuote.source, vaultAddress: vaultQuote.vaultAddress, programId: vaultQuote.programId, phase: vaultQuote.phase, sellFeeBps: vaultQuote.feeBps, methodology: vaultQuote.method,
+          note: 'Preço que o contrato do cofre pratica, lido na rede. É uma política do ativo: não é preço de mercado nem valor líquido de resgate (a venda ao cofre desconta taxa).',
+        };
+      } else warnings.push({ code: 'STALE_VAULT_PRICE', message: 'A leitura do preço do cofre está acima do limite de idade e não é apresentada.' });
+    }
+    const display = market ? { kind: 'market', value: market.value, currency: market.currency, asOf: market.asOf, confidence: market.confidence }
+      : vault ? { kind: 'vault_policy', value: vault.value, currency: vault.currency, asOf: vault.asOf, note: vault.note }
+        : null;
+
     return {
       token: { key: t.key, network: t.network, address: t.address, symbol: t.symbol },
       nominalValue: nominal,
@@ -241,11 +275,13 @@ export class PriceService {
       marketPrice: market,
       referencePrice: reference,
       estimatedPrice: estimated,
+      vaultPrice: vault,
+      displayPrice: display,
       confidence,
       generatedAt: new Date(now).toISOString(),
       snapshot: snap ? { takenAt: snap.takenAt, ageSeconds: Math.round(snapshotAgeMs / 1000), sourcesQueried: snap.sourcesQueried, excluded: snap.excluded } : null,
       warnings,
-      disclaimer: 'Valor nominal, valor de resgate e preço de mercado são grandezas distintas. Paridade declarada (ex.: 1:1) não é preço de mercado.',
+      disclaimer: 'Valor nominal, valor de resgate, preço de mercado e preço do cofre são grandezas distintas. Paridade declarada (ex.: 1:1) não é preço de mercado.',
     };
   }
 }

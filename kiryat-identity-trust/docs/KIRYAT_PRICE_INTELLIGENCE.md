@@ -1,12 +1,17 @@
 # Price Intelligence
 
-Cinco categorias **sempre separadas**; nenhuma é preenchida por padrão e **não existe preço default de US$ 1**.
+Seis categorias **sempre separadas**; nenhuma é preenchida por padrão e **não existe preço default de US$ 1**.
 
 1. **Nominal** — valor declarado pelo emissor (`declared_nominal`).
 2. **Resgate contratual** — valor e condições previstos em contrato.
 3. **Mercado** — agregado de cotações observadas.
 4. **Referência calculada** — só com ≥ 2 fontes frescas que não compartilhem o mesmo pool.
 5. **Estimado** — exige relatório de reservas publicado e atual + valor de resgate declarado; sempre `isEstimate: true`.
+6. **Preço do cofre** (`vaultPrice`, `kind: "vault_policy"`) — o preço que o contrato do cofre pratica, lido na rede pelo Kiryat Scan (fonte `kiryat-scan`, método `vaultQuote`). É uma política do ativo: **não** é preço de mercado nem valor líquido de resgate (a venda ao cofre desconta taxa, informada em `sellFeeBps`). Some quando o cofre está pausado, quando o token não tem cofre ou quando a leitura passa de 15 min (`STALE_VAULT_PRICE`).
+
+**`displayPrice`** não é uma sétima grandeza: aponta qual das acima uma tela deve usar para avaliar um saldo — `marketPrice` quando existe; senão `vaultPrice` — sempre com o `kind` de origem (`market` ou `vault_policy`). Sem nenhuma das duas, é `null`. O preço do cofre nunca entra em `marketPrice`, `referencePrice` nem em `confidence`.
+
+Ligar em produção (hoje a rota responde `NO_SOURCES_CONFIGURED`): no ambiente do Ident, `KIRYAT_PRICE_SOURCES=kiryat-scan` e `KIRYAT_SCAN_URL=https://scan.kiryatbit.com`.
 
 ## Agregação (`aggregateQuotes`)
 Descarta cotações: velhas (> 15 min), com liquidez < US$ 1.000, não-USD, do futuro, ou outliers (> 10% da mediana com ≥ 3 fontes). Cada cotação guarda fonte, horário, metodologia, pool e liquidez. Confiança: `none` / `low` / `medium` / `high`.

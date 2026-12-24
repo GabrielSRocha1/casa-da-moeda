@@ -88,12 +88,13 @@
       price: function () {
         var why = (P.warnings || []).map(function (w) { return w.message || w.code; }).join(' ');
         var srcs = P.snapshot ? (P.snapshot.usable || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: money(u.price) }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: 'usada' })); }).concat((P.snapshot.excluded || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: NA }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: 'descartada: ' + (u.detail || u.reason) })); })) : [];
-        return [h('div', { c: 'warn', t: 'Cinco categorias SEMPRE separadas. Não existe preço padrão de US$ 1: sem fonte, o campo fica vazio.' }),
+        return [h('div', { c: 'warn', t: 'Seis categorias SEMPRE separadas. Não existe preço padrão de US$ 1: sem fonte, o campo fica vazio.' }),
           h('div', { c: 'grid' },
             stat('1. Nominal (declarado)', P.nominalValue ? money(P.nominalValue.value) : 'não declarado', P.nominalValue && P.nominalValue.note ? h('p', { c: 'note', t: P.nominalValue.note }) : null),
             stat('2. Resgate contratual', P.redemptionValue ? money(P.redemptionValue.value) : 'não declarado', P.redemptionValue ? h('p', { c: 'note', t: P.redemptionValue.conditions }) : null),
             stat('3. Mercado', P.marketPrice ? money(P.marketPrice.value) : 'sem dados', h('p', { c: 'note', t: P.marketPrice ? [P.marketPrice.note, P.marketPrice.asOf].filter(Boolean).join(' · ') : (why || 'Sem cotação utilizável.') })),
             stat('4. Referência calculada', P.referencePrice ? money(P.referencePrice.value) : 'indisponível', h('p', { c: 'note', t: 'Exige ≥ 2 fontes frescas e independentes.' })),
+            stat('6. Preço do cofre', P.vaultPrice ? money(P.vaultPrice.value) : 'indisponível', h('p', { c: 'note', t: P.vaultPrice ? [P.vaultPrice.note, P.vaultPrice.asOf].filter(Boolean).join(' · ') : 'Sem cofre lido na rede para este token.' })),
             stat('5. Estimado', P.estimatedPrice ? money(P.estimatedPrice.value) : 'indisponível', h('p', { c: 'note', t: P.estimatedPrice ? [P.estimatedPrice.methodology, 'confiança ' + P.estimatedPrice.confidence, P.estimatedPrice.note].filter(Boolean).join(' · ') : '' }))),
           h('div', { c: 'card' }, h('h3', { t: 'Fontes consultadas' }), srcs.length ? table(['Fonte', 'Preço', 'Liquidez', 'Situação'], srcs) : h('p', { c: 'note', t: 'Nenhuma consulta registrada.' }), kv({ 'Confiança geral': P.confidence, 'Última consulta': P.snapshot ? P.snapshot.takenAt : NA }), h('p', { c: 'note', t: P.disclaimer })),
           json(P)];

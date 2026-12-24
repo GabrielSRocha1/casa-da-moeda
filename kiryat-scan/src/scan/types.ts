@@ -77,10 +77,15 @@ export interface ContractVerificationSource {
   readonly id: string;
   get(network: string, address: string): Promise<VerifiedContract | null>;
 }
+export type PriceKind = 'market' | 'reference';
 /** Preço em USD de um ativo (operador-fornecido). Sem isto, a distribuição por valor fica indisponível. */
 export interface PriceSource {
   readonly id: string;
-  usd(network: string, assetId: string | null): Promise<{ usd: string; asOf: string } | null>;
+  /**
+   * `source`: de onde saiu este preço (quando a fonte tem mais de uma origem). `kind`: 'market' = preço observado em
+   * mercado; 'reference' = preço de referência (política do cofre), que a tela nunca mostra como preço de mercado.
+   */
+  usd(network: string, assetId: string | null): Promise<{ usd: string; asOf: string; source?: string; kind?: PriceKind } | null>;
 }
 
 export interface NetworkCard {

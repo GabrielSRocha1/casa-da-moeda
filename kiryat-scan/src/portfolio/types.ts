@@ -23,11 +23,17 @@ export interface Holding {
   kind: 'native' | 'token';
   id: string | null;
   symbol: string | null;
+  /** Nome do token no registro Kiryat (só para mints registrados e conferidos na rede); null nos demais. */
+  name: string | null;
+  /** Situação de identidade no registro Kiryat (ex.: VERIFIED_BY_KIRYAT); null para ativo fora do registro. */
+  identityStatus: string | null;
   decimals: number | null;
   amount: Amount;
   atBlock: string | null;
   priceUsd: string | null;
   priceSource: string | null;
+  /** 'market' = preço observado em mercado; 'reference' = preço de referência do cofre; null = sem preço ou fonte que não informa. */
+  priceKind: 'market' | 'reference' | null;
   priceAsOf: string | null;
   valueUsd: string | null;
   valueFiat: string | null;

@@ -12,6 +12,11 @@ export interface PortfolioServiceOptions {
   backend: ScanBackend;
   /** Preço USD por ativo (operador-fornecido). Sem isto não há avaliação. */
   prices?: PriceSource;
+  /**
+   * Identidade de um token pelo ENDEREÇO (registro Kiryat, já conferido na rede). Preenche nome, situação e — só quando a
+   * rede não informou — o símbolo. Nunca casa por símbolo: símbolos são autodeclarados e podem ser falsificados.
+   */
+  known?: (network: string, id: string) => { name: string | null; symbol: string | null; identityStatus: string } | null;
   /** Cotação USD→moeda fiduciária (operador-fornecida). Sem isto, só USD. */
   fx?: FxSource;
   now?: () => number;
@@ -100,16 +105,22 @@ export class PortfolioService {
     const nets = new Map(this.o.backend.listNetworks().map((n) => [n.descriptor.networkId, n]));
     const reads = await Promise.all(es.map((e) => this.readEntry(e, nets.get(e.network), !!opt.refresh)));
 
+    if (this.o.known) for (const r of reads) for (const h of r.snap.holdings) {
+      if (h.kind !== 'token' || !h.id) continue;
+      let k: ReturnType<NonNullable<PortfolioServiceOptions['known']>> = null;
+      try { k = this.o.known(h.network, h.id); } catch { k = null; }
+      if (k) { h.name = k.name; h.identityStatus = k.identityStatus; if (!h.symbol && k.symbol) h.symbol = k.symbol; }
+    }
     // preço por ativo (uma consulta por ativo único)
     const keys = new Map<string, { network: string; id: string | null }>();
     for (const r of reads) for (const h of r.snap.holdings) keys.set(h.assetKey, { network: h.network, id: h.id });
-    const prices = new Map<string, { usd: string; asOf: string | null; source: string } | null>();
+    const prices = new Map<string, { usd: string; asOf: string | null; source: string; kind: 'market' | 'reference' | null } | null>();
     if (this.o.prices) {
       const ps = this.o.prices;
       await Promise.all([...keys].map(async ([k, v]) => {
         try {
           const p = await ps.usd(v.network, v.id);
-          prices.set(k, p && isDec(p.usd) && cmp(parse(p.usd), ZERO) >= 0 ? { usd: p.usd, asOf: p.asOf ?? null, source: ps.id } : null);
+          prices.set(k, p && isDec(p.usd) && cmp(parse(p.usd), ZERO) >= 0 ? { usd: p.usd, asOf: p.asOf ?? null, source: p.source ?? ps.id, kind: p.kind ?? null } : null);
         } catch { prices.set(k, null); }
       }));
     }
@@ -132,7 +143,7 @@ export class PortfolioService {
       for (const h of r.snap.holdings) {
         const p = prices.get(h.assetKey) ?? null;
         if (p) {
-          h.priceUsd = p.usd; h.priceSource = p.source; h.priceAsOf = p.asOf;
+          h.priceUsd = p.usd; h.priceSource = p.source; h.priceKind = p.kind; h.priceAsOf = p.asOf;
           const v = mul(parse(h.amount.value), parse(p.usd));
           h.valueUsd = fmt(v, USD_DP + 4);
           if (fxRate) h.valueFiat = fmt(mul(v, fxRate), FIAT_DP + 2);
@@ -153,6 +164,8 @@ export class PortfolioService {
     ];
     if (!this.o.prices) notices.push('Nenhuma fonte de preços configurada: não há avaliação em moeda fiduciária, apenas quantidades.');
     else if (unpricedH.length) notices.push(`${unpricedH.length} posição(ões) sem preço informado pela fonte: ficam fora dos totais e das distribuições por valor.`);
+    const refN = priced.filter((h) => h.priceKind === 'reference').length;
+    if (refN) notices.push(`${refN} posição(ões) avaliada(s) pelo preço de referência do cofre (política do contrato, lida na rede). Não é preço de mercado nem valor líquido de resgate: a venda ao cofre desconta taxa.`);
     if (reads.some((r) => r.snap.tokens.value?.listing === 'explicit-only')) notices.push('Em algumas redes só é possível listar os tokens informados explicitamente; outros tokens do endereço podem existir e não aparecem aqui.');
 
     const totalConf = priced.length || !this.o.prices
@@ -205,7 +218,7 @@ export class PortfolioService {
       const b = this.o.backend;
       const w = await b.getWallet(e.network, e.address);
       const holdings: Holding[] = [];
-      const mk = (bal: { asset: Balance['asset']; amount: Balance['amount']; atBlock: string | null }, kind: 'native' | 'token'): Holding => ({ key: `${key}|${bal.asset.id ?? 'native'}`, assetKey: assetKey(e.network, bal.asset.id), network: e.network, address: e.address, kind, id: bal.asset.id, symbol: bal.asset.symbol ?? (kind === 'native' ? info.descriptor.nativeAsset.symbol : null), decimals: bal.asset.decimals, amount: bal.amount, atBlock: bal.atBlock, priceUsd: null, priceSource: null, priceAsOf: null, valueUsd: null, valueFiat: null });
+      const mk = (bal: { asset: Balance['asset']; amount: Balance['amount']; atBlock: string | null }, kind: 'native' | 'token'): Holding => ({ key: `${key}|${bal.asset.id ?? 'native'}`, assetKey: assetKey(e.network, bal.asset.id), network: e.network, address: e.address, kind, id: bal.asset.id, symbol: bal.asset.symbol ?? (kind === 'native' ? info.descriptor.nativeAsset.symbol : null), name: null, identityStatus: null, decimals: bal.asset.decimals, amount: bal.amount, atBlock: bal.atBlock, priceUsd: null, priceSource: null, priceKind: null, priceAsOf: null, valueUsd: null, valueFiat: null });
       if (w.nativeBalance) holdings.push(mk({ asset: { kind: 'native', id: null, symbol: info.descriptor.nativeAsset.symbol, decimals: info.descriptor.nativeAsset.decimals, standard: null }, amount: w.nativeBalance, atBlock: null }, 'native'));
       const cap = info.capabilities?.tokenBalances;
       let listing: 'complete' | 'explicit-only' = cap?.level === 'partial' ? 'explicit-only' : 'complete';

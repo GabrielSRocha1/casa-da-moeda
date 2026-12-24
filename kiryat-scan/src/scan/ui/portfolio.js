@@ -259,7 +259,7 @@
       return ui.table([
         { l: 'Ativo', r: function (x) { return h('span', {}, h('strong', {}, x.symbol || 'token sem símbolo'), x.kind === 'token' && x.id ? h('span', { class: 'muted' }, ' ' + short(x.id, 6, 4)) : h('span', { class: 'muted' }, ' nativo')); } },
         { l: 'Quantidade', r: function (x) { return h('span', { title: x.amount.raw ? 'bruto: ' + x.amount.raw : '' }, dec(x.amount.value)); } },
-        { l: 'Preço (US$)', r: function (x) { return x.priceUsd ? h('span', { title: 'Fonte: ' + x.priceSource + ' · ' + (x.priceAsOf || 'sem horário') }, dec(x.priceUsd)) : NA('Sem preço informado pela fonte'); } },
+        { l: 'Preço (US$)', r: function (x) { return x.priceUsd ? h('span', { title: (x.priceKind === 'reference' ? 'Preço de referência do cofre (política do contrato, lida na rede). Não é preço de mercado. ' : '') + 'Fonte: ' + x.priceSource + ' · ' + (x.priceAsOf || 'sem horário') }, dec(x.priceUsd), x.priceKind === 'reference' ? h('span', { class: 'muted' }, ' ref. cofre') : null) : NA('Sem preço informado pela fonte'); } },
         { l: 'Valor (US$)', r: function (x) { return x.valueUsd ? dec(PF.fmt(PF.parse(x.valueUsd), 2)) : NA('Sem preço: fora do total'); } },
       ], e.holdings, 'Nenhum saldo.');
     }

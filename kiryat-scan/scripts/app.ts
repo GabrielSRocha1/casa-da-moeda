@@ -57,7 +57,7 @@ import { join } from 'node:path';
 import { GlobalPrice } from '../src/price/global-price.ts';
 import { PriceEngine, JupiterPriceSource, RaydiumPriceSource, DexScreenerPriceSource, BirdeyePriceSource, type UsdQuoteSource } from '../src/price/index.ts';
 import { FilePoolStore, PoolDiscovery, PoolsView, RaydiumPoolSource, DexScreenerPoolSource, JupiterRouteSource, type PoolLeadSource } from '../src/pools/index.ts';
-import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
+import { FileIndexStore, MemoryIndexStore, RpcManager, TokenFollower, TokenIndexQuery, FileRegistryStore, IdentReadClient, IndexQuery, RegistrySync, PortfolioService, enginePriceSource, RegistryView, ScanApp, ScanService, TokenIntelligence, createChainIntelligence, type AddressLabelEntry, type NetworkConfig, type ScanAppOptions } from '../src/index.ts';
 import { BinanceSource, CoinGeckoSource, JupiterSource, KrakenSource, MarketHttp, MarketService, OkxSource, type ExchangeSource } from '../src/market/index.ts';
 import { FetchTransport } from '../src/transport/http.ts';
 import { ExternalProviders, JupiterTokenSource } from '../src/external/index.ts';
@@ -108,8 +108,6 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
   // Só as redes configuradas aparecem (KIRYAT_SCAN_SHOW_ALL_NETWORKS=1 volta a listar o catálogo inteiro como desabilitado).
   // A ordem do KIRYAT_NETWORKS é a ordem de exibição: a primeira rede da lista é a padrão da interface.
   const service = new ScanService({ backend, localIndexes: local, intel, networkOrder: networks.map((n) => n.networkId), onlyConfigured: env.KIRYAT_SCAN_SHOW_ALL_NETWORKS !== '1' });
-  // Sem PriceSource/FxSource configurados o portfólio mostra só quantidades (nenhum valor em moeda é inventado).
-  const portfolio = new PortfolioService({ backend });
 
   let market: MarketService | undefined;
   if (env.KIRYAT_MARKET) {
@@ -187,10 +185,15 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     if (!Number.isFinite(staleS) || staleS < 0 || staleS > 290) throw new Error('KIRYAT_PRICE_SERVE_STALE_SECONDS deve ficar entre 0 e 290');
     priceEngine = new PriceEngine({ discovery: poolDiscovery, sources: priceIds.map((id) => mk[id]!()), listing: new JupiterTokenSource({ transport: t }), config: { serveStaleMs: staleS * 1000, ...(Number.isFinite(minLiq) && minLiq > 0 ? { minLiquidityUsd: minLiq } : {}) } });
   }
+  // Identidade de um mint pelo registro sincronizado do Ident (nome e símbolo já conferidos na rede). Usada pela API por token e pelo portfólio.
+  const known = registrySync ? (mint: string) => { const a = registrySync.list({ network: 'solana' }).find((x) => x.mintAddress === mint); if (!a) return null; const n = displayField(a.onchain?.name, a.identity.name), s = displayField(a.onchain?.symbol, a.identity.symbol); return { name: n.value, symbol: s.value, origin: n.origin, identityStatus: a.status }; } : undefined;
+  // Portfólio: com o motor de preço ligado, os tokens acompanhados ganham valor (preço de mercado quando disponível; senão o
+  // preço de referência do cofre, marcado como referência). Sem o motor, só quantidades: nenhum valor em moeda é inventado.
+  const portfolio = new PortfolioService({ backend, ...(known ? { known: (network: string, id: string) => (network === 'solana' ? known(id) : null) } : {}), ...(priceEngine && poolDiscovery ? { prices: enginePriceSource({ engine: priceEngine, tracked: () => poolDiscovery!.tracked() }) } : {}) });
   // API padronizada por token: fachada sobre identidade, preço, pools e índice.
   const universal = priceEngine && poolDiscovery ? new UniversalApi({
     price: priceEngine, discovery: poolDiscovery, external,
-    ...(registrySync ? { known: (mint: string) => { const a = registrySync.list({ network: 'solana' }).find((x) => x.mintAddress === mint); if (!a) return null; const n = displayField(a.onchain?.name, a.identity.name), s = displayField(a.onchain?.symbol, a.identity.symbol); return { name: n.value, symbol: s.value, origin: n.origin, identityStatus: a.status }; } } : {}),
+    ...(known ? { known } : {}),
     ...(tokenFollower ? { index: new TokenIndexQuery(tokenFollower.store), indexers: () => { const s = tokenFollower!.status(); return { finalizedSlot: s.finalizedSlot, lastError: s.lastError !== null, mints: s.mints.length }; } } : {}),
   }) : undefined;
   // Kiryat Global Price: leitura própria do cofre (e do feed, se o programa existir nesta rede). Usa os mesmos mints acompanhados.

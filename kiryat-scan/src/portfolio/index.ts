@@ -1,5 +1,6 @@
 export { PortfolioService, assetKey, type PortfolioServiceOptions } from './service.ts';
 export * from './types.ts';
+export { enginePriceSource, type EnginePriceSourceOptions, type PriceReportReader } from './engine-prices.ts';
 export { looksLikeSecret, rejectSecrets, SECRET_MESSAGE } from './secrets.ts';
 export { chainConfidence, priceConfidence, combine } from './reliability.ts';
 export { toLite, variation, series, comparable } from './diff.ts';

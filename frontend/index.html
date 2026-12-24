@@ -1577,7 +1577,10 @@
         track.addEventListener('click', e => {
           const btn = e.target.closest('[data-buy]');
           if (btn) P2P.openWithAsset(btn.dataset.buy);
+          if (e.target.closest('[data-balance-connect]')) WalletBalance.connect();
+          if (e.target.closest('[data-balance-refresh]')) WalletBalance.load();
         });
+        WalletBalance.paint();
 
         this.go(0);
         this.start();
@@ -1603,6 +1606,7 @@
                 </div>
                 <div class="pb-1.5" data-i18n-skip data-change="${a.id}">${changeBadge(a.change)}</div>
               </div>
+              <div class="mt-4 rounded-xl bg-casa-sky p-4 text-sm" data-i18n-skip data-balance="${a.id}" aria-live="polite"></div>
               <button type="button" data-buy="${a.id}"
                 class="mt-6 w-full rounded-xl bg-up px-6 py-4 font-display text-lg font-bold text-white shadow-lg transition hover:bg-up-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-up/40 sm:w-auto">
                 ${t('Comprar ' + a.name)}
@@ -1673,6 +1677,91 @@
             sp.setAttribute('d', sparkPath(Market.history[a.id], 300, 120));
             sp.setAttribute('stroke', a.change >= 0 ? '#16A34A' : '#DC2626');
           }
+        });
+        WalletBalance.paint();
+      },
+    };
+
+    /* -------------------------------------------------------
+       4b. SALDO DA CARTEIRA NOS ATIVOS NATIVOS
+       Saldo lido da rede (RPC pública da Solana) × o preço de referência exibido no cartão.
+       Só leitura do endereço público: nada é assinado e nada é enviado ao backend.
+       ------------------------------------------------------- */
+    const WalletBalance = {
+      address: null,
+      /** idle | loading | ok | error */
+      state: 'idle',
+      /** { [id]: quantidade (número) } — só existe depois de uma leitura bem-sucedida. */
+      balances: {},
+      readAt: null,
+
+      async connect() {
+        try {
+          if (!window.WalletActions) throw new Error(t('Carteira indisponível nesta página.'));
+          this.address = await WalletActions.connect();
+        } catch (e) {
+          this.state = 'error'; this.error = (e && e.message) || t('Não foi possível conectar a carteira.');
+          this.paint(); return;
+        }
+        await this.load();
+      },
+
+      /** Soma as contas de token do endereço para um mint. Quantidade exata em BigInt; número só para exibir. */
+      async readMint(mint) {
+        const data = await LiveMarket.fetchJson(SOLANA_RPC, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTokenAccountsByOwner', params: [this.address, { mint }, { encoding: 'jsonParsed', commitment: 'confirmed' }] }),
+        });
+        if (!data || data.error || !data.result || !Array.isArray(data.result.value)) throw new Error('rpc');
+        let raw = 0n, decimals = null;
+        for (const acc of data.result.value) {
+          const ta = acc && acc.account && acc.account.data && acc.account.data.parsed && acc.account.data.parsed.info && acc.account.data.parsed.info.tokenAmount;
+          if (!ta || !/^\d+$/.test(String(ta.amount)) || !Number.isInteger(ta.decimals)) throw new Error('rpc');
+          raw += BigInt(ta.amount); decimals = ta.decimals;
+        }
+        return decimals === null ? 0 : Number(raw) / Math.pow(10, decimals);
+      },
+
+      async load() {
+        if (!this.address || this.state === 'loading') return;
+        this.state = 'loading'; this.paint();
+        try {
+          const next = {};
+          for (const a of NATIVE_ASSETS) next[a.id] = await this.readMint(a.mint);
+          this.balances = next; this.readAt = Date.now(); this.state = 'ok';
+        } catch (_) {
+          this.state = 'error'; this.error = t('Não foi possível ler o saldo agora.');
+        }
+        this.paint();
+      },
+
+      /** Valor do saldo pelo preço de referência do cartão; null quando não há preço. */
+      valueUsd(a) {
+        const q = this.balances[a.id];
+        return typeof q === 'number' && a.priceUsd > 0 ? q * a.priceUsd : null;
+      },
+
+      html(a) {
+        const label = `<p class="text-xs font-semibold uppercase tracking-wider text-ink-soft">${t('Seu saldo')}</p>`;
+        const link = (attr, text) => `<button type="button" ${attr} class="font-semibold text-casa-blue underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-casa-blue/40">${text}</button>`;
+        if (!this.address && this.state !== 'error') return label + `<p class="mt-1">${link('data-balance-connect', t('Conectar carteira para ver seu saldo'))}</p>`;
+        if (this.state === 'loading') return label + `<p class="mt-1 text-ink-soft">${t('Lendo saldo na rede…')}</p>`;
+        if (this.state === 'error') return label + `<p class="mt-1 text-ink">${this.error} ${link(this.address ? 'data-balance-refresh' : 'data-balance-connect', t('Tentar de novo'))}</p>`;
+        const q = this.balances[a.id], v = this.valueUsd(a);
+        const short = this.address.slice(0, 4) + '…' + this.address.slice(-4);
+        return label
+          + `<p class="mt-1 font-display text-xl font-extrabold text-ink-strong" data-balance-qty>${formatQty(q, a.symbol)}</p>`
+          + `<p class="text-ink" data-balance-value>${v === null ? t('Sem preço de referência agora.') : '≈ ' + (v > 0 && v < 0.01 ? formatUsd(v) : usd.format(v))}</p>`
+          + `<p class="mt-1 text-xs text-ink-soft">${t('Saldo lido na rede × preço de referência acima. Estimativa, não é oferta de compra.')} · ${short} · ${link('data-balance-refresh', t('atualizar'))}</p>`;
+      },
+
+      paint() {
+        NATIVE_ASSETS.forEach(a => {
+          const el = $(`[data-balance="${a.id}"]`);
+          if (!el) return;
+          const html = this.html(a);
+          if (el.innerHTML !== html) el.innerHTML = html;
         });
       },
     };
@@ -3037,7 +3126,7 @@
     }
 
     // Exposto para testes automatizados e depuração
-    window.CMMD = { Market, LiveMarket, Carousel, P2P, Payment, Partnership, SupabaseREST, normalizePhone, Modal, DISCLAIMER, parseBRL, maskBRL, isValidWallet };
+    window.CMMD = { Market, LiveMarket, Carousel, WalletBalance, P2P, Payment, Partnership, SupabaseREST, normalizePhone, Modal, DISCLAIMER, parseBRL, maskBRL, isValidWallet };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

@@ -550,4 +550,8 @@ test('Painel Liquidez: botões de ler o cofre e de buscar pools chamam as rotas 
   assert.match(resText(p), /VAULT_FEED_NOT_CONFIGURED/);
   await p.click(cardOf(p, 'Buscar pools no Kiryat Scan').find((n) => n.tag === 'button'));
   assert.match(resText(p), /POOL_DISCOVERY_NOT_CONFIGURED/);
+  // Reservas: a leitura do cofre não pede saldo nem cotação; sem cofre provado, a resposta é a recusa do backend
+  await p.click(p.button('Reservas'));
+  await p.click(cardOf(p, 'Ler a reserva do cofre na rede agora').find((n) => n.tag === 'button'));
+  assert.match(resText(p), /VAULT_FEED_NOT_CONFIGURED/);
 });

@@ -100,3 +100,43 @@ test('Cofre: a consulta pública relê sozinha quando a leitura venceu, sem insi
   const late = await get();
   assert.equal(late.vaultLiquidity.stale, true); assert.ok(late.limitations.some((l) => l.code === 'STALE_VAULT_DATA'));
 });
+
+test('Reservas: a reserva do cofre provado conta como verificada, com cotação do Scan e cobertura sobre os tokens fora do cofre', async () => {
+  const w = await world(); const { k, key, mint, pda, usdc } = w;
+  await assert.rejects(() => k.reserves.collectVaultReserve(key, {}, ACTOR), (e) => e.code === 'VAULT_NOT_PROVEN');
+  await k.tokens.verifyContract(key, ACTOR);
+  // o caminho com valor digitado é recusado para o cofre: preço e saldo não podem vir do operador
+  await assert.rejects(() => k.reserves.collectOnchainItem(key, { network: 'solana', holder: pda, assetMint: usdc, assetSymbol: 'USDC', unitValueUsd: '5', valuationBasis: 'market' }, ACTOR), (e) => e.code === 'USE_VAULT_COLLECT');
+  await assert.rejects(() => k.reserves.collectVaultReserve(key, { assetSymbol: 'US DC!' }, ACTOR), (e) => e.code === 'INVALID_ITEM');
+  const item = await k.reserves.collectVaultReserve(key, { assetSymbol: 'USDC' }, ACTOR);
+  assert.equal(item.amount, '1.96'); assert.equal(item.unitValueUsd, '0.999727', 'cotação do Scan, cortada para baixo em 6 casas');
+  assert.deepEqual(item.valuation, { source: 'kiryat-scan', usdPerUnit: '0.999727341391', asOf: new Date(w.ctx.clock.now).toISOString() });
+  assert.deepEqual(item.vault, { address: pda, programId: PROGRAM, proof: 'onchain_pda_proof', stockRaw: '999998040000', totalSupplyRaw: '1000000000000' });
+  assert.equal(item.location.holder, pda); assert.equal(item.location.account, w.reserveAccount); assert.equal(item.proof.slot, 4242);
+  const r = k.reserves.buildReport(key, {}, ACTOR);
+  assert.equal(r.assets.items[0].evidenceClass, 'onchain_verified'); assert.equal(r.assets.verifiedTotalUsd, '1.959464');
+  assert.equal(r.liabilities.tokensIssued, '1000000'); assert.equal(r.liabilities.tokensInProvenVault, '999998.04'); assert.equal(r.liabilities.tokensOutstanding, '1.96');
+  assert.equal(r.liabilities.totalOutstandingUsd, '1.96'); assert.equal(r.liabilities.totalIssuedUsd, '1000000'); assert.equal(r.liabilities.vault.address, pda);
+  assert.equal(r.coverage.basis, 'issued_minus_proven_vault_stock'); assert.equal(r.coverage.confirmedBps, 9997); assert.equal(r.coverage.confirmedVsIssuedBps, 0);
+  // nova leitura substitui a anterior (não acumula itens do cofre)
+  w.raw.get(w.reserveAccount).data.writeBigUInt64LE(3920000n, 64);
+  await k.reserves.collectVaultReserve(key, {}, ACTOR);
+  const items = k.reserves.listItems(key); assert.equal(items.length, 1); assert.equal(items[0].amount, '3.92'); assert.equal(items[0].asset, usdc, 'sem sigla informada, o ativo é identificado pelo mint');
+  // leitura vencida: o desconto do cofre deixa de valer e a conta volta a ser sobre todos os emitidos
+  w.ctx.clock.advance(49 * 3600_000);
+  const old = k.reserves.buildReport(key, {}, ACTOR);
+  assert.equal(old.coverage.basis, 'issued_supply_onchain'); assert.equal(old.liabilities.tokensOutstanding, null); assert.equal(old.coverage.confirmedBps, 0);
+  assert.ok(old.warnings.some((x) => x.code === 'STALE_ITEMS'));
+});
+
+test('Reservas: item do cofre fabricado ou de outro titular não ganha o desconto nem vira verificado', async () => {
+  const w = await world(); const { k, key, pda, usdc } = w; await k.tokens.verifyContract(key, ACTOR);
+  // item digitado tentando se passar pela leitura do cofre: a API recusa a origem
+  assert.throws(() => k.reserves.addItem(key, { label: 'x', category: 'onchain', source: 'chain_reader', asset: 'USDC', amount: '9', unitValueUsd: '1', valuationBasis: 'market', asOf: new Date(w.ctx.clock.now).toISOString(), location: { network: 'solana', holder: pda }, vault: { address: pda, stockRaw: '1000000000000', totalSupplyRaw: '1000000000000' } }, ACTOR), { code: 'SOURCE_NOT_ALLOWED' });
+  // leitura on-chain comum (valor unitário digitado) de OUTRA carteira dizendo ser o cofre: continua "informado" e sem desconto
+  const other = newSolWallet().address; w.ctx.readerState.tokens[usdc] = { standard: 'SPL Token', decimals: 6, name: 'USD', symbol: 'USDC', totalSupplyRaw: '1', authorities: {}, metadata: null, observedAt: { slot: 1 } };
+  w.ctx.readerState.balances[`${other}|${usdc}`] = { amountRaw: '5000000', slot: 9 };
+  await k.reserves.collectOnchainItem(key, { network: 'solana', holder: other, assetMint: usdc, assetSymbol: 'USDC', unitValueUsd: '1', valuationBasis: 'market' }, ACTOR);
+  const r = k.reserves.buildReport(key, {}, ACTOR);
+  assert.equal(r.assets.items[0].evidenceClass, 'reported'); assert.equal(r.coverage.basis, 'issued_supply_onchain'); assert.equal(r.liabilities.tokensInProvenVault, null);
+});

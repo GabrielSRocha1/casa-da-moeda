@@ -5,6 +5,9 @@ import { err, assert } from './core/errors.js';
 import { parseDec, fmtDec, mulScaled, rawToScaled, ratioBps, SCALE } from './core/decimal.js';
 import { randomId, hashObject } from './core/crypto.js';
 
+/** Corta (nunca arredonda para cima) nas casas que o relatório usa: um ativo de reserva não ganha valor por arredondamento. */
+const floorDec = (s) => { const [i, f = ''] = String(s).split('.'); const c = f.slice(0, SCALE).replace(/0+$/, ''); return c ? `${i}.${c}` : i; };
+
 export const EVIDENCE_CLASSES = {
   onchain_verified: { rank: 4, label: 'Saldo on-chain lido por leitor Kiryat em carteira verificada do token' },
   bank_confirmed: { rank: 3, label: 'Saldo bancário confirmado por provedor/API (ex.: Pluggy via DPL)' },
@@ -16,10 +19,12 @@ export function classifyItem(item, verifiedHolders) {
   if (item.source === 'promise' || item.pendingTransfer === true) return { cls: 'pending_transfer', note: 'Promessa de transferência não é reserva recebida.' };
   if (item.source === 'chain_reader') {
     const holder = item.location?.holder;
-    const okHolder = holder && verifiedHolders.some((a) => a.network === item.location.network && a.address === holder);
+    const match = holder ? verifiedHolders.find((a) => a.network === item.location.network && a.address === holder) : null;
+    // Cofre provado (PDA): não assina, então só vale o item gravado pela leitura própria do cofre (saldo e cotação sem valor digitado).
+    const okHolder = !!match && (match.basis !== 'onchain_pda_proof' || item.vault?.address === holder);
     if (item.trusted !== true) return { cls: 'reported', note: 'Item não foi gravado pelo leitor on-chain da Kiryat.' };
     if (item.proof && (item.proof.block != null || item.proof.slot != null) && okHolder) return { cls: 'onchain_verified', note: null };
-    return { cls: 'reported', note: !okHolder ? 'Titular não é um endereço de reserva deste token com posse provada por assinatura.' : 'Leitura sem prova de bloco/slot.' };
+    return { cls: 'reported', note: !okHolder ? 'Titular não é um endereço de reserva deste token com posse provada por assinatura, nem o cofre provado na rede.' : 'Leitura sem prova de bloco/slot.' };
   }
   if (item.source === 'bank_api' && item.trusted === true && item.providerConfirmed === true && item.evidenceRef) return { cls: 'bank_confirmed', note: null };
   return { cls: 'reported', note: 'Origem manual ou não confirmada por provedor.' };
@@ -44,7 +49,7 @@ export function validateItem(i) {
 }
 
 /** Cálculo puro e determinístico. */
-export function computeReserveReport({ token, items, liabilities = {}, referenceMs, verifiedHolders = [], maxItemAgeMs = 48 * 3600_000 }) {
+export function computeReserveReport({ token, items, liabilities = {}, referenceMs, verifiedHolders = [], maxItemAgeMs = 48 * 3600_000, provenVault = null }) {
   const warnings = [];
   const classified = items.map((raw) => {
     const { cls, note } = classifyItem(raw, verifiedHolders);
@@ -83,13 +88,19 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
   const available = verifiedTotal - lockedVerified;
 
   // 4) obrigações
-  const issued = rawToScaled(token.totalSupplyRaw, token.decimals);
+  // Cofre provado: o estoque que ele guarda ainda não foi vendido e não pode ser apresentado para resgate. O desconto só vale com a
+  // leitura do próprio cofre (item verificado e dentro da validade), que traz total emitido, estoque e reserva do MESMO momento.
+  const vaultItem = provenVault ? kept.find((c) => c.evidenceClass === 'onchain_verified' && c.vault?.address === provenVault && c.location?.network === token.network
+    && /^\d+$/.test(c.vault.stockRaw ?? '') && /^\d+$/.test(c.vault.totalSupplyRaw ?? '') && referenceMs - Date.parse(c.asOf) <= maxItemAgeMs) : null;
+  const issued = rawToScaled(vaultItem ? vaultItem.vault.totalSupplyRaw : token.totalSupplyRaw, token.decimals);
+  const inVault = vaultItem ? rawToScaled(vaultItem.vault.stockRaw, token.decimals) : null;
+  const outstanding = inVault === null ? null : (issued > inVault ? issued - inVault : 0n);
   const eligible = liabilities.eligibleTokens != null ? parseDec(liabilities.eligibleTokens) : issued;
   if (eligible > issued) throw err('ELIGIBLE_EXCEEDS_ISSUED', 'Tokens elegíveis para resgate excedem os emitidos.', 400);
   const obligations = (liabilities.obligations ?? []).map((o) => { assert(o.description, 'INVALID_OBLIGATION', 'Obrigação exige description.'); return { description: o.description, valueUsd: fmtDec(parseDec(o.valueUsd)), _s: parseDec(o.valueUsd) }; });
   const obligationsTotal = obligations.reduce((a, o) => a + o._s, 0n);
   const redemption = token.pricing?.redemption;
-  let liabilitiesEligible = null, liabilitiesIssued = null, coverageReason = null;
+  let liabilitiesEligible = null, liabilitiesIssued = null, liabilitiesOutstanding = null, coverageReason = null;
   if (token.verification?.contract?.status !== 'verified') coverageReason = 'SUPPLY_NOT_VERIFIED_ONCHAIN';
   else if (!redemption) coverageReason = 'NO_REDEMPTION_VALUE_DECLARED';
   else if (redemption.currency !== 'USD') coverageReason = 'REDEMPTION_CURRENCY_NOT_USD';
@@ -97,18 +108,23 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
     const rv = parseDec(redemption.value);
     liabilitiesEligible = mulScaled(eligible, rv) + obligationsTotal;
     liabilitiesIssued = mulScaled(issued, rv) + obligationsTotal;
+    if (outstanding !== null) {
+      liabilitiesOutstanding = mulScaled(outstanding, rv) + obligationsTotal;
+      if (liabilitiesOutstanding === 0n) coverageReason = 'NO_TOKENS_OUTSTANDING';
+    }
   }
-  // Cobertura oficial = sobre TODOS os tokens emitidos (supply lido da rede). "Elegíveis" é declarado pelo operador
-  // e por isso só aparece como número informativo, nunca como a cobertura confirmada.
-  const cov = (num) => (liabilitiesIssued == null ? null : ratioBps(num, liabilitiesIssued));
+  // Cobertura oficial = sobre TODOS os tokens emitidos (supply lido da rede), menos o estoque do cofre PROVADO quando ele foi lido
+  // na rede. "Elegíveis" é declarado pelo operador e por isso só aparece como número informativo, nunca como a cobertura confirmada.
+  const base = liabilitiesOutstanding ?? liabilitiesIssued;
+  const cov = (num) => (base == null ? null : ratioBps(num, base));
   const covEligible = (num) => (liabilitiesEligible == null ? null : ratioBps(num, liabilitiesEligible));
-  const covIssued = cov;
+  const covIssued = (num) => (liabilitiesIssued == null ? null : ratioBps(num, liabilitiesIssued));
   const toNum = (b) => (b === null ? null : Number(b));
 
   if (reported > 0n) warnings.push({ code: 'REPORTED_NOT_VERIFIED', message: 'Há valores informados e não verificados; ficam fora da cobertura confirmada.', valueUsd: fmtDec(reported) });
   if (pending > 0n) warnings.push({ code: 'PENDING_TRANSFERS_EXCLUDED', message: 'Promessas/transferências pendentes não são reservas recebidas.', valueUsd: fmtDec(pending) });
   if (duplicatesRemoved.length || mirrorsExcluded.length) warnings.push({ code: 'DUPLICATES_REMOVED', count: duplicatesRemoved.length + mirrorsExcluded.length });
-  if (coverageReason) warnings.push({ code: coverageReason, message: coverageReason === 'SUPPLY_NOT_VERIFIED_ONCHAIN' ? 'Cobertura não calculável: o supply ainda não foi lido da rede (verifique o contrato).' : 'Cobertura não calculável sem valor de resgate em USD declarado.' });
+  if (coverageReason) warnings.push({ code: coverageReason, message: coverageReason === 'SUPPLY_NOT_VERIFIED_ONCHAIN' ? 'Cobertura não calculável: o supply ainda não foi lido da rede (verifique o contrato).' : coverageReason === 'NO_TOKENS_OUTSTANDING' ? 'Cobertura não calculável: não há tokens fora do cofre nem outras obrigações.' : 'Cobertura não calculável sem valor de resgate em USD declarado.' });
   if (stale.length) warnings.push({ code: 'STALE_ITEMS', items: stale });
   if (bankConfirmed === 0n && onchainVerified > 0n) warnings.push({ code: 'WALLET_BALANCES_ONLY', message: 'Saldo de carteira não é prova completa de reservas: não considera obrigações fora desta carteira nem custódia off-chain.' });
   if (verifiedTotal === 0n) warnings.push({ code: 'NO_VERIFIED_RESERVES' });
@@ -121,7 +137,9 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
     id: c.id, label: c.label, category: c.category, asset: c.asset, amount: fmtDec(parseDec(c.amount)), unitValueUsd: fmtDec(parseDec(c.unitValueUsd)),
     valuationBasis: c.valuationBasis, valueUsd: fmtDec(c.valueUsdScaled), evidenceClass: c.evidenceClass, classNote: c.classNote, locked: !!c.locked, lockReason: c.lockReason ?? null,
     location: c.location ?? null, proof: c.proof ?? null, evidenceRef: c.evidenceRef ?? null, asOf: c.asOf,
+    ...(c.valuation ? { valuation: c.valuation } : {}), ...(c.vault ? { vault: c.vault } : {}),
   }));
+  const byVault = liabilitiesOutstanding != null || (outstanding !== null && coverageReason === 'NO_TOKENS_OUTSTANDING');
 
   return {
     asOf: new Date(referenceMs).toISOString(),
@@ -137,6 +155,9 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
       obligations: obligations.map(({ description, valueUsd }) => ({ description, valueUsd })),
       totalEligibleUsd: liabilitiesEligible == null ? null : fmtDec(liabilitiesEligible),
       totalIssuedUsd: liabilitiesIssued == null ? null : fmtDec(liabilitiesIssued),
+      tokensInProvenVault: inVault === null ? null : fmtDec(inVault), tokensOutstanding: outstanding === null ? null : fmtDec(outstanding),
+      totalOutstandingUsd: liabilitiesOutstanding == null ? null : fmtDec(liabilitiesOutstanding),
+      vault: vaultItem ? { address: vaultItem.vault.address, programId: vaultItem.vault.programId ?? null, proof: 'onchain_pda_proof', slot: vaultItem.proof?.slot ?? null, readAt: vaultItem.asOf } : null,
     },
     coverage: {
       reason: coverageReason,
@@ -145,8 +166,11 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
       confirmedPlusReportedBps: toNum(cov(verifiedTotal + reported)), // rotulado: inclui valores NÃO verificados
       confirmedVsIssuedBps: toNum(covIssued(verifiedTotal)),
       confirmedVsEligibleDeclaredBps: toNum(covEligible(verifiedTotal)), // informativo: "elegíveis" é declarado pelo operador
-      basis: 'issued_supply_onchain',
-      note: 'confirmed = on-chain verificado + banco confirmado, sobre TODOS os tokens emitidos; available = confirmed − bloqueados; confirmedPlusReported e confirmedVsEligibleDeclared incluem dados declarados e são apenas informativos.',
+      basis: outstanding !== null ? 'issued_minus_proven_vault_stock' : 'issued_supply_onchain',
+      note: (outstanding !== null
+        ? 'confirmed = on-chain verificado + banco confirmado, sobre os tokens emitidos MENOS o estoque do cofre provado (lido na rede); confirmedVsIssued mostra a mesma conta sobre todos os emitidos;'
+        : 'confirmed = on-chain verificado + banco confirmado, sobre TODOS os tokens emitidos;')
+        + ' available = confirmed − bloqueados; confirmedPlusReported e confirmedVsEligibleDeclared incluem dados declarados e são apenas informativos.',
     },
     redemptionLiquidity: { fundsAvailableForRedemptionUsd: fmtDec(available), note: 'Ativos verificados e não bloqueados. Não implica que o resgate seja instantâneo.' },
     integrity: { duplicatesRemoved, mirrorsExcluded, oldestItemAsOf: kept.length ? kept.map((k) => k.asOf).sort()[0] : null },
@@ -156,12 +180,17 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
 }
 
 export class ReservesService {
-  constructor({ store, audit, clock, tokens, manifests, chainReaders = {}, networks, config = {} }) {
-    Object.assign(this, { store, audit, clock, tokens, manifests, chainReaders, networks });
+  constructor({ store, audit, clock, tokens, manifests, chainReaders = {}, networks, config = {}, vaultReader = null }) {
+    Object.assign(this, { store, audit, clock, tokens, manifests, chainReaders, networks, vaultReader });
     this.cfg = { maxReportAgeMs: 24 * 3600_000, maxItemAgeMs: 48 * 3600_000, ...config };
   }
   #now() { return new Date(this.clock()).toISOString(); }
   #items(key) { return this.store.get('reserveItems', key) ?? { key, items: [] }; }
+  /** Cofre (PDA) reconhecido na conferência do contrato. Não assina; a prova é a leitura estrutural gravada em `control.pda`. */
+  #provenVault(t) {
+    const pda = t.verification?.contract?.status === 'verified' ? t.verification.contract.control?.pda : null;
+    return pda?.applicable && pda.ok && pda.pool ? pda : null;
+  }
 
   listItems(key) { this.tokens.getByKey(key); return this.#items(key).items; }
 
@@ -194,6 +223,7 @@ export class ReservesService {
     const mint = this.networks.normalizeAddress(network, assetMint);
     const reader = this.chainReaders[this.networks.get(network).family];
     if (!reader) throw err('READER_NOT_AVAILABLE', 'Sem leitor on-chain.', 501);
+    if (network === t.network && this.#provenVault(t)?.pool === addr) throw err('USE_VAULT_COLLECT', 'Este titular é o cofre provado do token: use "Ler a reserva do cofre na rede agora" (saldo e cotação sem valor digitado).', 400);
     // Decimais do ativo são LIDOS DA REDE; um valor enviado que divirja é recusado (não desloca a vírgula do saldo).
     const asset = await reader.readToken({ network, address: mint });
     if (assetDecimals != null && Number(assetDecimals) !== asset.decimals) throw err('ASSET_DECIMALS_MISMATCH', `Decimais informados (${assetDecimals}) diferem dos lidos da rede (${asset.decimals}).`, 400);
@@ -203,6 +233,33 @@ export class ReservesService {
       label: label ?? `${assetSymbol} em ${addr}`, category: 'onchain', source: 'chain_reader', asset: assetSymbol,
       amount, unitValueUsd, valuationBasis, locked, lockReason,
       location: { network, holder: addr, asset: mint }, proof: { block: bal.block ?? null, slot: bal.slot ?? null, readAt: this.#now() },
+      asOf: this.#now(),
+    }, actor, { trusted: true });
+  }
+
+  /**
+   * Reserva do COFRE provado: saldo da conta de reserva, estoque e total emitido lidos na rede agora; cotação em dólar do ativo de
+   * reserva vinda do Kiryat Scan. Nenhum valor é digitado. Substitui a leitura anterior do cofre.
+   */
+  async collectVaultReserve(key, { assetSymbol = null } = {}, actor) {
+    const t = this.tokens.getByKey(key);
+    if (!this.vaultReader) throw err('VAULT_FEED_NOT_CONFIGURED', 'Leitura de cofre não configurada (KIRYAT_SCAN_URL).', 501);
+    if (assetSymbol != null) assert(typeof assetSymbol === 'string' && /^[A-Za-z0-9.]{1,12}$/.test(assetSymbol), 'INVALID_ITEM', 'assetSymbol deve ter até 12 letras ou números.');
+    const v = await this.vaultReader(key, actor);
+    const reader = this.chainReaders[this.networks.get(t.network).family];
+    const obs = await reader.readToken({ network: t.network, address: t.address });
+    assert(typeof obs.totalSupplyRaw === 'string' && /^\d+$/.test(obs.totalSupplyRaw), 'ONCHAIN_SUPPLY_UNAVAILABLE', 'A rede não devolveu o supply total do token.', 502);
+    assert(v.balances?.slot != null, 'VAULT_READ_WITHOUT_SLOT', 'A leitura do cofre veio sem o slot da rede.', 502);
+    const doc = this.#items(key);
+    doc.items = doc.items.filter((i) => !(i.vault && i.source === 'chain_reader'));
+    this.store.put('reserveItems', key, doc);
+    return this.addItem(key, {
+      label: `Reserva do cofre (${assetSymbol ?? v.quoteAsset.mint})`, category: 'onchain', source: 'chain_reader', asset: assetSymbol ?? v.quoteAsset.mint,
+      amount: floorDec(v.reserve.amount), unitValueUsd: floorDec(v.quoteAsset.usdPerUnit), valuationBasis: 'market', locked: false, lockReason: null,
+      location: { network: t.network, holder: v.address, asset: v.quoteAsset.mint, account: v.reserve.account },
+      proof: { block: null, slot: v.balances.slot, readAt: v.balances.readAt },
+      valuation: { source: v.quoteAsset.usdSource, usdPerUnit: v.quoteAsset.usdPerUnit, asOf: v.policy.asOf },
+      vault: { address: v.address, programId: v.programId, proof: 'onchain_pda_proof', stockRaw: v.stock.raw, totalSupplyRaw: obs.totalSupplyRaw },
       asOf: this.#now(),
     }, actor, { trusted: true });
   }
@@ -219,7 +276,9 @@ export class ReservesService {
     // Só conta como titular verificado o endereço cuja posse foi PROVADA (assinatura de desafio ou adapter de produto).
     // Endereço 'verificado' por evidência digitada não transforma o saldo de uma carteira qualquer em reserva confirmada.
     const verifiedHolders = this.tokens.verifiedAddresses(t).filter((a) => a.role !== 'pool' && a.verification.method !== 'manual_evidence');
-    const report = computeReserveReport({ token: t, items: this.#items(key).items, liabilities, referenceMs: this.clock(), verifiedHolders, maxItemAgeMs: this.cfg.maxItemAgeMs });
+    const pda = this.#provenVault(t);
+    if (pda && !verifiedHolders.some((a) => a.network === t.network && a.address === pda.pool)) verifiedHolders.push({ network: t.network, address: pda.pool, role: 'vault', basis: 'onchain_pda_proof' });
+    const report = computeReserveReport({ token: t, items: this.#items(key).items, liabilities, referenceMs: this.clock(), verifiedHolders, maxItemAgeMs: this.cfg.maxItemAgeMs, provenVault: pda?.pool ?? null });
     report.audit = audit; report.note = note;
     report.reportId = randomId('krep', 8);
     report.contentHash = hashObject({ ...report, reportId: undefined });

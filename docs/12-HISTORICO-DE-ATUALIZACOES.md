@@ -8,6 +8,21 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: relatório de reservas entende o cofre
+- **Pedido do responsável:** corrigir o relatório de reservas para o modelo do cofre, descontando **só o estoque do cofre** e buscando a cotação do ativo de reserva no Scan em vez de aceitar valor digitado.
+- **Problema lido no código (`src/reserves.js`):** saldo on-chain só era "verificado" se o titular fosse endereço com posse provada por assinatura (o cofre é endereço de programa e não assina); a obrigação era todos os emitidos × valor de resgate (18 trilhões para ~US$ 1,96 de reserva); o valor unitário do ativo era digitado.
+- **Backend:**
+  - `classifyItem`: aceita o cofre provado (`control.pda` da conferência do contrato) como titular, mas só para item que traz a marca da leitura do cofre; item digitado continua sem poder ter origem `chain_reader`.
+  - `collectVaultReserve` (novo): usa a leitura conferida da liquidez (`refreshVault`: cofre = PDA provado, conta de reserva do ativo certo e pertencente ao cofre) e lê o total emitido na rede; grava um item com saldo da reserva, cotação do Scan (cortada para baixo em 6 casas; a cotação inteira fica em `valuation`), slot, estoque e total do mesmo momento. Substitui a leitura anterior. Sigla do ativo é opcional e só rotula.
+  - `collectOnchainItem`: recusa o cofre como titular (`USE_VAULT_COLLECT`), para o valor unitário digitado nunca valer para o cofre.
+  - `computeReserveReport`: com item do cofre verificado e dentro da validade (48 h), obrigação = (emitidos − estoque do cofre) × valor de resgate + outras obrigações; `coverage.basis` = `issued_minus_proven_vault_stock`; novos campos `tokensInProvenVault`, `tokensOutstanding`, `totalOutstandingUsd`, `liabilities.vault`; `confirmedVsIssuedBps` mantém a conta sobre todos os emitidos. Sem tokens fora do cofre nem obrigações: cobertura nula com `NO_TOKENS_OUTSTANDING`. Sem item do cofre (ou vencido): regra antiga.
+  - `src/api/routes.js`: `POST /admin/tokens/:rede/:mint/reserves/collect-vault` (permissão `reserves.write`). `src/index.js`: reservas ligadas à leitura do cofre da liquidez.
+- **Telas:** painel, seção Reservas, ação "Ler a reserva do cofre na rede agora". Página pública, aba Reservas: passivo e barra de cobertura rotulados "tokens fora do cofre", com uma segunda barra para a conta sobre todos os emitidos.
+- **Decisão registrada:** tokens em carteiras do emissor continuam contando como obrigação; só o estoque do cofre provado é descontado.
+- **Testes:** 2 novos em `test/vault-liquidity.test.js` (leitura, cotação, cobertura, substituição, validade; item fabricado ou de outra carteira não ganha desconto) e o botão em `test/panel.test.js`; suíte completa 220/220.
+- **Conta esperada para o USDV (não executada em produção):** reserva 1,96 USDC × cotação do Scan (~0,9997) ÷ (1,96 USDV fora do cofre × valor de resgate 0,98) ≈ 102%. Depende de o valor de resgate 0,98 estar gravado no token.
+- **Não conferido:** não publicado na VPS; nenhum relatório calculado ou publicado em produção; telas não vistas em navegador.
+
 ## 2026-12-25 — Kiryat Ident: liquidez do cofre e busca de pools no painel
 - **Pedido do responsável:** depois do levantamento da página Liquidez, implementar (1) o cofre na visão de liquidez e (2) o botão da busca automática de pools.
 - **Situação lida em produção:** `/liquidity` do USDV devolvia `pools: []`, `discovery: null`, sem condições de resgate e fundos "não confirmados". O Scan lia no cofre uma reserva de ~US$ 1,96 para 1,96 USDV em circulação, dado que o Ident não usava.

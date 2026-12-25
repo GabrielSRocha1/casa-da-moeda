@@ -31,6 +31,7 @@ export function createKiryat({
   const reserves = new ReservesService({ store, audit, clock, tokens, manifests, chainReaders, networks, config: reservesConfig });
   const price = new PriceService({ store, clock, tokens, sources: priceSources, config: priceConfig, audit, getCoverage: (k) => reserves.getCoverage(k) });
   const liquidity = new LiquidityService({ store, audit, clock, tokens, networks, chainReaders, poolAdapter: ints.pool.connected ? ints.pool : null, poolFeed, vaultFeed, reserves, config: liquidityConfig });
+  reserves.vaultReader = (key, actor) => liquidity.refreshVault(key, actor);
   const listings = new ListingService({ store, audit, clock, tokens, manifests });
   const trust = new TrustService({ tokens, issuers, manifests, reserves, clock });
   const auth = new AuthService({ store, audit, clock, dataKey, ...authConfig });

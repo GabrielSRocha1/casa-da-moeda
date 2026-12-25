@@ -14,7 +14,8 @@
 - **Mudança (`kiryat-identity-trust/src/api/routes.js`):** rota `GET /files/:name`, registrada só quando há destino de pasta (`KIRYAT_STORAGE_CDN_DIR`). Aceita apenas `<64 hex>.svg|json`, lê pelo nome-base (não sai da pasta), confere o SHA-256 do conteúdo contra o nome (divergência → 500) e envia o SVG com CSP `sandbox`, porque a origem é a mesma do painel.
 - **Deploy (`deploy/vps/`):** `ident-storage.env.example` e seção nova no `README.md`: destino 1 = `/var/lib/kiryat-ident/cdn` servido em `https://ident.kiryatbit.com/files`; destino 2 = Kubo em Docker (`ipfs/kubo`, API 5001 e gateway 8081 só em `127.0.0.1`).
 - **Testes:** 2 novos em `test/api.test.js` (publicar, servir, hash, nomes inválidos, arquivo adulterado, rota ausente sem destino); `npm test` 207/207.
-- **Não conferido:** nada disso rodou na VPS; os comandos do Docker/IPFS não foram executados. Os dois destinos ficam na mesma máquina.
+- **Produção (2026-12-24, conferido por HTTP):** o responsável executou os passos na VPS. `GET /api/v1/health` devolve `"storages":["cdn","ipfs"]`; `GET /files/<64 zeros>.json` e `.svg` devolvem 404 `STORAGE_NOT_FOUND` (rota ativa, arquivo ausente); nome fora do padrão devolve 404 `NOT_FOUND`.
+- **Não conferido:** publicação real de metadados (gravação na pasta e no nó IPFS). Os dois destinos ficam na mesma máquina.
 
 ## 2026-12-24 — Kiryat Scan: saldo com valor no portfólio
 - **Pedido do responsável:** mostrar o saldo com valor dos tokens criados (USDV já `verified` no Ident), no portfólio do Scan, no site e na Verum Wallet, usando o preço de referência do cofre.

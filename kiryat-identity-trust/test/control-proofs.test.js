@@ -209,3 +209,20 @@ test('Histórico acompanha o administrador do cofre e a autoridade de atualizaç
   assert.deepEqual(h.filter((e) => e.role === 'poolAuthority').map((e) => [e.kind, e.from, e.to]), [['baseline', null, wallet.address], ['changed', wallet.address, novo]]);
   assert.equal(h.find((e) => e.role === 'programUpgradeAuthority').to, net.upgradeAuthority);
 });
+
+test('Supply circulante: saldo guardado no cofre PDA provado é descontado; sem prova de PDA nada é descontado', async () => {
+  const ctx = setup(); const net = withRaw(ctx);
+  const { k, key, mint, pda } = await vaultToken(ctx, net);
+  ctx.readerState.balances[`${pda}|${mint}`] = { amountRaw: '999999000000', slot: 4300 };
+  // Antes da conferência do contrato não há prova: o saldo do cofre não é descontado.
+  assert.equal((await k.tokens.computeCirculatingSupply(key, ACTOR)).raw, '1000000000000');
+  await k.tokens.verifyContract(key, ACTOR);
+  const c = await k.tokens.computeCirculatingSupply(key, ACTOR);
+  assert.equal(c.raw, '1000000'); assert.equal(c.verified, true); assert.equal(c.totalSupplyRaw, '1000000000000');
+  assert.deepEqual(c.excludedBalances, [{ address: pda, role: 'vault', amountRaw: '999999000000', ref: 4300, basis: 'onchain_pda_proof', programId: PROGRAM }]);
+  // O mesmo cofre cadastrado e verificado como endereço não é contado duas vezes.
+  k.tokens.addAddress(key, 'vault', { network: 'solana', address: pda }, ACTOR);
+  k.tokens.verifyAddressByAdapter(key, 'vault', { network: 'solana', address: pda, adapter: 'test', evidence: 'x' }, ACTOR);
+  const d = await k.tokens.computeCirculatingSupply(key, ACTOR);
+  assert.equal(d.raw, '1000000'); assert.equal(d.excludedBalances.length, 1); assert.equal(d.excludedBalances[0].basis, 'verified_address');
+});

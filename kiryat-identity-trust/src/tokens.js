@@ -434,14 +434,21 @@ export class TokenService {
     const t = this.#load(key);
     const reader = this.chainReaders[this.networks.get(t.network).family];
     if (!reader) throw err('READER_NOT_AVAILABLE', 'Sem leitor on-chain.', 501);
-    const excluded = this.verifiedAddresses(t).filter((a) => NON_CIRCULATING_ROLES.has(a.role) && a.network === t.network);
+    const excluded = this.verifiedAddresses(t).filter((a) => NON_CIRCULATING_ROLES.has(a.role) && a.network === t.network)
+      .map((a) => ({ address: a.address, role: a.role, basis: 'verified_address' }));
+    // Cofre provado na conferência do contrato (PDA reconhecido): o saldo que ele guarda ainda não foi vendido, logo não circula.
+    // O PDA não assina, então não passa pelo cadastro de endereços; a prova é a própria leitura estrutural gravada em `control.pda`.
+    const pda = t.verification.contract.status === 'verified' ? t.verification.contract.control?.pda : null;
+    if (pda?.applicable && pda.ok && pda.pool && !excluded.some((a) => a.address === pda.pool)) {
+      excluded.push({ address: pda.pool, role: 'vault', basis: 'onchain_pda_proof', programId: pda.program?.programId ?? null });
+    }
     // O total vem da MESMA leitura da rede que os saldos descontados (cunhagem e queima aparecem sem depender do cadastro).
     const obs = await reader.readToken({ network: t.network, address: t.address });
     assert(typeof obs.totalSupplyRaw === 'string' && /^\d+$/.test(obs.totalSupplyRaw), 'ONCHAIN_SUPPLY_UNAVAILABLE', 'A rede não devolveu o supply total do token.', 502);
     let locked = 0n; const detail = [];
     for (const a of excluded) {
       const b = await reader.readBalance({ network: t.network, holder: a.address, token: t.address });
-      locked += BigInt(b.amountRaw); detail.push({ address: a.address, role: a.role, amountRaw: b.amountRaw, ref: b.block ?? b.slot ?? null });
+      locked += BigInt(b.amountRaw); detail.push({ address: a.address, role: a.role, amountRaw: b.amountRaw, ref: b.block ?? b.slot ?? null, basis: a.basis, ...(a.programId ? { programId: a.programId } : {}) });
     }
     const total = BigInt(obs.totalSupplyRaw);
     const fresh = this.#load(key); const before = structuredClone(fresh);

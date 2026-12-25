@@ -8,6 +8,19 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: supply circulante desconta o cofre provado
+- **Pedido do responsável:** supply do USDV é 18 trilhões; os tokens saem do cofre conforme entra USDC/USDT. Ajustar a exibição com dados reais, sem números fictícios.
+- **Situação lida em produção:** `getTokenSupply` na mainnet = `18000000000000000000` (6 decimais); o cofre PDA `AiqU…ZhFy` guarda 17.999.999.999.998,04 USDV; o Ident devolvia `circulatingSupply.raw` = supply total, com `excludedBalances: []`. Não havia caminho no painel para descontar o cofre: endereço de vault só é verificado por assinatura, e PDA não assina.
+- **Mudança (`kiryat-identity-trust/src/tokens.js`, `computeCirculatingSupply`):** além dos endereços verificados de reserva/vault/tesouraria, desconta o saldo do cofre quando a conferência do contrato está `verified` e `control.pda` está `applicable` e `ok`. Cada item descontado leva `basis` (`verified_address` ou `onchain_pda_proof`) e, no caso do PDA, `programId`. O mesmo endereço não é contado duas vezes. Saldo e total vêm da rede no momento do cálculo.
+- **Telas:** `src/public/app.js` mostra "Supply circulante" no cartão de identidade (valor, data do cálculo, endereços descontados; valor apenas declarado aparece rotulado como tal). `src/admin/panel.html`: texto do botão "Atualizar supply circulante agora".
+- **Testes:** 1 novo em `test/control-proofs.test.js` (sem prova nada é descontado; com prova desconta; sem contagem dupla); suíte completa 209/209.
+- **Não conferido:** não publicado na VPS; página pública não aberta em navegador. O Portfólio do Scan continua multiplicando o saldo de qualquer endereço consultado pelo preço do cofre, inclusive o do próprio cofre.
+
+## 2026-12-25 — Kiryat Ident: registros de produção (metadados e verificação)
+- **Metadados do USDV:** `GET /files/58bdee7b…2e0a.json` e `/files/44673c0e…349b.svg` devolvem 200; SHA-256 do conteúdo baixado igual ao nome nos dois; `metadata.verification.status: ok`. Os CIDs `bafkrei…` decodificam para os mesmos hashes. Gateways públicos (`ipfs.io`, `dweb.link`, `w3s.link`) responderam 429: alcance externo do nó não confirmado.
+- **Verificação de contrato refeita em 2026-12-25 14:39 UTC:** sem divergências; `SUPPLY_DIVERGES` (comparação antiga com os 18 milhões digitados no cadastro) deixou de aparecer. Novo aviso `ONCHAIN_METADATA_URI_DIFFERS`: a URI on-chain é um arquivo em `supabase.co`, não o JSON publicado pelo Ident.
+- **Preço em produção:** `/price` devolve só `vaultPrice`/`displayPrice` (~0,9998, `vault_policy`); nominal, resgate, mercado, referência e estimado vazios.
+
 ## 2026-12-24 — Kiryat Ident: destinos de armazenamento dos metadados
 - **Pedido do responsável:** preparar os dois destinos na VPS para publicar os metadados do USDV antes do manifesto.
 - **Situação:** `GET /api/v1/health` em produção devolvia `"storages": []`; a publicação exige dois destinos.

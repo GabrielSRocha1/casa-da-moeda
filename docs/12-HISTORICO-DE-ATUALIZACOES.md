@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: cofre e reservas conferidos em produção; rascunho do USDV calculado
+- **Publicação (commits `6dd52b2`, `741e36b`, `2b57b84`):** o responsável rodou pull, restart e is-active na VPS. Conferido por HTTP: `/admin` traz "Ler o cofre na rede agora", "Ler a reserva do cofre na rede agora" e o modelo "Passivos/auditoria (JSON, opcional)"; `/liquidity` do USDV devolve `vaultLiquidity` (reserva 1,96, recompra líquida 0,98, não vencido).
+- **Cadastros feitos pelo responsável no painel:** valor nominal 1 e de resgate 0,98 USD no token; condições de resgate (4 itens: recompra pelo cofre a 1 USDC, taxa de 2%, pagamento em USDC sujeito à reserva, sem recompra com o cofre pausado), gravadas em 2026-12-25 22:44 UTC e visíveis na rota pública de liquidez. Mínimo, prazo, elegibilidade e documento ficaram vazios (não informados).
+- **Rascunho `krep_af5a095142c1b4f1` (23:28 UTC):** item "Reserva do cofre (usdc)" classificado `onchain_verified`, 1,96 USDC × 0,999793 (Scan) = US$ 1,959594; emitidos 18.000.000.000.000; no cofre 17.999.999.999.998,04; fora do cofre 1,96; obrigação 1,96 × 0,98 = US$ 1,9208; cobertura `10201` (102,01%), base `issued_minus_proven_vault_stock`; sobre todos os emitidos 0. Nível de prova `wallet_balances_only` com o aviso `WALLET_BALANCES_ONLY` (sem banco confirmado nem auditoria).
+- **Conferência independente:** contas refeitas à mão; `getTokenSupply`, saldo da conta de reserva e saldo do token no cofre lidos direto na mainnet (`18000000000000000000`, `1960000`, `17999999999998040000`), iguais ao rascunho.
+- **Não publicado, por decisão do responsável:** o relatório segue como rascunho; a rota pública de reservas continua `no_published_report`. O rótulo do item saiu em minúsculas ("usdc") porque a sigla foi digitada assim; para corrigir é preciso nova leitura e novo rascunho.
+- **Não conferido:** cartão do cofre e aba Reservas da página pública não vistos em navegador.
+
 ## 2026-12-25 — Kiryat Ident: cálculo do relatório falhava com o campo vazio do painel
 - **Relato do responsável (produção, após publicar `741e36b`):** "Ler o cofre na rede agora" e "Ler a reserva do cofre na rede agora" funcionaram (reserva 1,96 USDC, estoque `17999999999998040000`, total `18000000000000000000`); "Calcular relatório (rascunho)" devolveu `INVALID_DECIMAL: Decimal inválido: ""`.
 - **Causa:** o modelo do painel trazia `"eligibleTokens":""` e `computeReserveReport` convertia o texto vazio em número.

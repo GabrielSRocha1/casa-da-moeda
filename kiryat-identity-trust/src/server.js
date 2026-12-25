@@ -2,6 +2,7 @@
 // Servidor de produção/staging. Toda configuração vem do ambiente; nenhum segredo é logado.
 import fs from 'node:fs';
 import { createScanPoolFeed } from './integrations/scan-pools.js';
+import { createScanVaultFeed } from './integrations/scan-vault.js';
 import { kiryatScanSource } from './integrations/scan-price.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -79,7 +80,7 @@ export function buildFromEnv() {
     serviceAuth: loadServiceAuth(),
     authConfig: sessionConfig(),
     ...(env.KIRYAT_CIRCULATING_MAX_AGE_HOURS ? { circulatingMaxAgeMs: positiveHours('KIRYAT_CIRCULATING_MAX_AGE_HOURS') } : {}),
-    ...(env.KIRYAT_SCAN_URL ? { poolFeed: createScanPoolFeed({ baseUrl: env.KIRYAT_SCAN_URL }) } : {}),
+    ...(env.KIRYAT_SCAN_URL ? { poolFeed: createScanPoolFeed({ baseUrl: env.KIRYAT_SCAN_URL }), vaultFeed: createScanVaultFeed({ baseUrl: env.KIRYAT_SCAN_URL }) } : {}),
   });
   return { k, app: createApp(k, { trustProxy: env.KIRYAT_TRUST_PROXY === '1', proxyHops: Number(env.KIRYAT_PROXY_HOPS ?? 1), requireTls: prod ? env.KIRYAT_REQUIRE_TLS !== '0' : env.KIRYAT_REQUIRE_TLS === '1' }) };
 }

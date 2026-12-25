@@ -99,7 +99,7 @@ export function buildRoutes(k, options = {}) {
 
   P('/tokens/:network/:address/price', 'Price Intelligence (nominal, resgate, mercado, referência, estimativa)', ['Preço'], async ({ k, params }) => ({ body: await k.price.get(resolveToken(k, params).key) }), { cacheSec: 5 });
 
-  P('/tokens/:network/:address/liquidity', 'Liquidez de negociação e condições de resgate', ['Liquidez'], ({ k, params }) => ({ body: k.liquidity.view(resolveToken(k, params).key) }));
+  P('/tokens/:network/:address/liquidity', 'Liquidez de negociação e condições de resgate', ['Liquidez'], async ({ k, params }) => { const key = resolveToken(k, params).key; await k.liquidity.refreshVaultIfStale(key); return { body: k.liquidity.view(key) }; });
 
   P('/tokens/:network/:address/reserves', 'Proof of Reserves & Liabilities (último relatório publicado)', ['Reservas'], ({ k, params }) => {
     const v = k.reserves.publicView(resolveToken(k, params).key);
@@ -270,6 +270,7 @@ export function buildRoutes(k, options = {}) {
   A('POST', T + '/pools/discover', 'liquidity.write', 'Buscar pools AMM no Kiryat Scan e conferir cada um na rede', async ({ k, params, user }) => ({ body: await k.liquidity.syncDiscovered(resolveToken(k, params).key, user.id) }));
   A('POST', T + '/pools/:poolId/refresh', 'liquidity.write', 'Ler reservas do pool on-chain/adapter', async ({ k, params, user }) => ({ body: await k.liquidity.refreshPool(resolveToken(k, params).key, params.poolId, user.id) }), { noBody: true });
   A('POST', T + '/pools/:poolId/reserves', 'liquidity.write', 'Informar reservas do pool manualmente (marcadas não verificadas)', ({ k, params, body, user }) => ({ body: k.liquidity.setManualReserves(resolveToken(k, params).key, params.poolId, body, user.id) }));
+  A('POST', T + '/vault/refresh', 'liquidity.write', 'Ler o cofre do token na rede (estoque, reserva, preço e taxa)', async ({ k, params, user }) => ({ body: await k.liquidity.refreshVault(resolveToken(k, params).key, user.id) }), { noBody: true });
   A('PUT', T + '/redemption-terms', 'liquidity.write', 'Definir condições de resgate', ({ k, params, body, user }) => ({ body: k.liquidity.setRedemptionTerms(resolveToken(k, params).key, body, user.id) }));
 
   // reservas

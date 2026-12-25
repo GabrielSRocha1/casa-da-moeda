@@ -166,6 +166,8 @@ price:{title:'Preço',actions:[
  {t:'Histórico de snapshots',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/price/history');}}]},
 liquidity:{title:'Liquidez',actions:[
  {t:'Consultar liquidez e resgate',needsToken:true,f:[],run:function(){var t=tk();return api('GET','/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address)+'/liquidity');}},
+ {t:'Ler o cofre na rede agora',d:'Para token com cofre provado na conferência do contrato: lê na rede o estoque de tokens e o saldo da reserva, e traz do Kiryat Scan o preço que o contrato pratica e a taxa de venda. A página pública refaz essa leitura sozinha a cada 5 minutos, quando alguém consulta.',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/vault/refresh',{});}},
+ {t:'Buscar pools no Kiryat Scan',d:'Pergunta ao Kiryat Scan quais pools AMM existem para o token e confere cada um na rede antes de registrar (conta do pool, programa e os dois cofres). Pool que não passa na conferência não é registrado.',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/pools/discover',{});}},
  {t:'Registrar pool',needsToken:true,f:[F('pool','Pool (JSON)','json',{def:'{\n  "network": "solana",\n  "address": "",\n  "protocol": "KiryatPool",\n  "model": "constant_product",\n  "feeBps": 30,\n  "pair": {\n    "base": {"symbol": "", "address": "", "decimals": 6},\n    "quote": {"symbol": "USDT", "address": "", "decimals": 6, "usdPerUnit": "1"}\n  }\n}'})],run:function(v){return api('POST',tpath()+'/pools',J(v.pool));}},
  {t:'Ler reservas do pool (on-chain/adapter)',needsToken:true,f:[F('poolId','ID do pool')],run:function(v){return api('POST',tpath()+'/pools/'+encodeURIComponent(v.poolId)+'/refresh',{});}},
  {t:'Informar reservas do pool manualmente (não verificado)',needsToken:true,f:[F('poolId','ID do pool'),F('baseRaw','Reserva base (bruto)'),F('quoteRaw','Reserva cotação (bruto)')],run:function(v){return api('POST',tpath()+'/pools/'+encodeURIComponent(v.poolId)+'/reserves',{baseRaw:v.baseRaw,quoteRaw:v.quoteRaw});}},
@@ -205,7 +207,7 @@ async function loadLists(){
   try{var t=await api('GET','/admin/tokens?limit=100');S.tokens=t.data;var i=await api('GET','/admin/issuers?limit=100');S.issuers=i.data;}catch(e){}
 }
 function tokenSelector(){
-  var sel=h('select',{onchange:function(e){S.sel=e.target.value;save();if(S.section==='tokens'||S.section==='price')renderSection();}},h('option',{value:'',text:S.tokens.length?'— selecione o token de trabalho —':'— nenhum token cadastrado ainda —'}));
+  var sel=h('select',{onchange:function(e){S.sel=e.target.value;save();renderSection();}},h('option',{value:'',text:S.tokens.length?'— selecione o token de trabalho —':'— nenhum token cadastrado ainda —'}));
   S.tokens.forEach(function(t){var o=h('option',{value:t.key,text:t.symbol+' · '+t.network+' · '+t.address.slice(0,6)+'…'+t.address.slice(-4)+' ['+t.status+']'});if(t.key===S.sel)o.selected=true;sel.appendChild(o);});
   return sel;
 }
@@ -413,7 +415,7 @@ function tokenDetail(d){
 async function renderSection(focus){
   var keepY=typeof window.pageYOffset==='number'?window.pageYOffset:null;
   var run=++S.run;if(S.section==='issuers'&&!S.issuerSel&&S.issuers.length===1)S.issuerSel=S.issuers[0].id;
-  if((S.section==='tokens'||S.section==='price')&&!S.sel&&S.tokens.length===1)S.sel=S.tokens[0].key;
+  if(!S.sel&&S.tokens.length===1)S.sel=S.tokens[0].key;
   save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
   main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),((sec.actions||[]).some(function(a){return a.needsToken;})||sec.list==='tokens')?h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()):null,h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
   if(S.section==='overview'){

@@ -6,7 +6,11 @@ import { randomId, base58Encode } from './core/crypto.js';
 
 const TOKEN_PROGRAMS = ['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
 const COUNTER_SYMBOL = { 'wrapped-sol': 'SOL', 'usd-stable': 'USD' };
-import { rawToScaled, fmtDec } from './core/decimal.js';
+import { rawToScaled, fmtDec, parseDec, mulScaled } from './core/decimal.js';
+
+// Contas do cofre usam 12 casas: a cotação em dólar do ativo de reserva vem com mais de 6.
+const VS = 12;
+const dec12 = (s) => { const [i, f = ''] = String(s).split('.'); return parseDec(f ? `${i}.${f.slice(0, VS)}` : i, VS); };
 
 /** Impacto de preço em pool de produto constante (x*y=k) com taxa em bps. Retorna null se não calculável. */
 export function constantProductImpact({ baseReserve, quoteReserve, feeBps = 30, quoteTradeSize }) {
@@ -27,9 +31,10 @@ export function constantProductImpact({ baseReserve, quoteReserve, feeBps = 30, 
 }
 
 export class LiquidityService {
-  constructor({ store, audit, clock, tokens, networks, chainReaders = {}, poolAdapter = null, poolFeed = null, reserves = null, config = {} }) {
-    Object.assign(this, { store, audit, clock, tokens, networks, chainReaders, poolAdapter, poolFeed, reserves });
-    this.cfg = { maxPoolAgeMs: 60 * 60_000, tradeSizesQuote: [100, 1_000, 10_000, 100_000], highImpactPct: 2, ...config };
+  constructor({ store, audit, clock, tokens, networks, chainReaders = {}, poolAdapter = null, poolFeed = null, vaultFeed = null, reserves = null, config = {} }) {
+    Object.assign(this, { store, audit, clock, tokens, networks, chainReaders, poolAdapter, poolFeed, vaultFeed, reserves });
+    this.vaultInFlight = new Map(); this.vaultLastFailure = new Map();
+    this.cfg = { vaultMaxAgeMs: 5 * 60_000, maxPoolAgeMs: 60 * 60_000, tradeSizesQuote: [100, 1_000, 10_000, 100_000], highImpactPct: 2, ...config };
   }
   #now() { return new Date(this.clock()).toISOString(); }
 
@@ -137,6 +142,90 @@ export class LiquidityService {
     return { status: feed.status, accepted: doc.pools.filter((x) => accepted.includes(x.id)), rejected, checkedAt: now };
   }
 
+  /** PDA do cofre provado na conferência do contrato (a mesma prova usada no supply circulante), ou null. */
+  #provenVault(t) {
+    const pda = t.verification.contract.status === 'verified' ? t.verification.contract.control?.pda : null;
+    return pda?.applicable && pda.ok && pda.pool ? pda : null;
+  }
+
+  /**
+   * Lê o cofre do token na rede. Só para token cujo cofre (PDA) já foi provado na conferência do contrato.
+   * O Scan indica a conta de reserva, o preço que o contrato pratica, a taxa e a cotação em dólar do ativo de reserva;
+   * o Ident confere que o cofre indicado é o PDA provado e lê por conta própria: estoque de tokens no cofre e saldo da
+   * conta de reserva (que precisa ser uma conta de token do ativo indicado e pertencer ao PDA).
+   */
+  async refreshVault(key, actor = 'system') {
+    const t = this.tokens.getByKey(key);
+    if (!this.vaultFeed) throw err('VAULT_FEED_NOT_CONFIGURED', 'Leitura de cofre não configurada (KIRYAT_SCAN_URL).', 501);
+    if (t.network !== 'solana') throw err('VAULT_UNSUPPORTED_NETWORK', 'A leitura de cofre cobre apenas a rede solana.', 422);
+    const reader = this.chainReaders.solana;
+    if (!reader?.readAccountRaw || !reader?.readBalance) throw err('POOL_READER_NOT_AVAILABLE', 'Sem leitor da Solana para ler o cofre.', 501);
+    const pda = this.#provenVault(t);
+    if (!pda) throw err('VAULT_NOT_PROVEN', 'O cofre deste token não foi provado na conferência do contrato. Rode "Verificar contrato on-chain" antes.', 409);
+    const feed = await this.vaultFeed.forToken(t.address);
+    if (feed.status !== 'VAULT_FOUND') throw err(`SCAN_${feed.status}`, 'O Kiryat Scan não informa cofre para este token.', 409);
+    const v = feed.vault;
+    if (v.address !== pda.pool || (v.programId && v.programId !== pda.program?.programId)) throw err('VAULT_MISMATCH', 'O cofre informado pelo Scan não é o cofre provado para este token.', 409, { scan: v.address, proven: pda.pool });
+    const stock = await reader.readBalance({ network: 'solana', holder: pda.pool, token: t.address });
+    const ra = await reader.readAccountRaw({ network: 'solana', address: v.reserveAccount, dataLength: 72 });
+    if (!ra || !TOKEN_PROGRAMS.includes(ra.owner) || ra.data.length < 72 || base58Encode(ra.data.subarray(0, 32)) !== v.quoteMint || base58Encode(ra.data.subarray(32, 64)) !== pda.pool) {
+      throw err('RESERVE_ACCOUNT_MISMATCH', 'A conta de reserva indicada não é uma conta do ativo de reserva pertencente ao cofre.', 409);
+    }
+    const qm = await reader.readAccountRaw({ network: 'solana', address: v.quoteMint, dataLength: 45 });
+    if (!qm || !TOKEN_PROGRAMS.includes(qm.owner) || qm.data.length < 45) throw err('RESERVE_MINT_UNREADABLE', 'Não foi possível ler o mint do ativo de reserva.', 502);
+    const doc = this.#pools(key);
+    doc.vault = {
+      address: pda.pool, programId: pda.program?.programId ?? null, phase: v.phase, paused: v.paused, feeBps: v.feeBps,
+      priceInQuote: v.priceInQuote, quote: { mint: v.quoteMint, decimals: qm.data[44], usdPerUnit: v.quoteUsdPerUnit },
+      policySource: this.vaultFeed.name, policyAsOf: new Date(v.asOf).toISOString(),
+      stockRaw: stock.amountRaw, reserve: { account: v.reserveAccount, raw: ra.data.readBigUInt64LE(64).toString() },
+      slot: ra.slot ?? stock.slot ?? null, readAt: this.#now(), source: 'onchain:kiryat-ident',
+    };
+    this.store.put('liquidityPools', key, doc);
+    this.vaultLastFailure.delete(key);
+    this.audit.record({ actor, action: 'liquidity.vault_read', target: key, details: { vault: pda.pool } });
+    return this.#vaultView(t, doc.vault, this.clock());
+  }
+
+  /** Relê o cofre quando a leitura guardada venceu. Falha não apaga a leitura anterior; nova tentativa espera 10 minutos. */
+  async refreshVaultIfStale(key, actor = 'system:vault-auto') {
+    const t = this.store.get('tokens', key);
+    if (!t || !this.vaultFeed || t.network !== 'solana' || !this.#provenVault(t)) return false;
+    const cur = this.#pools(key).vault;
+    if (cur && this.clock() - Date.parse(cur.readAt) < this.cfg.vaultMaxAgeMs) return false;
+    const failedAt = this.vaultLastFailure.get(key);
+    if (failedAt != null && this.clock() - failedAt < 10 * 60_000) return false;
+    if (this.vaultInFlight.has(key)) return this.vaultInFlight.get(key);
+    const p = this.refreshVault(key, actor).then(() => true, (e) => {
+      this.vaultLastFailure.set(key, this.clock());
+      this.audit.record({ actor, action: 'liquidity.vault_auto_failed', target: key, outcome: 'failure', details: { code: e.code ?? 'ERROR', message: String(e.message).slice(0, 200) } });
+      return false;
+    }).finally(() => this.vaultInFlight.delete(key));
+    this.vaultInFlight.set(key, p);
+    return p;
+  }
+
+  /** Visão pública do cofre: só números lidos, com a origem de cada um. Recompra e capacidade só na fase 1 (preço fixo). */
+  #vaultView(t, v, now) {
+    const one = 10n ** BigInt(VS);
+    const price = dec12(v.priceInQuote); const usd = dec12(v.quote.usdPerUnit);
+    const reserve = rawToScaled(v.reserve.raw, v.quote.decimals, VS);
+    const fixed = v.phase === 1 && v.feeBps != null;
+    const net = fixed ? price * BigInt(10_000 - v.feeBps) / 10_000n : null;
+    return {
+      model: 'fixed_price_vault', address: v.address, programId: v.programId, addressProof: 'onchain_pda_proof', phase: v.phase, paused: v.paused,
+      quoteAsset: { mint: v.quote.mint, decimals: v.quote.decimals, usdPerUnit: v.quote.usdPerUnit, usdSource: v.policySource },
+      buy: { pricePerTokenInQuote: fmtDec(price, VS), pricePerTokenUsd: fmtDec(mulScaled(price, usd, VS), VS) },
+      sellBack: fixed ? { feeBps: v.feeBps, netPerTokenInQuote: fmtDec(net, VS), netPerTokenUsd: fmtDec(mulScaled(net, usd, VS), VS) } : null,
+      stock: { raw: v.stockRaw, amount: fmtDec(rawToScaled(v.stockRaw, t.decimals, VS), VS), note: 'Tokens ainda não vendidos, guardados no cofre. Não circulam.' },
+      reserve: { account: v.reserve.account, raw: v.reserve.raw, amount: fmtDec(reserve, VS), usd: fmtDec(mulScaled(reserve, usd, VS), VS),
+        buybackCapacityTokens: fixed && net > 0n ? fmtDec(reserve * one / net, VS) : null },
+      policy: { source: v.policySource, asOf: v.policyAsOf }, balances: { source: v.source, readAt: v.readAt, slot: v.slot },
+      stale: now - Date.parse(v.readAt) > this.cfg.maxPoolAgeMs,
+      note: 'Cofre do emissor: vende o token a preço fixo e recompra descontando a taxa, enquanto houver saldo na reserva. Não é pool de negociação.',
+    };
+  }
+
   setRedemptionTerms(key, terms, actor) {
     assert(Array.isArray(terms.conditions) && terms.conditions.length, 'INVALID_TERMS', 'Informe conditions (lista).');
     const t = this.tokens.getByKey(key);
@@ -176,6 +265,14 @@ export class LiquidityService {
       return { id: p.id, network: p.network, address: p.address, protocol: p.protocol, model: p.model, addressVerified: verifiedAddr, pair: { base: p.pair.base.symbol, quote: p.pair.quote.symbol }, reserves: reservesView, depth, volume24h: p.volume24hUsd, redemptionLinked: p.redemptionLinked, lastUpdate: rv?.asOf ?? null };
     });
     const disc = this.#pools(key).discovery ?? null;
+    const vdoc = this.#pools(key).vault ?? null;
+    const vault = vdoc ? this.#vaultView(t, vdoc, now) : null;
+    if (vault) {
+      limitations.push({ code: 'VAULT_IS_NOT_TRADING_LIQUIDITY', message: 'O cofre vende e recompra a preço fixo; não é liquidez de mercado e a recompra depende do saldo da reserva.' });
+      if (vault.paused) limitations.push({ code: 'VAULT_PAUSED', message: 'O cofre está pausado: não vende nem recompra agora.' });
+      if (!vault.sellBack) limitations.push({ code: 'VAULT_PHASE_NOT_MODELED', message: 'Fase do cofre sem regra de recompra a preço fixo: valor líquido e capacidade de recompra não são calculados.' });
+      if (vault.stale) limitations.push({ code: 'STALE_VAULT_DATA', ageSeconds: Math.round((now - Date.parse(vdoc.readAt)) / 1000) });
+    }
     if (!pools.length) limitations.push({ code: 'NO_POOL_REGISTERED', message: 'Nenhum pool registrado: não há dados de liquidez de negociação.' });
     if (!pools.length && disc?.status === 'POOL_NOT_FOUND') limitations.push({ code: 'POOL_NOT_FOUND', message: 'A busca automática concluiu e não encontrou pool AMM deste token.', checkedAt: disc.checkedAt });
     if (pools.length === 1) limitations.push({ code: 'SINGLE_POOL', message: 'Apenas um pool registrado.' });
@@ -186,6 +283,7 @@ export class LiquidityService {
     if (!rep) limitations.push({ code: 'NO_PUBLISHED_RESERVES_REPORT', message: 'Sem relatório de reservas publicado: recursos de resgate não confirmados.' });
     return {
       token: { key: t.key, symbol: t.symbol, network: t.network },
+      vaultLiquidity: vault,
       tradingLiquidity: { pools, discovery: disc ? { source: disc.source, status: disc.status, checkedAt: disc.checkedAt, accepted: disc.accepted, rejected: disc.rejected.length } : null },
       redemption: {
         terms: terms ?? null,

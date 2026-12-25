@@ -18,7 +18,7 @@ import { ServiceAuth } from './service-auth.js';
 export function createKiryat({
   store = new Store(), clock = Date.now, signer = null, storages = [], chainReaders = {}, priceSources = [], priceConfig = {},
   domainVerifier, integrations = {}, reservesConfig = {}, liquidityConfig = {}, dataKey = null, minRedundancy = 2, extraNetworks = [], extraFamilies = {},
-  serviceAuth: serviceAuthConfig = {}, vaultPrograms, poolFeed = null, authConfig = {}, circulatingMaxAgeMs = null,
+  serviceAuth: serviceAuthConfig = {}, vaultPrograms, poolFeed = null, vaultFeed = null, authConfig = {}, circulatingMaxAgeMs = null,
 } = {}) {
   const audit = new AuditLog(store, clock);
   const changes = new ChangeHistory(store, clock);
@@ -30,7 +30,7 @@ export function createKiryat({
   const metadata = new MetadataService({ tokens, issuers, storages, clock, audit, changes, store, minRedundancy, networks });
   const reserves = new ReservesService({ store, audit, clock, tokens, manifests, chainReaders, networks, config: reservesConfig });
   const price = new PriceService({ store, clock, tokens, sources: priceSources, config: priceConfig, audit, getCoverage: (k) => reserves.getCoverage(k) });
-  const liquidity = new LiquidityService({ store, audit, clock, tokens, networks, chainReaders, poolAdapter: ints.pool.connected ? ints.pool : null, poolFeed, reserves, config: liquidityConfig });
+  const liquidity = new LiquidityService({ store, audit, clock, tokens, networks, chainReaders, poolAdapter: ints.pool.connected ? ints.pool : null, poolFeed, vaultFeed, reserves, config: liquidityConfig });
   const listings = new ListingService({ store, audit, clock, tokens, manifests });
   const trust = new TrustService({ tokens, issuers, manifests, reserves, clock });
   const auth = new AuthService({ store, audit, clock, dataKey, ...authConfig });

@@ -8,6 +8,24 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: liquidez do cofre e busca de pools no painel
+- **Pedido do responsável:** depois do levantamento da página Liquidez, implementar (1) o cofre na visão de liquidez e (2) o botão da busca automática de pools.
+- **Situação lida em produção:** `/liquidity` do USDV devolvia `pools: []`, `discovery: null`, sem condições de resgate e fundos "não confirmados". O Scan lia no cofre uma reserva de ~US$ 1,96 para 1,96 USDV em circulação, dado que o Ident não usava.
+- **Backend:**
+  - `src/integrations/scan-vault.js` (novo): `createScanVaultFeed` lê `GET /api/v1/price/tokens/<mint>` do Scan e devolve, validados no formato, cofre, programa, fase, pausa, taxa, preço no ativo de reserva, mint e cotação em dólar desse ativo e a conta de reserva. Sem `referencePrice` de cofre → `NO_VAULT`; 404 → `NOT_TRACKED`.
+  - `src/liquidity.js`: `refreshVault` exige o PDA provado na conferência do contrato; recusa se o cofre do Scan for outro (`VAULT_MISMATCH`); lê na rede o estoque (saldo do token no PDA) e a conta de reserva, que precisa ser conta de token do ativo indicado **pertencente ao PDA** (`RESERVE_ACCOUNT_MISMATCH`); lê as casas decimais no mint do ativo. `refreshVaultIfStale`: relê após 5 min, um pedido por vez, 10 min de espera após falha, mantendo a leitura anterior. `view()` ganha `vaultLiquidity` e as limitações `VAULT_IS_NOT_TRADING_LIQUIDITY`, `VAULT_PAUSED`, `VAULT_PHASE_NOT_MODELED`, `STALE_VAULT_DATA`. Recompra líquida e capacidade só são calculadas na fase 1 com taxa conhecida. Contas em 12 casas com BigInt.
+  - `src/api/routes.js`: rota pública de liquidez passa a reler o cofre quando vencido; nova `POST /admin/tokens/:rede/:mint/vault/refresh`. `src/index.js` e `src/server.js`: `vaultFeed` ligado por `KIRYAT_SCAN_URL` (a mesma variável dos pools; nada novo para configurar na VPS).
+- **Telas:** painel (`src/admin/panel.html`) com os botões "Ler o cofre na rede agora" e "Buscar pools no Kiryat Scan"; token único pré-selecionado em todas as seções e trocar o token redesenha qualquer seção. Página pública (`src/public/app.js`): cartão "Cofre do emissor (venda e recompra a preço fixo)".
+- **O que é de quem:** endereço do cofre, estoque, saldo e dono da conta de reserva = lidos na rede pelo Ident. Preço, taxa, fase e cotação em dólar do ativo de reserva = contrato/cotações via Scan, rotulados como tal na resposta (`policy.source`, `quoteAsset.usdSource`).
+- **Testes:** `test/vault-liquidity.test.js` (4: leitura e contas; recusas sem gravar; fase não modelada; releitura automática, falha e dado antigo) e 1 em `test/panel.test.js`; suíte completa 218/218.
+- **Conferência real (só leitura, mainnet + Scan de produção):** cofre `AiqU…ZhFy`, fase 1, taxa 200 bps, preço 1 USDC; conta de reserva `kwWA…Bwhz` é do programa SPL Token, mint USDC, dono = cofre, saldo `1960000` (6 casas); estoque `17999999999998040000`.
+- **Não conferido:** não publicado na VPS; cartão da página pública e botões não vistos em navegador. Condições de resgate e relatório de reservas continuam não publicados (cadastro do responsável).
+
+## 2026-12-25 — Kiryat Ident: publicações do dia conferidas em produção
+- **Preço nas telas (commit `414fad1`):** `/admin` e `/assets/app.js` servem o código novo; `displayPrice` do USDV = cofre (`vault_policy`). Cartão "Preço atual do token" visto pelo responsável.
+- **Resultado lateral, copiar, rolagem das abas e ícone K (commit `7633217`):** `/assets/logo.svg` devolve 200 com as cores verdes; `<link rel="icon">` presente em `/` e `/admin`; hash do script do painel igual ao autorizado na CSP. O responsável testou no navegador a cópia, a rolagem das abas e a página Preço: os três OK.
+- **Guia da carteira (commit `10f0828`):** só documentação; nada a publicar.
+
 ## 2026-12-25 — Kiryat Ident: ícone "K" na aba do navegador
 - **Pedido do responsável:** o Ident aparecia com o ícone genérico (globo) na aba; usar o mesmo "K" do Scan, trocando só a cor para verde dólar.
 - **Mudança:** `kiryat-identity-trust/src/public/logo.svg` (mesmo desenho de `kiryat-scan/src/scan/ui/logo.svg`, gradiente `#B9E0A3` → `#5FA143`, em torno do verde dólar `#85BB65`). Rota pública `GET /assets/logo.svg` (cache de 24 h, CSP `sandbox`), registrada mesmo sem a página pública, porque o painel também usa. `<link rel="icon">` em `src/public/index.html` e `src/admin/panel.html`.

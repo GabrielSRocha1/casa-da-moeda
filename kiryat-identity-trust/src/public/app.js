@@ -124,7 +124,19 @@
       },
       liquidity: function () {
         var rd = L.redemption || {}, pools = (L.tradingLiquidity && L.tradingLiquidity.pools) || [];
-        return [h('div', { c: 'card' }, h('h3', { t: 'Fundos disponíveis para resgate' }), kv({ 'Disponível (verificado, não bloqueado)': rd.fundsAvailableForRedemptionUsd == null ? 'não confirmado' : money(rd.fundsAvailableForRedemptionUsd), Fonte: rd.fundsSource ? 'relatório ' + rd.fundsSource.reportId + ' · prova ' + rd.fundsSource.proofLevel : 'sem relatório de reservas publicado', 'Condições de resgate': rd.terms ? 'publicadas' : 'não publicadas' })),
+        var V = L.vaultLiquidity;
+        // Cofre: venda e recompra a preço fixo. Tudo lido da rede ou do contrato; campo sem dado fica como "não calculado".
+        var vault = V ? h('div', { c: 'card' }, h('h3', { t: 'Cofre do emissor (venda e recompra a preço fixo)' }),
+          V.paused ? h('div', { c: 'warn bad', t: 'O cofre está pausado: não vende nem recompra agora.' }) : null,
+          kv({ 'Preço de venda do cofre': money(V.buy.pricePerTokenUsd) + '  (' + V.buy.pricePerTokenInQuote + ' no ativo de reserva)',
+            'Recompra pelo cofre': V.sellBack ? money(V.sellBack.netPerTokenUsd) + ' por token, já descontada a taxa de ' + pct(V.sellBack.feeBps) : 'não calculado para esta fase do cofre',
+            'Reserva no cofre': money(V.reserve.usd) + '  (' + V.reserve.amount + ' do ativo de reserva)',
+            'Tokens que a reserva recompra hoje': V.reserve.buybackCapacityTokens == null ? 'não calculado' : V.reserve.buybackCapacityTokens,
+            'Estoque ainda não vendido': V.stock.amount,
+            'Endereço do cofre': h('code', { t: V.address }), 'Conta de reserva': h('code', { t: V.reserve.account }), 'Ativo de reserva (mint)': h('code', { t: V.quoteAsset.mint }),
+            'Saldos lidos em': V.balances.readAt + (V.stale ? '  (leitura antiga)' : ''), 'Preço e taxa': 'contrato do cofre, via ' + V.policy.source + ' · ' + V.policy.asOf }),
+          h('p', { c: 'note', t: V.note })) : null;
+        return [vault, h('div', { c: 'card' }, h('h3', { t: 'Fundos disponíveis para resgate' }), kv({ 'Disponível (verificado, não bloqueado)': rd.fundsAvailableForRedemptionUsd == null ? 'não confirmado' : money(rd.fundsAvailableForRedemptionUsd), Fonte: rd.fundsSource ? 'relatório ' + rd.fundsSource.reportId + ' · prova ' + rd.fundsSource.proofLevel : 'sem relatório de reservas publicado', 'Condições de resgate': rd.terms ? 'publicadas' : 'não publicadas' })),
           h('div', { c: 'card' }, h('h3', { t: 'Liquidez de negociação' }), pools.length ? json(pools) : h('p', { c: 'note', t: 'Nenhum pool registrado — não há dados de liquidez de negociação.' })),
           h('div', { c: 'card' }, h('h3', { t: 'Limitações declaradas (não existe veredito "suficiente")' }), h('ul', {}, (L.limitations || []).map(function (x) { return h('li', { t: x.code + (x.message ? ': ' + x.message : '') }); })), h('p', { c: 'note', t: L.notice })), json(L)];
       },

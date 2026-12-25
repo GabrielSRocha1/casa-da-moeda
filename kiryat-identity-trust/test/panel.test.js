@@ -538,3 +538,16 @@ test('Painel: clicar numa aba leva a barra de abas à vista; redesenhar a seçã
   await p.click(issuerRows(p)[0]); // abrir os dados do token redesenha a seção
   assert.deepEqual(scrolls.at(-1), [0, 640], 'rolagem devolvida');
 });
+
+test('Painel Liquidez: botões de ler o cofre e de buscar pools chamam as rotas e mostram a resposta real', async () => {
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  await makeVerifiedToken(ctx);
+  const p = await openPanel(app, {});
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Liquidez'));
+  await p.click(cardOf(p, 'Ler o cofre na rede agora').find((n) => n.tag === 'button'));
+  assert.match(resText(p), /VAULT_FEED_NOT_CONFIGURED/);
+  await p.click(cardOf(p, 'Buscar pools no Kiryat Scan').find((n) => n.tag === 'button'));
+  assert.match(resText(p), /POOL_DISCOVERY_NOT_CONFIGURED/);
+});

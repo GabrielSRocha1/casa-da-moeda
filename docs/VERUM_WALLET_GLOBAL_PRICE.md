@@ -7,15 +7,27 @@
 
 ## Saldo com valor pela API do Kiryat Scan (caminho disponível hoje)
 
-> Implementado no Scan em 2026-12-24. **Só vale em produção depois que a VPS for atualizada**; até lá
-> `GET /api/v1/portfolio/info` devolve `prices: null` e os campos de preço vêm `null`.
+> **Em produção desde 2026-12-24** (conferido em 2026-12-25: `GET /api/v1/portfolio/info` devolve
+> `prices: "kiryat-scan-price"`). Esta seção é tudo o que a carteira precisa para mostrar saldo com valor hoje;
+> as seções "Leitura direta da Solana" em diante descrevem o feed on-chain, que ainda só existe na devnet.
 
 Um pedido devolve os saldos de um endereço público já com preço e valor. Sem chave, só `GET`, com CORS aberto
 (`Access-Control-Allow-Origin: *`), limite de 120 pedidos por minuto por IP.
 
 ```
-GET https://scan.kiryatbit.com/api/v1/portfolio?items=solana:<endereço da carteira>
-GET https://scan.kiryatbit.com/api/v1/portfolio?items=solana:<endereço>:<mint1>+<mint2>     (só estes tokens)
+GET https://scan.kiryatbit.com/api/v1/portfolio?items=solana:<endereço>:<mint1>+<mint2>+...
+```
+
+**Os mints precisam ir no pedido.** O Scan não descobre sozinho quais tokens o endereço tem: só com o endereço
+(`items=solana:<endereço>`) a resposta traz apenas o SOL. A carteira já conhece os mints do usuário pela própria
+leitura de RPC; basta enviá-los, separados por `+` (até 25 por endereço, até 20 endereços por pedido).
+
+Exemplo real (USDV, mint `tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC`), resposta resumida de 2026-12-25:
+
+```json
+{ "kind": "token", "id": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC", "symbol": "USDV",
+  "identityStatus": "VERIFIED_BY_KIRYAT", "amount": { "value": "1.96" },
+  "priceUsd": "1", "priceKind": "reference", "priceSource": "onchain:vault-policy", "valueUsd": "1.960000" }
 ```
 
 Cada posição em `data.entries[].holdings[]`:

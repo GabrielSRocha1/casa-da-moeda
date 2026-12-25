@@ -71,8 +71,14 @@
     var views = {
       overview: function () {
         var b = (I.trust && I.trust.badges) || {};
+        // Preço em destaque: o mesmo `displayPrice` da API, sempre com a origem. Sem dado real, diz que não há.
+        function priceStat() {
+          var d = P.displayPrice;
+          if (!d) return stat('Preço', 'sem dados', h('p', { c: 'note', t: 'Sem cotação de mercado e sem cofre lido na rede.' }));
+          return stat(d.kind === 'market' ? 'Preço de mercado' : 'Preço do cofre', money(d.value), h('p', { c: 'note', t: (d.kind === 'market' ? 'Medido em fontes de mercado' : 'Praticado pelo contrato do cofre; não é preço de mercado') + ' · ' + d.asOf }));
+        }
         var bd = Object.keys(b).map(function (k) { var x = b[k]; return h('tr', {}, h('td', { t: x.label || k }), h('td', {}, tag(x.granted ? 'concedido' : 'não concedido', x.granted ? 'ok' : 'nu')), h('td', { t: x.granted ? (x.evidence || []).map(function (e) { return typeof e === 'string' ? e : JSON.stringify(e); }).join('; ') : 'falta: ' + (x.missing || []).join(', ') })); });
-        return [h('div', { c: 'grid' }, stat('Status do token', T.status), stat('Verificação do emissor', I.issuer.verification.status), stat('Manifesto assinado', I.manifest ? (I.manifest.verification && I.manifest.verification.valid ? 'válido' : 'inválido') : 'não publicado'), stat('Cobertura confirmada', rep ? pct(rep.coverage.confirmedBps) : 'sem relatório')),
+        return [h('div', { c: 'grid' }, stat('Status do token', T.status), stat('Verificação do emissor', I.issuer.verification.status), stat('Manifesto assinado', I.manifest ? (I.manifest.verification && I.manifest.verification.valid ? 'válido' : 'inválido') : 'não publicado'), stat('Cobertura confirmada', rep ? pct(rep.coverage.confirmedBps) : 'sem relatório'), priceStat()),
           T.status === 'verified' ? null : h('div', { c: 'warn bad', t: 'Este registro NÃO está verificado' + (T.statusReason ? ': ' + T.statusReason : '.') + ' Enquanto não estiver, nada aqui atesta quem emitiu o token.' }),
           h('div', { c: 'warn', t: I.notice || I.issuer.verification.notice }),
           h('div', { c: 'card' }, h('h3', { t: 'Selos (derivados do estado atual)' }), table(['Selo', 'Situação', 'Evidência / o que falta'], bd), h('p', { c: 'note', t: (I.trust && I.trust.notice) || '' })),
@@ -94,7 +100,7 @@
       },
       price: function () {
         var why = (P.warnings || []).map(function (w) { return w.message || w.code; }).join(' ');
-        var srcs = P.snapshot ? (P.snapshot.usable || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: money(u.price) }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: 'usada' })); }).concat((P.snapshot.excluded || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: NA }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: 'descartada: ' + (u.detail || u.reason) })); })) : [];
+        var srcs = P.snapshot ? (P.snapshot.usable || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: money(u.price) }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: 'usada' })); }).concat((P.snapshot.excluded || []).map(function (u) { return h('tr', {}, h('td', { t: u.source }), h('td', { t: NA }), h('td', { t: u.liquidityUsd == null ? NA : money(u.liquidityUsd) }), h('td', { t: (u.reason === 'SOURCE_ERROR' ? 'sem cotação de mercado nesta fonte' : 'descartada') + ': ' + (u.detail || u.reason) })); })).concat(P.vaultPrice ? [h('tr', {}, h('td', { t: P.vaultPrice.source }), h('td', { t: money(P.vaultPrice.value) }), h('td', { t: NA }), h('td', { t: 'preço do cofre, lido na rede (não entra no preço de mercado)' }))] : []) : [];
         return [h('div', { c: 'warn', t: 'Seis categorias SEMPRE separadas. Não existe preço padrão de US$ 1: sem fonte, o campo fica vazio.' }),
           h('div', { c: 'grid' },
             stat('1. Nominal (declarado)', P.nominalValue ? money(P.nominalValue.value) : 'não declarado', P.nominalValue && P.nominalValue.note ? h('p', { c: 'note', t: P.nominalValue.note }) : null),

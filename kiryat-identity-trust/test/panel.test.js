@@ -449,3 +449,37 @@ test('Painel Tokens: os três formulários de endereço viraram um só; assinatu
   assert.match(tokenDetailOf(p).textContent, /Recalculado sozinho a cada 24 h/);
   assert.equal(key, ctx.k.tokens.all()[0].key);
 });
+
+test('Painel Preço: mostra o preço do cofre como preço exibido, com a origem; mercado e referência ficam vazios sem cotação', async () => {
+  const vaultSource = { id: 'fonte-cofre', name: 'Fonte de teste', kind: 'onchain',
+    async quote() { throw Object.assign(new Error('sem mercado'), { code: 'SCAN_PRICE_UNAVAILABLE' }); },
+    async vaultQuote() { return { price: '0.9998', currency: 'USD', asOf: vaultSource.now(), vaultAddress: 'CofreDeTeste', programId: 'Prog', phase: 1, feeBps: 200, method: 'vault_fixed_price' }; } };
+  const ctx = setup({ priceSources: [vaultSource] }); vaultSource.now = () => ctx.clock.now;
+  const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  await makeVerifiedToken(ctx);
+  const p = await openPanel(app, {});
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Preço'));
+  const card = cardOf(p, 'Preço atual do token');
+  assert.match(card.find((n) => n.attrs.id === 'price-display').textContent, /^US\$ 0,9998 — preço do cofre \(política do contrato — não é preço de mercado\)/);
+  const cells = card.findAll((n) => n.tag === 'td').map((n) => n.textContent);
+  assert.deepEqual([cells[1], cells[4], cells[7], cells[10], cells[13], cells[16]], ['US$ 1', 'US$ 1', 'sem dados', 'indisponível', 'indisponível', 'US$ 0,9998']);
+  assert.match(cells[17], /cofre CofreDeTeste · taxa de venda 2%/);
+  assert.match(card.textContent, /sem cotação de mercado em: fonte-cofre \(SCAN_PRICE_UNAVAILABLE\)/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Painel Preço: sem fonte de preço nenhum preço de mercado ou de cofre aparece', async () => {
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  await makeVerifiedToken(ctx);
+  const p = await openPanel(app, {});
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Preço'));
+  const card = cardOf(p, 'Preço atual do token');
+  assert.match(card.find((n) => n.attrs.id === 'price-display').textContent, /^Sem preço para exibir/);
+  const cells = card.findAll((n) => n.tag === 'td').map((n) => n.textContent);
+  assert.deepEqual([cells[7], cells[10], cells[13], cells[16]], ['sem dados', 'indisponível', 'indisponível', 'indisponível']);
+  assert.match(card.textContent, /Nenhuma fonte de preço configurada\./);
+});

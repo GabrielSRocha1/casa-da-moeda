@@ -130,6 +130,7 @@ manifests:{title:'Manifestos',actions:[
  {t:'Chaves de assinatura da plataforma',f:[],run:function(){return api('GET','/admin/platform-keys');}},
  {t:'Revogar chave de assinatura',crit:true,danger:true,f:[F('keyId','Key ID'),F('reason','Motivo'),F('compromised','Chave comprometida (invalida tudo que assinou)','checkbox')],run:function(v,o){return api('POST','/admin/platform-keys/revoke',{keyId:v.keyId,reason:v.reason,compromised:!!v.compromised},o);}}]},
 price:{title:'Preço',actions:[
+ {custom:'price'},
  {t:'Consultar Price Intelligence',needsToken:true,f:[],run:function(){var t=tk();return api('GET','/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address)+'/price');}},
  {t:'Atualizar cotações agora',needsToken:true,f:[],run:function(){return api('POST',tpath()+'/price/refresh',{});}},
  {t:'Histórico de snapshots',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/price/history');}}]},
@@ -174,7 +175,7 @@ async function loadLists(){
   try{var t=await api('GET','/admin/tokens?limit=100');S.tokens=t.data;var i=await api('GET','/admin/issuers?limit=100');S.issuers=i.data;}catch(e){}
 }
 function tokenSelector(){
-  var sel=h('select',{onchange:function(e){S.sel=e.target.value;save();if(S.section==='tokens')renderSection();}},h('option',{value:'',text:S.tokens.length?'— selecione o token de trabalho —':'— nenhum token cadastrado ainda —'}));
+  var sel=h('select',{onchange:function(e){S.sel=e.target.value;save();if(S.section==='tokens'||S.section==='price')renderSection();}},h('option',{value:'',text:S.tokens.length?'— selecione o token de trabalho —':'— nenhum token cadastrado ainda —'}));
   S.tokens.forEach(function(t){var o=h('option',{value:t.key,text:t.symbol+' · '+t.network+' · '+t.address.slice(0,6)+'…'+t.address.slice(-4)+' ['+t.status+']'});if(t.key===S.sel)o.selected=true;sel.appendChild(o);});
   return sel;
 }
@@ -327,6 +328,34 @@ function addressCard(){
 /* ---- Dados do token escolhido: cadastro, o que a rede mostra e o que falta ---- */
 var BLOCK={ISSUER_NOT_TECHNICALLY_VERIFIED:'verificar o emissor (domínio e carteira) na seção Emissores',NETWORK_NOT_AUTHORIZED:'autorizar o emissor nesta rede',CONTRACT_NOT_VERIFIED_ONCHAIN:'conferir o contrato na rede (aba 2)',ISSUER_CONTROL_NOT_PROVEN:'provar o controle: uma autoridade ativa do token precisa ser carteira do emissor verificada por assinatura (Emissores, aba 3 Carteira) e depois conferir o contrato de novo',OPEN_REVIEW_FLAG:'resolver o alerta de semelhança (aba "Dados e alertas")',TOKEN_REVOKED:'registro revogado'};
 // Unidades mínimas → número legível (ex.: "1500000" com 6 decimais → "1,5"). Só texto: nada de ponto flutuante.
+function usd(v){if(v==null)return '—';var n=Number(v);return isFinite(n)&&n>0?'US$ '+n.toLocaleString('pt-BR',{maximumFractionDigits:n<1?8:2}):'—';}
+// Cartão de leitura do preço: mostra o que a API pública devolve. Campo sem dado real fica vazio, com o motivo; nada é presumido.
+function priceCard(){
+  var box=h('div',{},h('p',{class:'note',text:'Selecione um token no topo da página para ver o preço.'}));
+  var card=h('div',{class:'card'},h('h3',{text:'Preço atual do token'}),h('p',{class:'d',text:'Leitura da API pública — é o que a página do token, o Scan e as carteiras recebem. Campo vazio significa que não existe dado real para ele; nenhum valor é presumido.'}),box);
+  if(!S.sel)return card;
+  var t=tk();clear(box);box.appendChild(h('p',{class:'note',text:'Lendo o preço…'}));
+  api('GET','/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address)+'/price').then(function(p){
+    clear(box);
+    var d=p.displayPrice,KIND={market:'preço de mercado',vault_policy:'preço do cofre (política do contrato — não é preço de mercado)'};
+    box.appendChild(h('p',{class:'sub',text:'Preço exibido ao usuário'}));
+    box.appendChild(h('p',{id:'price-display',text:d?usd(d.value)+' — '+(KIND[d.kind]||d.kind)+' · lido em '+d.asOf:'Sem preço para exibir: não há cotação de mercado nem cofre lido na rede.'}));
+    var why=(p.warnings||[]).map(function(w){return w.message||w.code;}).join(' ');
+    var est=p.estimatedPrice,v=p.vaultPrice,m=p.marketPrice;
+    var rows=[
+      {c:'1. Nominal (declarado pelo emissor)',v:p.nominalValue?usd(p.nominalValue.value):'não declarado',o:p.nominalValue?p.nominalValue.note:'Cadastre em Tokens → Dados e alertas (campo pricing).'},
+      {c:'2. Resgate contratual',v:p.redemptionValue?usd(p.redemptionValue.value):'não declarado',o:p.redemptionValue?p.redemptionValue.conditions:'Cadastre em Tokens → Dados e alertas (campo pricing, com as condições).'},
+      {c:'3. Mercado',v:m?usd(m.value):'sem dados',o:m?m.methodology+' · confiança '+m.confidence+' · '+m.asOf:(why||'Nenhuma fonte devolveu cotação de mercado (o token pode não ter pool de negociação).')},
+      {c:'4. Referência calculada',v:p.referencePrice?usd(p.referencePrice.value):'indisponível',o:p.referencePrice?p.referencePrice.methodology:'Exige pelo menos 2 fontes de mercado frescas e independentes.'},
+      {c:'5. Estimado',v:est?usd(est.value):'indisponível',o:est?est.methodology+' · '+est.note:'Só é calculado sem mercado, com valor de resgate declarado e cobertura de reservas confirmada.'},
+      {c:'6. Preço do cofre',v:v?usd(v.value):'indisponível',o:v?'fonte '+v.source+' · cofre '+v.vaultAddress+' · taxa de venda '+(v.sellFeeBps==null?'—':(v.sellFeeBps/100)+'%')+' · lido em '+v.asOf:'Sem cofre lido na rede para este token.'}];
+    box.appendChild(h('p',{class:'sub',text:'Categorias (sempre separadas)'}));
+    box.appendChild(renderTable(rows,[['c','Categoria'],['v','Valor'],['o','Origem / o que falta']]));
+    var sn=p.snapshot;
+    box.appendChild(h('p',{class:'note',text:sn?'Fontes consultadas: '+((sn.sourcesQueried||[]).join(', ')||'nenhuma')+' · última consulta '+sn.takenAt+((sn.excluded||[]).length?' · sem cotação de mercado em: '+sn.excluded.map(function(x){return x.source+' ('+(x.detail||x.reason)+')';}).join(', '):''):'Nenhuma consulta de preço registrada ainda.'}));
+  },function(e){clear(box);box.appendChild(h('p',{class:'note',text:'Não foi possível ler o preço: '+(e.code?e.code+': ':'')+e.message}));});
+  return card;
+}
 function fmtRaw(raw,dec){raw=String(raw==null?'':raw);if(!/^\d+$/.test(raw))return '—';dec=dec||0;while(raw.length<=dec)raw='0'+raw;var i=raw.slice(0,raw.length-dec),f=dec?raw.slice(raw.length-dec).replace(/0+$/,''):'';return i.replace(/\B(?=(\d{3})+$)/g,'.')+(f?','+f:'');}
 function tokenDetail(d){
   var c=d.verification.contract,obs=c.observed,ctl=c.control||{},via=(ctl.via||[]).map(function(x){return x.address;});
@@ -351,7 +380,7 @@ function tokenDetail(d){
 
 async function renderSection(){
   var run=++S.run;if(S.section==='issuers'&&!S.issuerSel&&S.issuers.length===1)S.issuerSel=S.issuers[0].id;
-  if(S.section==='tokens'&&!S.sel&&S.tokens.length===1)S.sel=S.tokens[0].key;
+  if((S.section==='tokens'||S.section==='price')&&!S.sel&&S.tokens.length===1)S.sel=S.tokens[0].key;
   save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
   main.appendChild(h('div',{class:'bar'},h('h2',{text:sec.title}),((sec.actions||[]).some(function(a){return a.needsToken;})||sec.list==='tokens')?h('div',{style:'flex:1;min-width:240px;max-width:520px'},tokenSelector()):null,h('button',{class:'b sec',style:'margin:0',text:'Atualizar listas',onclick:async function(){await loadLists();renderSection();}})));
   if(S.section==='overview'){
@@ -385,7 +414,7 @@ async function renderSection(){
     sec.tabs.forEach(function(t){bar.appendChild(h('button',{class:t.id===curTab?'on':'','data-tab':t.id,role:'tab',onclick:function(){S.tabs[S.section]=t.id;renderSection();}},t.n?h('span',{class:'n',text:t.n}):null,t.label));});
     main.appendChild(bar);acts=acts.filter(function(a){return a.tab===curTab;});
   }
-  acts.forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():a.custom==='address'?addressCard():actionCard(a));});
+  acts.forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():a.custom==='address'?addressCard():a.custom==='price'?priceCard():actionCard(a));});
   main.appendChild(h('div',{class:'card res'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));paintRes(false);
 }
 

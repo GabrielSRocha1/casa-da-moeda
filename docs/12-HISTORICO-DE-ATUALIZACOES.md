@@ -8,13 +8,22 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: preço visível no painel e na página pública
+- **Pedido do responsável:** o preço do token deve aparecer; só dados reais.
+- **Situação:** a API `/price` já devolvia o preço do cofre do USDV (~0,9998, `vault_policy`), mas o painel mostrava apenas JSON na caixa "Resultado" e a Visão geral da página pública não tinha preço. Na tabela de fontes, `kiryat-scan` aparecia como "descartada: SCAN_PRICE_UNAVAILABLE", o que parecia erro.
+- **Painel (`src/admin/panel.html`):** cartão "Preço atual do token" no topo da seção Preço, lido da API pública: preço exibido com a origem (mercado ou cofre), tabela das 6 categorias com valor ou motivo da ausência, fontes consultadas. Trocar o token no seletor redesenha a seção; com um único token ele já vem selecionado. Os três botões antigos continuam.
+- **Página pública (`src/public/app.js`):** cartão de preço na Visão geral (`displayPrice`, rotulado "Preço de mercado" ou "Preço do cofre"); tabela "Fontes consultadas" ganha a linha do cofre e o texto "sem cotação de mercado nesta fonte".
+- **Testes:** 2 novos em `test/panel.test.js` (com fonte de cofre; sem fonte alguma); suíte completa 211/211. O harness do painel passou a emitir `MaxListenersExceededWarning` (um ouvinte por teste), sem efeito no resultado.
+- **Não conferido:** não publicado na VPS; nenhuma das duas telas foi aberta em navegador. Nominal e resgate do USDV seguem não declarados (dependem de cadastro pelo responsável).
+
 ## 2026-12-25 — Kiryat Ident: supply circulante desconta o cofre provado
 - **Pedido do responsável:** supply do USDV é 18 trilhões; os tokens saem do cofre conforme entra USDC/USDT. Ajustar a exibição com dados reais, sem números fictícios.
 - **Situação lida em produção:** `getTokenSupply` na mainnet = `18000000000000000000` (6 decimais); o cofre PDA `AiqU…ZhFy` guarda 17.999.999.999.998,04 USDV; o Ident devolvia `circulatingSupply.raw` = supply total, com `excludedBalances: []`. Não havia caminho no painel para descontar o cofre: endereço de vault só é verificado por assinatura, e PDA não assina.
 - **Mudança (`kiryat-identity-trust/src/tokens.js`, `computeCirculatingSupply`):** além dos endereços verificados de reserva/vault/tesouraria, desconta o saldo do cofre quando a conferência do contrato está `verified` e `control.pda` está `applicable` e `ok`. Cada item descontado leva `basis` (`verified_address` ou `onchain_pda_proof`) e, no caso do PDA, `programId`. O mesmo endereço não é contado duas vezes. Saldo e total vêm da rede no momento do cálculo.
 - **Telas:** `src/public/app.js` mostra "Supply circulante" no cartão de identidade (valor, data do cálculo, endereços descontados; valor apenas declarado aparece rotulado como tal). `src/admin/panel.html`: texto do botão "Atualizar supply circulante agora".
 - **Testes:** 1 novo em `test/control-proofs.test.js` (sem prova nada é descontado; com prova desconta; sem contagem dupla); suíte completa 209/209.
-- **Não conferido:** não publicado na VPS; página pública não aberta em navegador. O Portfólio do Scan continua multiplicando o saldo de qualquer endereço consultado pelo preço do cofre, inclusive o do próprio cofre.
+- **Produção (2026-12-25 17:21 UTC, conferido por HTTP):** após deploy do commit `eb61617` e do botão "Atualizar supply circulante agora", `circulatingSupply.raw` = `1960000`, `excludedBalances` = cofre `AiqU…ZhFy` com `17999999999998040000` (`onchain_pda_proof`); `getTokenAccountsByOwner` na mainnet devolveu o mesmo saldo.
+- **Não conferido:** página pública não aberta em navegador. O Portfólio do Scan continua multiplicando o saldo de qualquer endereço consultado pelo preço do cofre, inclusive o do próprio cofre.
 
 ## 2026-12-25 — Kiryat Ident: registros de produção (metadados e verificação)
 - **Metadados do USDV:** `GET /files/58bdee7b…2e0a.json` e `/files/44673c0e…349b.svg` devolvem 200; SHA-256 do conteúdo baixado igual ao nome nos dois; `metadata.verification.status: ok`. Os CIDs `bafkrei…` decodificam para os mesmos hashes. Gateways públicos (`ipfs.io`, `dweb.link`, `w3s.link`) responderam 429: alcance externo do nó não confirmado.

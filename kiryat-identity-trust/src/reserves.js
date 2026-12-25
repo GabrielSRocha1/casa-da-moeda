@@ -95,7 +95,7 @@ export function computeReserveReport({ token, items, liabilities = {}, reference
   const issued = rawToScaled(vaultItem ? vaultItem.vault.totalSupplyRaw : token.totalSupplyRaw, token.decimals);
   const inVault = vaultItem ? rawToScaled(vaultItem.vault.stockRaw, token.decimals) : null;
   const outstanding = inVault === null ? null : (issued > inVault ? issued - inVault : 0n);
-  const eligible = liabilities.eligibleTokens != null ? parseDec(liabilities.eligibleTokens) : issued;
+  const eligible = liabilities.eligibleTokens != null && liabilities.eligibleTokens !== '' ? parseDec(liabilities.eligibleTokens) : issued; // campo vazio = não declarado
   if (eligible > issued) throw err('ELIGIBLE_EXCEEDS_ISSUED', 'Tokens elegíveis para resgate excedem os emitidos.', 400);
   const obligations = (liabilities.obligations ?? []).map((o) => { assert(o.description, 'INVALID_OBLIGATION', 'Obrigação exige description.'); return { description: o.description, valueUsd: fmtDec(parseDec(o.valueUsd)), _s: parseDec(o.valueUsd) }; });
   const obligationsTotal = obligations.reduce((a, o) => a + o._s, 0n);

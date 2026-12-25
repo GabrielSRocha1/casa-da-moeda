@@ -179,7 +179,7 @@ reserves:{title:'Reservas',actions:[
  {t:'Sincronizar Reserve Monitor / Vault',needsToken:true,f:[F('product','Produto','select',{opts:['reserveMonitor','vault']})],run:function(v){return api('POST',tpath()+'/reserves/sync/'+v.product,{});}},
  {t:'Listar itens em edição',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/reserves/items');}},
  {t:'Remover item',needsToken:true,f:[F('id','ID do item')],run:function(v){return api('POST',tpath()+'/reserves/items/remove',{id:v.id});}},
- {t:'Calcular relatório (rascunho)',needsToken:true,f:[F('r','Passivos/auditoria (JSON)','json',{def:'{"liabilities":{"eligibleTokens":"","obligations":[]}}'})],run:function(v){return api('POST',tpath()+'/reserves/report',J(v.r)||{});}},
+ {t:'Calcular relatório (rascunho)',d:'Pode executar como está. Só preencha se houver outras obrigações além dos tokens (obligations: lista de {"description":"...","valueUsd":"..."}).',needsToken:true,f:[F('r','Passivos/auditoria (JSON, opcional)','json',{def:'{"liabilities":{"obligations":[]}}'})],run:function(v){return api('POST',tpath()+'/reserves/report',J(v.r)||{});}},
  {t:'Relatórios (rascunhos e publicados)',needsToken:true,f:[],run:function(){return api('GET',tpath()+'/reserves/reports');}},
  {t:'Publicar relatório assinado',crit:true,needsToken:true,f:[F('reportId','ID do relatório')],run:function(v,o){return api('POST',tpath()+'/reserves/report/'+encodeURIComponent(v.reportId)+'/publish',{},o);}}]},
 badges:{title:'Selos',actions:[

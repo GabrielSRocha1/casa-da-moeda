@@ -113,7 +113,7 @@ test('Reservas: a reserva do cofre provado conta como verificada, com cotação 
   assert.deepEqual(item.valuation, { source: 'kiryat-scan', usdPerUnit: '0.999727341391', asOf: new Date(w.ctx.clock.now).toISOString() });
   assert.deepEqual(item.vault, { address: pda, programId: PROGRAM, proof: 'onchain_pda_proof', stockRaw: '999998040000', totalSupplyRaw: '1000000000000' });
   assert.equal(item.location.holder, pda); assert.equal(item.location.account, w.reserveAccount); assert.equal(item.proof.slot, 4242);
-  const r = k.reserves.buildReport(key, {}, ACTOR);
+  const r = k.reserves.buildReport(key, { liabilities: { eligibleTokens: '', obligations: [] } }, ACTOR); // campo vazio do painel não derruba o cálculo
   assert.equal(r.assets.items[0].evidenceClass, 'onchain_verified'); assert.equal(r.assets.verifiedTotalUsd, '1.959464');
   assert.equal(r.liabilities.tokensIssued, '1000000'); assert.equal(r.liabilities.tokensInProvenVault, '999998.04'); assert.equal(r.liabilities.tokensOutstanding, '1.96');
   assert.equal(r.liabilities.totalOutstandingUsd, '1.96'); assert.equal(r.liabilities.totalIssuedUsd, '1000000'); assert.equal(r.liabilities.vault.address, pda);

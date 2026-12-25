@@ -8,6 +8,13 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: cálculo do relatório falhava com o campo vazio do painel
+- **Relato do responsável (produção, após publicar `741e36b`):** "Ler o cofre na rede agora" e "Ler a reserva do cofre na rede agora" funcionaram (reserva 1,96 USDC, estoque `17999999999998040000`, total `18000000000000000000`); "Calcular relatório (rascunho)" devolveu `INVALID_DECIMAL: Decimal inválido: ""`.
+- **Causa:** o modelo do painel trazia `"eligibleTokens":""` e `computeReserveReport` convertia o texto vazio em número.
+- **Correção:** `src/reserves.js` trata `eligibleTokens` vazio como não declarado; `src/admin/panel.html` muda o modelo para `{"liabilities":{"obligations":[]}}` com a explicação de que pode executar como está. Teste em `test/vault-liquidity.test.js` passa a calcular com o campo vazio. Suíte 220/220.
+- **Observado nas leituras:** a cotação do USDC veio `0.999797645863` às 23:15:04 UTC e `1` às 23:16:38 UTC; consulta ao Scan às 23:20:54 UTC devolveu `0.999794356527`. O Scan usa a mediana de provedores e não presume US$ 1; a origem do `1` naquele instante não foi confirmada.
+- **Não conferido:** correção não publicada na VPS; relatório ainda não calculado nem publicado.
+
 ## 2026-12-25 — Kiryat Ident: relatório de reservas entende o cofre
 - **Pedido do responsável:** corrigir o relatório de reservas para o modelo do cofre, descontando **só o estoque do cofre** e buscando a cotação do ativo de reserva no Scan em vez de aceitar valor digitado.
 - **Problema lido no código (`src/reserves.js`):** saldo on-chain só era "verificado" se o titular fosse endereço com posse provada por assinatura (o cofre é endereço de programa e não assina); a obrigação era todos os emitidos × valor de resgate (18 trilhões para ~US$ 1,96 de reserva); o valor unitário do ativo era digitado.

@@ -8,6 +8,24 @@
 
 ---
 
+## 2026-12-25 — Kiryat Ident: ícone "K" na aba do navegador
+- **Pedido do responsável:** o Ident aparecia com o ícone genérico (globo) na aba; usar o mesmo "K" do Scan, trocando só a cor para verde dólar.
+- **Mudança:** `kiryat-identity-trust/src/public/logo.svg` (mesmo desenho de `kiryat-scan/src/scan/ui/logo.svg`, gradiente `#B9E0A3` → `#5FA143`, em torno do verde dólar `#85BB65`). Rota pública `GET /assets/logo.svg` (cache de 24 h, CSP `sandbox`), registrada mesmo sem a página pública, porque o painel também usa. `<link rel="icon">` em `src/public/index.html` e `src/admin/panel.html`.
+- **Testes:** `test/hardening.test.js` confere a rota, o tipo, a CSP e o `<link>` nas duas páginas; suíte completa 213/213.
+- **Conferência visual:** os dois ícones renderizados lado a lado no Edge sem interface, em 128, 32 e 16 px.
+- **Não conferido:** não publicado na VPS; ícone não visto numa aba real do navegador.
+
+## 2026-12-25 — Kiryat Ident: painel com Resultado lateral, copiar e rolagem das abas
+- **Pedido do responsável:** pôr o cartão Resultado na lateral direita na versão web, com ícone de copiar; ao clicar nas abas, o cartão escolhido deve ficar à vista; valer para todas as páginas.
+- **Mudança (`kiryat-identity-trust/src/admin/panel.html`):**
+  - Estrutura `nav` + `.content` (`main` + `aside#side`). O Resultado é criado uma vez por tela em `aside#side`, não mais no fim de cada seção. A partir de 1180 px de largura fica fixo à direita com altura da janela; abaixo disso fica preso ao rodapé, como antes.
+  - Botão "Copiar" (`#res-copy`, ícone SVG) no cabeçalho do Resultado: copia o texto exibido pela área de transferência do navegador, com alternativa `execCommand`; desabilitado sem resultado; mostra "Copiado" ou "Não copiou".
+  - `renderSection(focus)`: clique em aba rola a barra de abas para o topo (`scrollIntoView({block:'start'})`); nos demais redesenhos a rolagem anterior é devolvida; troca de seção vai ao topo.
+- **Alcance:** o Resultado é compartilhado pelas 13 seções do painel. A página pública do Ident e as telas do Scan não têm cartão Resultado e não foram alteradas.
+- **Testes:** 2 novos em `test/panel.test.js` (Resultado único no painel lateral em todas as seções e cópia do texto exato; rolagem de abas, de redesenho e de troca de seção); suíte completa 213/213.
+- **Conferência visual:** painel servido localmente com dados de teste em memória e aberto no Edge sem interface. Capturas em 1900×940 (Resultado à direita) e 1000×900 (Resultado no rodapé). Medição após clique em aba em 3 tamanhos de janela: o primeiro cartão da aba ficou sempre dentro da janela; a barra chega ao topo quando a página tem altura para rolar.
+- **Não conferido:** não publicado na VPS; cópia para a área de transferência não testada em navegador real (só no teste automatizado); Firefox e Safari não testados.
+
 ## 2026-12-25 — Kiryat Ident: preço visível no painel e na página pública
 - **Pedido do responsável:** o preço do token deve aparecer; só dados reais.
 - **Situação:** a API `/price` já devolvia o preço do cofre do USDV (~0,9998, `vault_policy`), mas o painel mostrava apenas JSON na caixa "Resultado" e a Visão geral da página pública não tinha preço. Na tabela de fontes, `kiryat-scan` aparecia como "descartada: SCAN_PRICE_UNAVAILABLE", o que parecia erro.

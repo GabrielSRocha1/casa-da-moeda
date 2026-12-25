@@ -111,6 +111,10 @@ test('Página pública: HTML/JS/CSS próprios, CSP sem inline, sem dado embutido
     assert.match(r.headers['content-security-policy'], /script-src 'self'/); assert.doesNotMatch(r.headers['content-security-policy'], /unsafe-inline/);
     assert.doesNotMatch(r.body, /<script>|style=|onclick=|googleapis/);
   }
+  const logo = await get('/assets/logo.svg');
+  assert.equal(logo.status, 200); assert.match(logo.headers['content-type'], /image\/svg\+xml/); assert.match(logo.headers['content-security-policy'], /sandbox/);
+  assert.match(logo.body, /^<svg [^>]*viewBox="0 0 64 64"/); assert.doesNotMatch(logo.body, /<script|onload=|href=/);
+  assert.match((await get('/')).body, /<link rel="icon" href="\/assets\/logo\.svg"/); assert.match((await get('/admin')).body, /<link rel="icon" href="\/assets\/logo\.svg"/);
   const js = await get('/assets/app.js'); const css = await get('/assets/app.css');
   assert.match(js.headers['content-type'], /javascript/); assert.match(css.headers['content-type'], /text\/css/);
   assert.doesNotMatch(js.body, /innerHTML|eval\(|2Pr7QFemq7epxKvK1U3buAU4hhtgFXJBLdFnKcQXsy7h|var D=\{/, 'sem HTML injetado e sem os dados fictícios da demonstração');

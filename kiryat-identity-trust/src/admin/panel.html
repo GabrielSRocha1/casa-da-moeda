@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Kiryat Token Identity & Trust — Painel</title>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +19,16 @@ nav{width:220px;background:var(--s1);border-right:1px solid var(--bd);padding:14
 nav h1{font-size:15px;padding:4px 8px 12px}nav h1 small{display:block;color:var(--mu);font:500 11px Inter,sans-serif;margin-top:2px}
 nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--mu);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
 nav button:hover{background:var(--s2);color:var(--tx)}nav button.on{background:var(--s2);color:var(--tx);box-shadow:inset 3px 0 0 var(--pri)}
+/* Conteúdo = seção (main) + cartão Resultado (aside). Em tela larga o Resultado fica fixo à direita; em tela estreita, preso ao rodapé. */
+.content{flex:1;min-width:0;display:flex;align-items:flex-start}
 main{flex:1;padding:18px;min-width:0;max-width:1100px}
+#side{flex:none;width:clamp(340px,30vw,520px);position:sticky;top:0;height:100vh;padding:18px 18px 18px 0;display:flex}
+#side .card.res{flex:1;display:flex;flex-direction:column;margin:0;min-height:0;border-color:#2c3a61}
+#side #res{flex:1;min-height:0;max-height:none}
+.res-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.res-h h3{margin:0}
+button.cp{display:inline-flex;align-items:center;gap:6px;background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:5px 10px;font:500 12px Inter,sans-serif;cursor:pointer;min-height:30px}
+button.cp:hover{border-color:var(--pri)}button.cp:disabled{opacity:.45;cursor:default;border-color:var(--bd)}button.cp.done{color:var(--ok);border-color:#1f5a46}button.cp.fail{color:var(--er);border-color:var(--er)}
+button.cp svg{width:14px;height:14px;flex:none}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:14px}
 .card h3{font-size:14px;margin-bottom:4px}.card p.d{color:var(--mu);margin:0 0 10px;font-size:12.5px}
@@ -40,7 +50,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--s2)}
 .pill{font-size:12px;color:var(--mu)}
 th{text-transform:uppercase;font-size:10.5px;letter-spacing:.06em;word-break:normal}
 .st.pending{background:#3a2d12;color:var(--wa)}
-.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:0 0 14px}
+.tabs{scroll-margin-top:12px;display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:0 0 14px}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mu);padding:10px 14px;font:500 13px Inter,sans-serif;cursor:pointer;margin-bottom:-1px;border-radius:8px 8px 0 0}
 .tabs button:hover{color:var(--tx);background:var(--s2)}
 .tabs button.on{color:var(--tx);border-bottom-color:var(--pri);background:var(--s1)}
@@ -54,9 +64,8 @@ tr.detail>td{background:var(--bg);padding:6px 16px 16px;border-left:3px solid va
 .sub{font:600 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:16px 0 4px}
 .need,.done{border-radius:8px;padding:9px 12px;font-size:12.5px;margin:10px 0 0}
 .need{background:#3a2d12;color:var(--wa)}.done{background:#12372c;color:var(--ok)}
-.card.res{position:sticky;bottom:0;box-shadow:0 -8px 24px rgba(0,0,0,.45);border-color:#2c3a61}
-.card.res #res{max-height:220px}
-@media(max-width:760px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{width:100%}nav button{width:auto;padding:6px 10px}main{padding:12px}}
+@media(max-width:1180px){.content{display:block}#side{position:sticky;bottom:0;width:auto;height:auto;padding:0 18px;display:block}#side .card.res{display:block;box-shadow:0 -8px 24px rgba(0,0,0,.45)}#side #res{max-height:220px}}
+@media(max-width:760px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{width:100%}nav button{width:auto;padding:6px 10px}main{padding:12px}#side{padding:0 12px}}
 </style>
 </head>
 <body>
@@ -83,7 +92,28 @@ async function api(method,path,body,otp){
   if(!r.ok){var er=new Error((j&&j.error&&j.error.message)||('HTTP '+r.status));er.code=j&&j.error&&j.error.code;er.details=j&&j.error&&j.error.details;er.status=r.status;throw er;}
   return j;}
 // O resultado da última ação fica guardado: continua visível ao trocar de aba ou redesenhar a seção.
-function paintRes(scroll){var r=document.getElementById('res');if(!r)return;var x=S.result;r.className=x?(x.isErr?'err':'ok'):'';r.textContent=!x?'—':typeof x.data==='string'?x.data:JSON.stringify(x.data,null,2);if(scroll&&x)r.scrollIntoView({block:'nearest'});}
+function paintRes(scroll){var r=document.getElementById('res');if(!r)return;var x=S.result;r.className=x?(x.isErr?'err':'ok'):'';r.textContent=!x?'—':typeof x.data==='string'?x.data:JSON.stringify(x.data,null,2);var cp=document.getElementById('res-copy');if(cp)cp.disabled=!x;if(scroll&&x)r.scrollIntoView({block:'nearest'});}
+// Copia o texto do Resultado exatamente como está na tela. Usa a área de transferência do navegador; se ela não existir, cai no método antigo.
+function copyText(t){
+  var c=window.navigator&&window.navigator.clipboard;
+  function legacy(){return new Promise(function(ok,no){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var done=document.execCommand('copy');document.body.removeChild(a);if(done)ok();else no(new Error('copy'));}catch(e){no(e);}});}
+  return c&&typeof c.writeText==='function'?c.writeText(t).catch(legacy):legacy();
+}
+function copyIcon(){
+  if(typeof document.createElementNS!=='function')return null;var NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'svg');
+  g.setAttribute('viewBox','0 0 24 24');g.setAttribute('fill','none');g.setAttribute('stroke','currentColor');g.setAttribute('stroke-width','2');g.setAttribute('stroke-linecap','round');g.setAttribute('stroke-linejoin','round');g.setAttribute('aria-hidden','true');
+  var r=document.createElementNS(NS,'rect');r.setAttribute('x','9');r.setAttribute('y','9');r.setAttribute('width','12');r.setAttribute('height','12');r.setAttribute('rx','2');
+  var pth=document.createElementNS(NS,'path');pth.setAttribute('d','M5 15V5a2 2 0 0 1 2-2h10');g.appendChild(r);g.appendChild(pth);return g;
+}
+function resultCard(){
+  var lbl=h('span',{text:'Copiar'}),timer=null;
+  var btn=h('button',{class:'cp',id:'res-copy',type:'button',title:'Copiar o resultado','aria-label':'Copiar o resultado',disabled:'',onclick:function(){
+    var r=document.getElementById('res');if(!r||!S.result)return;
+    function mark(cls,txt){btn.className='cp '+cls;lbl.textContent=txt;if(!window.setTimeout)return;if(timer)window.clearTimeout(timer);timer=window.setTimeout(function(){btn.className='cp';lbl.textContent='Copiar';},1800);}
+    return copyText(r.textContent).then(function(){mark('done','Copiado');},function(){mark('fail','Não copiou');});
+  }},copyIcon(),lbl);
+  return h('div',{class:'card res'},h('div',{class:'res-h'},h('h3',{text:'Resultado'}),btn),h('pre',{id:'res',text:'—'}));
+}
 function show(data,isErr){S.result={data:data,isErr:!!isErr};paintRes(true);}
 function tk(){if(!S.sel)throw new Error('Selecione um token no topo da página.');var i=S.sel.indexOf(':');return{network:S.sel.slice(0,i),address:S.sel.slice(i+1)};}
 function tpath(){var t=tk();return '/admin/tokens/'+encodeURIComponent(t.network)+'/'+encodeURIComponent(t.address);}
@@ -378,7 +408,10 @@ function tokenDetail(d){
     flags.length?renderTable(flags,[['id','ID do alerta',function(r){return h('span',{class:'mono',text:r.id});}],['m','Parecido com',function(r){return (r.matches||[]).map(function(x){return x.officialTokenKey;}).join(', ');}]]):null);
 }
 
-async function renderSection(){
+// `focus`: 'tabs' leva a barra de abas ao topo da janela (o cartão da aba escolhida fica à vista); 'top' volta ao início (troca de seção).
+// Sem `focus`, a posição de rolagem de antes é devolvida: redesenhar a seção esvazia a página por um instante e o navegador a perderia.
+async function renderSection(focus){
+  var keepY=typeof window.pageYOffset==='number'?window.pageYOffset:null;
   var run=++S.run;if(S.section==='issuers'&&!S.issuerSel&&S.issuers.length===1)S.issuerSel=S.issuers[0].id;
   if((S.section==='tokens'||S.section==='price')&&!S.sel&&S.tokens.length===1)S.sel=S.tokens[0].key;
   save();var main=document.getElementById('main');clear(main);var sec=SECTIONS[S.section];
@@ -410,20 +443,23 @@ async function renderSection(){
   var acts=sec.actions||[];
   if(sec.tabs){
     var curTab=S.tabs[S.section];if(!sec.tabs.some(function(t){return t.id===curTab;}))curTab=sec.tabs[0].id;
-    var bar=h('div',{class:'tabs',role:'tablist'});
-    sec.tabs.forEach(function(t){bar.appendChild(h('button',{class:t.id===curTab?'on':'','data-tab':t.id,role:'tab',onclick:function(){S.tabs[S.section]=t.id;renderSection();}},t.n?h('span',{class:'n',text:t.n}):null,t.label));});
+    var bar=h('div',{class:'tabs',id:'tabs',role:'tablist'});
+    sec.tabs.forEach(function(t){bar.appendChild(h('button',{class:t.id===curTab?'on':'','data-tab':t.id,role:'tab',onclick:function(){S.tabs[S.section]=t.id;return renderSection('tabs');}},t.n?h('span',{class:'n',text:t.n}):null,t.label));});
     main.appendChild(bar);acts=acts.filter(function(a){return a.tab===curTab;});
   }
   acts.forEach(function(a){main.appendChild(a.custom==='wallet'?walletCard():a.custom==='address'?addressCard():a.custom==='price'?priceCard():actionCard(a));});
-  main.appendChild(h('div',{class:'card res'},h('h3',{text:'Resultado'}),h('pre',{id:'res',text:'—'})));paintRes(false);
+  paintRes(false);
+  var tb=focus==='tabs'?document.getElementById('tabs'):null;
+  if(tb)tb.scrollIntoView({block:'start'});
+  else if(typeof window.scrollTo==='function'){if(focus==='top')window.scrollTo(0,0);else if(keepY!=null)window.scrollTo(0,keepY);}
 }
 
-function renderApp(){
+function renderApp(sectionChanged){
   clear(app);
   var nav=h('nav',{},h('h1',{text:'Kiryat Identity & Trust'},h('small',{text:S.user.name+' · '+S.user.role})));
-  Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){if(S.section!==k)S.result=null;S.section=k;renderApp();}}));});
+  Object.keys(SECTIONS).forEach(function(k){nav.appendChild(h('button',{class:S.section===k?'on':'',text:SECTIONS[k].title,onclick:function(){var ch=S.section!==k;if(ch)S.result=null;S.section=k;return renderApp(ch);}}));});
   nav.appendChild(h('button',{text:'Sair',onclick:async function(){try{await api('DELETE','/admin/session');}catch(e){}S.token=null;save();renderLogin();}}));
-  app.appendChild(h('div',{class:'wrap'},nav,h('main',{id:'main'})));renderSection();
+  app.appendChild(h('div',{class:'wrap'},nav,h('div',{class:'content'},h('main',{id:'main'}),h('aside',{id:'side'},resultCard()))));return renderSection(sectionChanged?'top':undefined);
 }
 function renderLogin(){
   clear(app);var key=h('input',{type:'password',autocomplete:'off',placeholder:'kyk_…'}),otp=h('input',{type:'text',inputmode:'numeric',maxlength:'6',autocomplete:'one-time-code',placeholder:'000000'}),msg=h('p',{class:'note'});

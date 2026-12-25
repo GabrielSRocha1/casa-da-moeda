@@ -22,6 +22,8 @@ export const PANEL_CSP = `default-src 'none'; script-src '${panelScriptHash}'; s
 // Página pública (somente leitura): HTML + JS + CSS próprios, sem dado embutido — tudo vem de /api/v1 em tempo de execução.
 const pub = (f) => { const p = path.join(here, '../public', f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; };
 const PUBLIC_UI = { html: pub('index.html'), js: pub('app.js'), css: pub('app.css') };
+// Ícone da aba (o "K" do Kiryat em verde): usado pela página pública e pelo painel, por isso a rota não depende da página pública.
+const LOGO_SVG = pub('logo.svg');
 export const PUBLIC_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 // ---------- visões públicas ----------
@@ -160,6 +162,7 @@ export function buildRoutes(k, options = {}) {
   R.push({ method: 'GET', path: '/.well-known/kiryat-keys.json', public: true, cacheSec: 60, summary: 'Chaves públicas (well-known)', tags: ['Manifestos'], handler: ({ k }) => ({ body: { keys: k.manifests.listKeys() } }) });
   R.push({ method: 'GET', path: base + '/openapi.json', public: true, cacheSec: 300, summary: 'Especificação OpenAPI 3.1', tags: ['Operação'], handler: async () => ({ body: (await import('./openapi.js')).buildOpenApi(R, base) }) });
 
+  if (LOGO_SVG) R.push({ method: 'GET', path: '/assets/logo.svg', public: true, hidden: true, cacheSec: 86400, summary: 'Ícone do Kiryat Ident', tags: ['Página'], handler: () => ({ raw: LOGO_SVG, contentType: 'image/svg+xml', headers: { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'x-content-type-options': 'nosniff' } }) });
   // ================= PÁGINA PÚBLICA =================
   if (PUBLIC_UI.html && PUBLIC_UI.js && PUBLIC_UI.css) {
     const page = () => ({ raw: PUBLIC_UI.html, contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': PUBLIC_CSP } });

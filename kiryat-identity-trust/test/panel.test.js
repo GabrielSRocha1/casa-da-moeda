@@ -483,3 +483,58 @@ test('Painel Preço: sem fonte de preço nenhum preço de mercado ou de cofre ap
   assert.deepEqual([cells[7], cells[10], cells[13], cells[16]], ['sem dados', 'indisponível', 'indisponível', 'indisponível']);
   assert.match(card.textContent, /Nenhuma fonte de preço configurada\./);
 });
+
+test('Painel: o Resultado fica num painel lateral único, com botão que copia exatamente o texto exibido', async () => {
+  const copied = [];
+  const window = { navigator: { clipboard: { writeText: async (t) => { copied.push(t); } } } };
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  await makeVerifiedToken(ctx);
+  const p = await openPanel(app, {}, { window });
+  await loginInPanel(p, user, ctx.clock);
+  const side = p.root.find((n) => n.attrs.id === 'side');
+  assert.ok(side.find((n) => n.attrs.id === 'res'), 'Resultado dentro do painel lateral');
+  assert.equal(p.root.find((n) => n.attrs.id === 'main').find((n) => n.attrs.id === 'res'), null, 'não fica mais dentro da seção');
+  const copy = () => p.root.find((n) => n.attrs.id === 'res-copy');
+  assert.equal(copy().disabled, true, 'sem resultado não há o que copiar');
+  await p.click(copy()); assert.deepEqual(copied, []);
+  for (const sec of ['Emissores', 'Tokens', 'Metadados', 'Manifestos', 'Preço', 'Liquidez', 'Reservas', 'Selos', 'Listagens externas', 'Integrações', 'Auditoria', 'Acesso']) {
+    await p.click(p.button(sec));
+    assert.equal(p.root.findAll((n) => n.attrs.id === 'res').length, 1, 'um só Resultado em ' + sec);
+    assert.equal(p.root.findAll((n) => n.attrs.id === 'res-copy').length, 1, 'um só botão de copiar em ' + sec);
+  }
+  await p.click(p.button('Preço'));
+  await p.click(cardOf(p, 'Consultar Price Intelligence').find((n) => n.tag === 'button'));
+  const shown = resText(p);
+  assert.match(shown, /"displayPrice"/); assert.equal(copy().disabled, false);
+  await p.click(copy());
+  assert.deepEqual(copied, [shown]);
+  assert.equal(copy().textContent, 'Copiado');
+});
+
+test('Painel: clicar numa aba leva a barra de abas à vista; redesenhar a seção devolve a rolagem; trocar de seção volta ao topo', async () => {
+  const scrolls = [];
+  const window = { pageYOffset: 640, scrollTo: (x, y) => scrolls.push([x, y]) };
+  const ctx = setup(); const app = createApp(ctx.k);
+  const user = ctx.k.auth.createUser({ name: 'Ana', role: 'admin' }, 'test');
+  await makeVerifiedToken(ctx);
+  const p = await openPanel(app, {}, { window });
+  await loginInPanel(p, user, ctx.clock);
+  await p.click(p.button('Tokens'));
+  assert.deepEqual(scrolls.at(-1), [0, 0], 'seção nova começa do topo');
+  const bar = () => p.root.find((n) => n.attrs.id === 'tabs');
+  scrolls.length = 0;
+  for (const id of ['con', 'end', 'dad', 'sit', 'ver', 'reg']) {
+    const before = bar();
+    // a barra é recriada a cada desenho: o que rola é a NOVA barra
+    const orig = Element.prototype.scrollIntoView; let hit = null;
+    Element.prototype.scrollIntoView = function (o) { if (this.attrs.id === 'tabs') { hit = this; assert.equal(o.block, 'start'); } };
+    await openTab(p, id);
+    Element.prototype.scrollIntoView = orig;
+    assert.ok(hit && hit !== before && hit === bar(), 'aba ' + id + ' rolou a barra nova');
+    assert.equal(bar().find((n) => n.attrs['data-tab'] === id).className, 'on');
+  }
+  assert.deepEqual(scrolls, [], 'clique em aba não usa a posição antiga');
+  await p.click(issuerRows(p)[0]); // abrir os dados do token redesenha a seção
+  assert.deepEqual(scrolls.at(-1), [0, 640], 'rolagem devolvida');
+});

@@ -51,6 +51,7 @@ docs/
   PLANO_ROLLBACK.md                Como desfazer cada passo da liberação
   KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise inicial e bloqueio original do Kiryat Global Price & Supply (histórico; ver KIRYAT_GLOBAL_PRICE.md)
   KIRYAT_GLOBAL_PRICE.md           Kiryat Global Price & Supply: entregas, testes, revisão de segurança e limitações (programa kiryat_price em devnet)
+  KIRYAT_GLOBAL_CONNECT_AUDITORIA.md  Kiryat Global Connect, Fase 1: auditoria do que já existe contra o prompt mestre, conflitos e decisões pendentes (sem código)
   KIRYAT_PRICE_MAINNET.md          kiryat_price na mainnet: decisões, revisão interna, conferência já feita e passo a passo (preparado, não publicado)
   VERUM_WALLET_GLOBAL_PRICE.md     Guia para a Verum Wallet ler o valor pela Kiryat (NÃO implementado na carteira)
   KIRYAT_GLOBAL_DATA_API.md        Kiryat Global Data API (/v1): fontes, regras, segurança, configuração, relatório e limitações

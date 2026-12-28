@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Connect: Fase 1 (auditoria técnica)
+- **Pedido do responsável:** executar a Fase 1 do prompt mestre "Kiryat Global Connect" (`APIs.docx`): auditoria antes de qualquer código.
+- **Entrega:** `docs/KIRYAT_GLOBAL_CONNECT_AUDITORIA.md` (novo). Alterados só para registro: `CHANGELOG.md`, `DOCUMENTACAO.md` e este arquivo. Nenhum código, nenhuma mudança em produção.
+- **Método:** leitura de `backed-token-factory/programs/verum_protocol/src/vault/` (`math.rs`, `instructions/initialize_pool.rs`, `buy.rs`, `sell.rs`, `admin.rs`) e de `lib.rs`; inventário das rotas (`kiryat-identity-trust/src/api/routes.js`, `docs/kiryat-global-data.openapi.json`, OpenAPI publicado do Scan, 67 caminhos); 29 chamadas GET a `scan.kiryatbit.com`, `ident.kiryatbit.com` e `www.kiryatbit.com/v1` para o USDV; consulta DNS de `api.kiryatbit.com` (não existe).
+- **Achados principais:** 14 de 21 endpoints já respondem em produção, 3 em código desligado, 4 inexistentes; Global Data API desligada (404); índice de transações do Scan desligado (`TOKEN_NOT_INDEXED`, `volume24hUsd: null`); registro automático de token novo implementado e desligado (`IDENT_ENABLED=false`); nenhum relatório de reservas publicado no Ident.
+- **Contrato versus prompt:** o cofre aceita qualquer mint SPL clássico como moeda de cotação; o preço inicial é parâmetro livre; taxa total de 2% na compra e na venda (constante sem setter); fase 2 muda o preço para reserva/circulante. Autoridade de cunhagem queimada na criação e token sem autoridade de congelamento: confirmados no código.
+- **Decisões pedidas ao responsável (6):** significado do preço de referência de US$ 1; módulo novo ou camada sobre o existente; hospedagem; se ligar configuração de Scan e Ident é permitido; quais caminhos de emissão entram; texto público sobre lastro.
+- **Não verificado:** binário da mainnet igual ao código lido; tokens emitidos fora do cofre; Swagger UI; material existente de integrações externas (não relido); TRC rota a rota; achados antigos de segurança.
+- **Pendente:** autorização para a Fase 2 (arquitetura), depois das decisões.
+
 ## 2026-12-28 — Kiryat Global Price: mainnet preparada (nada publicado)
 - **Pedido do responsável:** analisar a configuração do `kiryat_price` e fazer as etapas para a mainnet, frontend e backend.
 - **Estado encontrado (conferido):** programa `4eVCgn…63hc` executável na devnet e inexistente na mainnet (`getAccountInfo` → `null`); Scan em produção com `source: kiryat-scan-onchain`, `feed: null`, `feedProgramConfigured: false`; `www.kiryatbit.com/v1/tokens` → 404 (Global Data API desligada). Nenhuma página do frontend consome o feed.

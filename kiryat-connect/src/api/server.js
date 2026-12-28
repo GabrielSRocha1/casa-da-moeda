@@ -131,6 +131,19 @@ export function createApp(o) {
       if (!t) return notFound('Este mint não foi emitido pelo programa da Kiryat Bit nesta rede, ou ainda não foi detectado.');
       return { body: envelope(m[2] ? contractsView(t) : tokenView(t, ctx), { token: { network: 'solana', cluster: o.cluster, mint: t.mint } }) };
     }
+    // Supply como um número só (texto decimal já com as casas). É JSON válido e também texto puro.
+    const sm = /^\/v1\/tokens\/([^/]+)\/supply\/(circulating|total)$/.exec(p);
+    if (sm && o.data) {
+      if (!isAddress(sm[1])) return bad('Endereço de mint inválido.', 'INVALID_MINT');
+      const t = o.store.get(sm[1]);
+      if (!t) return notFound('Este mint não foi emitido pelo programa da Kiryat Bit nesta rede, ou ainda não foi detectado.');
+      const format = q.get('format') ?? 'json';
+      if (format !== 'json' && format !== 'text') return bad('format deve ser json ou text.');
+      return guard(async () => {
+        const f = await o.data.supplyFigure(t, sm[2]);
+        return { type: format === 'text' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', text: f.amount, headers: { 'x-kiryat-stale': f.stale ? '1' : '0', ...(f.asOf ? { 'x-kiryat-as-of': f.asOf } : {}) } };
+      });
+    }
     const dm = /^\/v1\/tokens\/([^/]+)\/(price\/history|[a-z-]+)$/.exec(p);
     if (dm && o.data && (dm[2] === 'price/history' || Object.hasOwn(DATA_ROUTES, dm[2]))) {
       if (!isAddress(dm[1])) return bad('Endereço de mint inválido.', 'INVALID_MINT');

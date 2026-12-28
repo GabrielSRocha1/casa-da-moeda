@@ -5,6 +5,7 @@ const MINT = { name: 'mint', in: 'path', required: true, description: 'Endereço
 const VERIFICATION = { name: 'verification', in: 'query', description: 'Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.', schema: { type: 'string', enum: ['verified', 'unverified', 'unavailable'] } };
 const PATH = { name: 'emissionPath', in: 'query', description: 'Só tokens deste caminho de emissão.', schema: { type: 'string', enum: ['vault', 'issuer_pool'] } };
 const LIMIT = (max, def) => ({ name: 'limit', in: 'query', description: `Tamanho da página, 1 a ${max} (padrão ${def}).`, schema: { type: 'integer', minimum: 1, maximum: max, default: def } });
+const FORMAT = { name: 'format', in: 'query', description: '`json` (padrão: o número como JSON) ou `text` (texto puro).', schema: { type: 'string', enum: ['json', 'text'], default: 'json' } };
 const CURSOR = { name: 'cursor', in: 'query', description: 'Valor de `nextCursor` da página anterior.', schema: { type: 'string' } };
 
 /** tag, caminho, resumo, descrição, parâmetros, tipo de resposta (padrão: json com envelope) */
@@ -21,6 +22,8 @@ export const ROUTES = [
   ['price', '/v1/market/prices', 'Preços em lote', 'Preço do contrato, resgate líquido, cobertura, circulante e reserva de vários tokens, numa leitura só da rede. Na moeda de reserva de cada token; não é preço de mercado.', [VERIFICATION, PATH, LIMIT(100, 50), CURSOR]],
   ['price', '/v1/market/overview', 'Visão geral', 'Quantidade de tokens por verificação e caminho, tokens com cobertura abaixo de 100% e soma das reservas por moeda de reserva (sem conversão para dólar).', [VERIFICATION, PATH]],
   ['supply', '/v1/tokens/{mint}/supply', 'Supply', 'Supply total, estoque guardado no contrato e circulante, lidos na rede, com conferência contra o Kiryat Scan.', [MINT]],
+  ['supply', '/v1/tokens/{mint}/supply/circulating', 'Circulante (um número)', 'Só o circulante, como um número decimal já com as casas do token, sem envelope: é o formato que formulários de agregadores pedem para o endereço de supply. Mesma leitura da rede da rota `circulation`. Os cabeçalhos `x-kiryat-as-of` e `x-kiryat-stale` informam a hora e se a leitura é antiga. Sem leitura da rede a resposta é 503, nunca um número.', [MINT, FORMAT], 'application/json-number'],
+  ['supply', '/v1/tokens/{mint}/supply/total', 'Supply total (um número)', 'Só o supply total do mint, no mesmo formato de `supply/circulating`.', [MINT, FORMAT], 'application/json-number'],
   ['supply', '/v1/tokens/{mint}/circulation', 'Circulante', 'Só o circulante, com o método e as limitações.', [MINT]],
   ['reserves', '/v1/tokens/{mint}/reserves', 'Reservas', 'Saldo da conta de reserva na rede, cobertura e situação do relatório de reservas. Não inclui reserva fora da rede.', [MINT]],
   ['reserves', '/v1/tokens/{mint}/proof-of-reserves', 'Relatório de reservas', 'Relatório publicado e assinado pelo emissor no Kiryat Ident. Sem relatório, `report` vem null.', [MINT]],
@@ -66,7 +69,7 @@ export function openApiSpec(o = {}) {
   const paths = {};
   for (const r of ROUTES) {
     const perToken = r.path.includes('{mint}'), data = r.type === 'application/json';
-    const ok = data ? { 'application/json': { schema: { $ref: '#/components/schemas/Envelope' } } } : r.type === 'application/json-plain' ? { 'application/json': { schema: { type: 'object' } } } : { [r.type]: { schema: { type: 'string' } } };
+    const ok = data ? { 'application/json': { schema: { $ref: '#/components/schemas/Envelope' } } } : r.type === 'application/json-number' ? { 'application/json': { schema: { type: 'number', description: 'Número decimal escrito por extenso, sem notação científica.' } }, 'text/plain': { schema: { type: 'string' } } } : r.type === 'application/json-plain' ? { 'application/json': { schema: { type: 'object' } } } : { [r.type]: { schema: { type: 'string' } } };
     paths[r.path] = {
       get: {
         tags: [r.tag], summary: r.summary, description: r.description, operationId: 'get' + r.path.replace(/^\/v1\//, '').replace(/[{}]/g, '').split(/[/.-]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(''),

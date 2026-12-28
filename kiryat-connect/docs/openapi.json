@@ -1403,6 +1403,244 @@
         }
       }
     },
+    "/v1/tokens/{mint}/supply/circulating": {
+      "get": {
+        "tags": [
+          "supply"
+        ],
+        "summary": "Circulante (um número)",
+        "description": "Só o circulante, como um número decimal já com as casas do token, sem envelope: é o formato que formulários de agregadores pedem para o endereço de supply. Mesma leitura da rede da rota `circulation`. Os cabeçalhos `x-kiryat-as-of` e `x-kiryat-stale` informam a hora e se a leitura é antiga. Sem leitura da rede a resposta é 503, nunca um número.",
+        "operationId": "getTokensMintSupplyCirculating",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "`json` (padrão: o número como JSON) ou `text` (texto puro).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "text"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number",
+                  "description": "Número decimal escrito por extenso, sem notação científica."
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/supply/total": {
+      "get": {
+        "tags": [
+          "supply"
+        ],
+        "summary": "Supply total (um número)",
+        "description": "Só o supply total do mint, no mesmo formato de `supply/circulating`.",
+        "operationId": "getTokensMintSupplyTotal",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "`json` (padrão: o número como JSON) ou `text` (texto puro).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "text"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number",
+                  "description": "Número decimal escrito por extenso, sem notação científica."
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tokens/{mint}/circulation": {
       "get": {
         "tags": [

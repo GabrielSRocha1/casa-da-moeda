@@ -1,0 +1,173 @@
+{
+  "schema": "kiryat.connect.external-recognition/1",
+  "takenAt": "2026-12-28T22:50:58.571Z",
+  "network": "solana-mainnet",
+  "readOnly": true,
+  "submissionsMade": 0,
+  "control": {
+    "label": "USDC",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+  },
+  "platforms": {
+    "jupiter": {
+      "control": {
+        "known": true,
+        "verified": true,
+        "tags": [
+          "community",
+          "moonshot-verified",
+          "strict",
+          "verified",
+          "stable"
+        ],
+        "organicScore": 100,
+        "holders": 5248202,
+        "price": "0.9997175615473554"
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "INDEXED",
+          "known": true,
+          "verified": false,
+          "tags": [
+            "unknown"
+          ],
+          "organicScore": 0,
+          "holders": 2,
+          "price": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "INDEXED",
+          "known": true,
+          "verified": false,
+          "tags": [
+            "unknown"
+          ],
+          "organicScore": 0,
+          "holders": 2,
+          "price": null
+        }
+      }
+    },
+    "dexscreener": {
+      "control": {
+        "known": true,
+        "pairs": 30,
+        "price": "0.9987"
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "NOT_STARTED",
+          "known": false,
+          "pairs": 0,
+          "price": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "NOT_STARTED",
+          "known": false,
+          "pairs": 0,
+          "price": null
+        }
+      }
+    },
+    "geckoterminal": {
+      "control": {
+        "known": true,
+        "price": "0.9964702507",
+        "coingeckoCoinId": "usd-coin"
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        }
+      }
+    },
+    "coingecko": {
+      "control": {
+        "known": true,
+        "coinId": "usd-coin",
+        "price": "0.999717"
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        }
+      }
+    },
+    "raydium": {
+      "control": {
+        "known": true,
+        "price": "1"
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "NOT_STARTED",
+          "known": false,
+          "price": null
+        }
+      }
+    },
+    "solflareTokenList": {
+      "control": {
+        "known": true,
+        "verified": true
+      },
+      "queryWorks": true,
+      "tokens": {
+        "USDV": {
+          "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+          "state": "NOT_STARTED",
+          "known": false,
+          "verified": null
+        },
+        "TRC": {
+          "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+          "state": "NOT_STARTED",
+          "known": false,
+          "verified": null
+        }
+      }
+    }
+  },
+  "notQueried": {
+    "coinmarketcap": "API exige chave; sem consulta pública por endereço",
+    "birdeye": "API exige chave",
+    "solscan": "API exige chave; a página pública bloqueia leitura automática",
+    "okxWeb3": "sem consulta pública sem credencial",
+    "phantom": "sem API pública; só o teste dentro da carteira comprova"
+  }
+}

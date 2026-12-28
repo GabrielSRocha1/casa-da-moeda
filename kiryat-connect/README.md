@@ -4,7 +4,8 @@ API pública, **só de leitura**, dos dados oficiais dos tokens emitidos pela Ki
 carteiras. Desenho: [docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md](../docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md).
 
 > Estado em 2026-12-28: **Fases 3 (registro), 4 (motores de dados) e 5 (API pública) implementadas e testadas
-> localmente. Não publicado.** A publicação na VPS é da Fase 8 e depende de autorização.
+> localmente. Não publicado.** Fase 6 (integrações externas): matriz em
+> [docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md](../docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md); nenhuma submissão feita. A publicação na VPS é da Fase 8 e depende de autorização.
 
 ## O que o serviço faz hoje
 
@@ -38,6 +39,7 @@ O cliente de rede recusa qualquer método que não seja de leitura. O único seg
 | `GET /tokens/{mint}/volume`, `/transactions`, `/market-activity` | o que o Scan observou; `null` com o motivo quando não há |
 | `GET /tokens/{mint}/security`, `/authorities` | autoridades do mint, extensões Token-2022, se o programa é atualizável, regras de taxa e pausa |
 | `GET /tokens/{mint}/identity` | nome, símbolo, logo e site declarados no Ident, metadado da rede e situação do emissor |
+| `GET /tokens/{mint}/supply/circulating`, `/supply/total` | só o número (JSON válido e texto puro), para o endereço de supply que agregadores pedem; `503` sem leitura da rede |
 | `GET /tokens/{mint}/price/history` | leituras guardadas pelo serviço (`from`, `to`, `limit`); começa quando o serviço entra no ar |
 | `GET /market/prices` | preço do contrato, resgate, cobertura, circulante e reserva de vários tokens, numa leitura só |
 | `GET /market/overview` | contagem de tokens, cobertura abaixo de 100% e soma das reservas por moeda |
@@ -102,7 +104,8 @@ varredura passou da validade. Só `GET`, `HEAD` e `OPTIONS` são aceitos.
 Sem dependências. Node 20 ou mais novo.
 
 ```bash
-npm test                                   # 50 testes, sem rede
+npm test                                   # 51 testes, sem rede
+node scripts/external-recognition.js USDV=<mint>   # Fase 6: o que as APIs públicas de fora respondem hoje (só consulta)
 npm run openapi                            # regrava docs/openapi.json (obrigatório ao mudar rotas; um teste confere)
 KIRYAT_CONNECT_RPC_URLS=https://api.mainnet-beta.solana.com \
 KIRYAT_CONNECT_IDENT_URL=https://ident.kiryatbit.com \

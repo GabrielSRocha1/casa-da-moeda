@@ -150,3 +150,6 @@ O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_P
 | Fase 5: serviço ao vivo, mainnet | `node src/main.js` local com arquivo de chaves e limite 12 | `market/prices`, `market/overview`, `price/history` (1 ponto gravado), `identity`, `docs` e `openapi.json`: 200; 429 com `Retry-After` ao passar do limite; chave errada: 401 |
 | Máscara de carteira: Ident, suíte completa | `cd kiryat-identity-trust && node --test test/*.test.js` | 219/219 depois da mudança; `test/api.test.js` com o teste novo 28/28 |
 | Máscara de carteira: Global Connect | `node --test` (4 arquivos) | 50/50 |
+| Fase 6: suíte do Global Connect | `node --test` (4 arquivos) | 51/51 |
+| Fase 6: supply em um número, mainnet | serviço local, `supply/circulating` e `supply/total` do USDV | `1.96` e `18000000000000`; igual à rota `circulation` |
+| Fase 6: levantamento externo | `node scripts/external-recognition.js USDV=… TRC=…` | controle (USDC) reconhecido nas 6 consultas; USDV e TRC só na Jupiter (`INDEXED`), sem preço |

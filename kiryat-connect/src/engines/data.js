@@ -90,6 +90,15 @@ export function createDataService(o) {
       });
     },
 
+    /**
+     * Um número só, para os formulários de agregadores que pedem um endereço de supply (Fase 6). Vem da mesma leitura
+     * da rede das rotas `supply` e `circulation`; sem leitura não há número (503), nunca um valor de reserva.
+     */
+    async supplyFigure(t, which) {
+      const c = context(), s = await chain(t, c);
+      return { amount: units(which === 'total' ? s.supply : s.circulating, s.decimals), stale: c.sources.some((x) => x.state === 'stale'), asOf: c.sources[0]?.asOf ?? null };
+    },
+
     async supply(t, only) {
       const c = context(), s = await chain(t, c);
       const circulating = {

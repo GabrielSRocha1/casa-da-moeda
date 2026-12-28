@@ -235,7 +235,7 @@ test('OpenAPI: arquivo publicado é o que o servidor serve; toda rota documentad
     for (const r of ROUTES) {
       const got = await s.call(r.path.replace('{mint}', v.mint));
       assert.equal(got.res.status, 200, r.path);
-      assert.match(got.res.headers.get('content-type'), new RegExp(r.type === 'application/json-plain' ? 'application/json' : r.type.replace('/', '\\/')), r.path);
+      assert.match(got.res.headers.get('content-type'), new RegExp(r.type.startsWith('application/json-') ? 'application/json' : r.type.replace('/', '\\/')), r.path);
     }
     // rotas de dados do servidor que não estão na tabela de documentação
     const { default: source } = await import('node:fs').then((fs) => ({ default: fs.readFileSync(new URL('../src/api/server.js', import.meta.url), 'utf8') }));
@@ -264,4 +264,31 @@ test('configuração da fase 5: limites, proxy, chaves e histórico', () => {
   const d = loadConfig({ ...base, KIRYAT_CONNECT_DATA_FILE: '/var/lib/kiryat-connect/registry.json', KIRYAT_CONNECT_TRUST_PROXY: '1', KIRYAT_CONNECT_RATE_LIMIT: '120' });
   assert.deepEqual([d.trustProxy, d.anonymousLimit, path.basename(d.historyFile), path.dirname(d.historyFile) === path.normalize(path.dirname(d.dataFile))], [true, 120, 'price-history.jsonl', true]);
   for (const bad of [{ KIRYAT_CONNECT_TRUST_PROXY: 'sim' }, { KIRYAT_CONNECT_RATE_LIMIT: '0' }, { KIRYAT_CONNECT_KEY_RATE_LIMIT: 'x' }, { KIRYAT_CONNECT_PUBLIC_URL: 'http://api.exemplo.test' }]) assert.throws(() => loadConfig({ ...base, ...bad }));
+});
+
+test('supply em um número: mesmo valor da rota completa, JSON e texto, sem número quando a rede falha', async () => {
+  const v = vaultToken('s6'), s = await setup([v]);
+  try {
+    const full = (await s.call(`/v1/tokens/${v.mint}/supply`)).body.data;
+    for (const [route, want] of [['circulating', full.circulating.amount], ['total', full.totalSupply.amount]]) {
+      const j = await s.call(`/v1/tokens/${v.mint}/supply/${route}`);
+      assert.equal(j.res.status, 200); assert.match(j.res.headers.get('content-type'), /^application\/json/);
+      assert.equal(j.text, want, 'o corpo é só o número, igual ao da rota completa'); assert.match(j.text, /^\d+(\.\d+)?$/);
+      assert.equal(String(JSON.parse(j.text)), String(Number(want)), 'é JSON válido');
+      assert.equal(j.res.headers.get('x-kiryat-stale'), '0'); assert.ok(j.res.headers.get('x-kiryat-as-of'));
+      const t = await s.call(`/v1/tokens/${v.mint}/supply/${route}?format=text`);
+      assert.match(t.res.headers.get('content-type'), /^text\/plain/); assert.equal(t.text, want);
+    }
+    assert.notEqual(full.circulating.amount, full.totalSupply.amount, 'o teste distingue os dois números');
+    assert.equal((await s.call(`/v1/tokens/${v.mint}/supply/circulating?format=xml`)).res.status, 400);
+    assert.equal((await s.call(`/v1/tokens/${addr('x')}/supply/total`)).res.status, 404);
+    assert.equal((await s.call(`/v1/tokens/${v.mint}/supply/max`)).res.status, 404);
+  } finally { await s.close(); }
+  // token registrado, mas sem nenhuma leitura da rede possível: 503 com erro, nunca um número
+  const w = vaultToken('s7'), s2 = await setup([w]);
+  try {
+    s2.rpc.state.fail = true;
+    const r = await s2.call(`/v1/tokens/${w.mint}/supply/circulating`);
+    assert.equal(r.res.status, 503); assert.equal(r.body.error.code, 'ONCHAIN_UNAVAILABLE');
+  } finally { await s2.close(); }
 });

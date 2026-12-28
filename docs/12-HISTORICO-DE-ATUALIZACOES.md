@@ -8,6 +8,17 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Connect: Fase 6 (Exchange Integration)
+- **Autorização:** o responsável pediu o commit da Fase 5 (`77e363c`, sem push) e autorizou a Fase 6.
+- **Arquivos novos:** `docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md` (matriz, adaptadores, processos de submissão, decisões), `kiryat-connect/scripts/external-recognition.js` (levantamento só de consulta, com o USDC como controle), `integracao/evidencias/reconhecimento-externo-global-connect-2026-12-28.json`.
+- **Arquivos alterados:** `kiryat-connect/src/engines/data.js` (`supplyFigure`), `src/api/server.js` e `src/api/openapi.js` (rotas `supply/circulating` e `supply/total`), `docs/openapi.json`, `test/public.test.js`, `README.md`; `DOCUMENTACAO.md`, `CHANGELOG.md`, `docs/09-TESTES.md`.
+- **Pesquisa:** documentação oficial das nove plataformas do prompt, mais Solflare, lida em 28/12/2026. Páginas de suporte da CoinMarketCap e a base de conhecimento da Solscan recusaram a leitura (HTTP 403): o que veio delas está marcado como não confirmado.
+- **Achado principal:** nenhuma plataforma documenta aceitar preço ou reserva servidos pelo emissor. O único dado do emissor pedido por API é o endereço de supply (CoinGecko). Por isso só esse adaptador foi escrito; APIs de mercado nos padrões CoinGecko, CoinMarketCap e GeckoTerminal não foram escritas, porque o cofre não foi aceito como mercado por nenhuma delas.
+- **Observado:** o supply total do USDV na rede é 18.000.000.000.000 e o circulante é 1,96; um agregador que use o supply total mostrará avaliação diluída de 18 trilhões de dólares.
+- **Testes executados:** `node --test` (4 arquivos) → 51/51 (na primeira rodada 50/51: o teste de OpenAPI não conhecia o tipo de conteúdo novo; ajustado no teste). Ao vivo, mainnet, serviço local: `supply/circulating` do USDV devolveu `1.96` (igual à rota `circulation`), `supply/total` devolveu `18000000000000`, `?format=text` em texto puro. Levantamento externo: seis consultas, todas com o controle (USDC) reconhecido.
+- **Não feito:** nenhuma submissão, conta ou pagamento. Estado dos tokens em CoinMarketCap, Birdeye, Solscan, OKX Web3 e dentro das carteiras não verificado.
+- **Pendente:** autorização para a Fase 7 (painel e alertas).
+
 ## 2026-12-28 — Carteira administradora mascarada (Ident e Global Connect)
 - **Pedido do responsável:** deixar a carteira com letras do meio visíveis, no máximo 6, ocultando o início e o fim; depois commit e Fase 6.
 - **Ident (código alterado por pedido expresso):** novo `kiryat-identity-trust/src/core/mask.js`; `src/api/http.js` aplica a máscara em toda resposta de rota pública, sobre uma cópia (o armazenamento não é tocado); `src/manifest.js` grava a forma mascarada nos manifestos novos; `test/api.test.js` com teste novo; `docs/KIRYAT_PUBLIC_API.md`.

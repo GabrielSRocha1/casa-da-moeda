@@ -1,4 +1,5 @@
 // Infraestrutura HTTP sem dependências: roteador, rate limit, cache com ETag, paginação, parsing seguro, CORS.
+import { maskWallets } from '../core/mask.js';
 import http from 'node:http';
 import { KiryatError, err } from '../core/errors.js';
 import { sha256Hex, randomId, timingSafeEqualStr } from '../core/crypto.js';
@@ -167,7 +168,8 @@ export function createHttp({ routes, k, options = {} }) {
       if (route.service && method !== 'GET' && method !== 'HEAD') k.audit.record({ actor: user.id, action: 'service.call', target: route.path, ip, details: { method, scope: route.scope ?? null, status, jti: user.jti } });
       let res;
       if (out.raw !== undefined) res = { status, headers: { 'content-type': out.contentType ?? 'text/plain; charset=utf-8', ...(out.headers ?? {}) }, body: out.raw };
-      else res = json(status, out.body, out.headers);
+      // respostas públicas: carteiras de emissores saem mascaradas (documentos assinados ficam como foram assinados)
+      else res = json(status, route.public ? maskWallets(out.body, k.issuers.list().flatMap((i) => (i.wallets ?? []).map((w) => w.address))) : out.body, out.headers);
 
       if (route.public) {
         res.headers['access-control-allow-origin'] = cfg.corsOrigin;

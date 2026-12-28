@@ -62,7 +62,8 @@ docs/
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)
 AUDIT.md / DECISIONS.md        Registros da fase inicial (contexto histórico)
 kiryat-identity-trust/README.md  Kiryat Identity & Trust (registro oficial de tokens; servidor residente)
-kiryat-connect/README.md       Kiryat Global Connect (API pública só de leitura; Fase 3: registro de tokens; não publicado)
+kiryat-connect/README.md       Kiryat Global Connect (API pública só de leitura; fases 3 a 5; não publicado)
+kiryat-connect/docs/openapi.json   especificação OpenAPI 3.1 do Global Connect
 kiryat-scan/README.md          Kiryat Scan (explorador somente leitura; projeto Vercel separado)
 backend/README.md · mastter-factory/README.md · backed-token-factory/README.md
 ```

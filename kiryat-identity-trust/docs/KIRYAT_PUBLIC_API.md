@@ -21,3 +21,14 @@ Base `/api/v1`. OpenAPI 3.1 em `/api/v1/openapi.json` (gerado da mesma tabela de
 
 ## Mapeamento para o Explorer
 Rotas do Explorer podem delegar para `/api/v1/tokens/{rede}/{endereço}/…` ou montar este serviço sob `basePath`. Integração real: **pendente**.
+
+## Carteiras do emissor nas rotas públicas (2026-12-28)
+
+Por decisão do responsável, o endereço das carteiras cadastradas de um emissor sai **mascarado** em toda resposta pública:
+no máximo 6 caracteres do meio, com o começo e o fim ocultos (exemplo: `***8W8UVz***`). Vale para qualquer campo em que o
+endereço apareça (`issuer.wallets`, `issuerAddress`, histórico de autoridades, verificação de contrato).
+
+- O endereço completo continua no armazenamento, no painel administrativo e nas rotas de serviço autenticadas.
+- Manifestos novos são assinados já com o valor mascarado. Manifestos publicados antes desta data não são alterados na
+  saída (mudar o conteúdo invalidaria a assinatura): para tirar o endereço completo deles, publique um manifesto novo.
+- A máscara vale só para esta API. O endereço continua público na própria rede.

@@ -1,5 +1,6 @@
 // MÓDULO 4 — Identidade criptográfica: manifestos assinados (Ed25519), versionados, com revogação.
 // A chave privada fica fora do registro (Signer injetado: arquivo/KMS). O registro guarda apenas chaves PÚBLICAS.
+import { maskAddress } from './core/mask.js';
 import { err, assert } from './core/errors.js';
 import { canonicalize, sha256Hex, randomId, verifySignature, keyIdOf } from './core/crypto.js';
 
@@ -56,7 +57,8 @@ export class ManifestService {
         legalCertification: i.legalCertification,
         authorizedNetworks: i.authorizedNetworks,
         domains: i.officialDomains.filter((d) => d.verification.status === 'verified').map((d) => ({ domain: d.domain, method: d.verification.method, verifiedAt: d.verification.verifiedAt })),
-        wallets: i.wallets.map((w) => ({ network: w.network, address: w.address, status: w.verification.status, method: w.verification.method })),
+        // manifestos novos já nascem com a carteira mascarada: o que é assinado é o que o público pode ver
+        wallets: i.wallets.map((w) => ({ network: w.network, address: maskAddress(w.address), status: w.verification.status, method: w.verification.method })),
         publicKeys: i.publicKeys.filter((k) => k.status === 'active').map((k) => ({ keyId: k.keyId, publicKeyPem: k.publicKeyPem })),
       },
     };
@@ -70,7 +72,7 @@ export class ManifestService {
       token: {
         tokenId: t.tokenId, name: t.name, symbol: t.symbol, network: t.network, networkId: t.networkId, chainId: t.chainId,
         address: t.address, decimals: t.decimals, standard: t.standard, totalSupplyRaw: t.totalSupplyRaw,
-        issuerAddress: t.issuerAddress, website: t.website, status: t.status,
+        issuerAddress: t.issuerAddress ? maskAddress(t.issuerAddress) : null, website: t.website, status: t.status,
       },
       metadata: t.metadata ? { sha256: t.metadata.sha256, uris: t.metadata.uris, version: t.metadata.version } : null,
       // Cada endereço carrega o seu estado: apenas "verified" significa verificado de fato.

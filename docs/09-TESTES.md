@@ -146,3 +146,7 @@ O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_P
 | Correções pós-Fase 4: Global Connect | `node --test test/registry.test.js test/api.test.js test/engines.test.js` | 38/38 (teste novo: nenhum endereço administrador em nenhuma rota) |
 | Correções pós-Fase 4: Scan `global-price` | `node --test tests/global-price.test.ts` | 6/6 |
 | Correções pós-Fase 4: Scan, suíte completa | `node --test tests/*.test.ts` | 657/658; a única falha foi o teste que compara `docs/openapi.json` com o servidor, rodado antes de regerar o arquivo; depois de `scripts/export-openapi.ts`, o arquivo desse teste passou inteiro |
+| Fase 5: suíte completa do Global Connect | `node --test test/registry.test.js test/api.test.js test/engines.test.js test/public.test.js` | 50/50 |
+| Fase 5: serviço ao vivo, mainnet | `node src/main.js` local com arquivo de chaves e limite 12 | `market/prices`, `market/overview`, `price/history` (1 ponto gravado), `identity`, `docs` e `openapi.json`: 200; 429 com `Retry-After` ao passar do limite; chave errada: 401 |
+| Máscara de carteira: Ident, suíte completa | `cd kiryat-identity-trust && node --test test/*.test.js` | 219/219 depois da mudança; `test/api.test.js` com o teste novo 28/28 |
+| Máscara de carteira: Global Connect | `node --test` (4 arquivos) | 50/50 |

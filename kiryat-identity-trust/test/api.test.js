@@ -457,3 +457,37 @@ test('Arquivos publicados: sem destino de pasta configurado a rota /files não e
   const c = client(setup());
   assert.equal((await c.get('/files/' + 'a'.repeat(64) + '.json')).status, 404);
 });
+
+test('carteira do emissor: pública só com 6 caracteres do meio; completa no painel; manifesto novo assinado já mascarado', async () => {
+  const { maskAddress, maskWallets } = await import('../src/core/mask.js');
+  // a máscara em si: no máximo 6 caracteres, nenhum do começo nem do fim
+  const sample = 'ERAo8vLcLykhkFoRJM38W8UVzr4c52byam2Xe6epfncs';
+  assert.equal(maskAddress(sample), '***8W8UVz***');
+  assert.ok(!maskAddress(sample).includes(sample.slice(0, 4)) && !maskAddress(sample).includes(sample.slice(-4)));
+  assert.equal(maskAddress('curto'), '***');
+  const original = { a: sample, nota: 'controlado por ' + sample, manifest: { w: sample }, lista: [sample, 7, null] };
+  assert.deepEqual(maskWallets(original, [sample]), { a: '***8W8UVz***', nota: 'controlado por ***8W8UVz***', manifest: { w: sample }, lista: ['***8W8UVz***', 7, null] });
+  assert.equal(original.a, sample, 'o objeto original (do armazenamento) não é alterado');
+
+  const ctx = setup();
+  const { key, wallet, issuer } = await verifiedTokenViaCtx(ctx);
+  ctx.k.manifests.publishToken(key, ACTOR);
+  const c = client(ctx), masked = maskAddress(wallet.address);
+  let all = '';
+  for (const s of ['', '/identity', '/price', '/liquidity', '/reserves', '/history', '/manifest']) {
+    const r = await c.get(`/api/v1/tokens/${pathOf(key)}${s}`);
+    assert.equal(r.status, 200, s); all += r.raw;
+  }
+  all += (await c.get(`/api/v1/issuers/${issuer.id}`)).raw + (await c.get('/api/v1/tokens')).raw + (await c.get('/api/v1/tokens/verified')).raw;
+  assert.ok(!all.includes(wallet.address), 'endereço completo da carteira do emissor em rota pública');
+  assert.ok(all.includes(masked), 'a forma mascarada aparece');
+  const id = (await c.get(`/api/v1/tokens/${pathOf(key)}/identity`)).json;
+  assert.equal(id.issuer.wallets[0].address, masked); assert.equal(id.issuer.wallets[0].verification.status, 'verified');
+  // manifesto: assinado sobre o valor mascarado, e a assinatura confere
+  assert.equal(id.manifest.manifest.issuer.wallets[0].address, masked); assert.equal(id.manifest.manifest.token.issuerAddress, masked);
+  assert.equal(id.manifest.verification.valid, true);
+  // o endereço completo continua onde é necessário: armazenamento e painel administrativo
+  assert.equal(ctx.k.issuers.get(issuer.id).wallets[0].address, wallet.address);
+  const adm = await c.admin('admin');
+  assert.equal((await adm.call('GET', `/issuers/${issuer.id}`)).json.wallets[0].address, wallet.address);
+});

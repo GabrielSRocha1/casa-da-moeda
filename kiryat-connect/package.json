@@ -8,6 +8,8 @@
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test --test-reporter=spec test/*.test.js",
-    "discover": "node scripts/discover.js"
+    "discover": "node scripts/discover.js",
+    "openapi": "node scripts/export-openapi.js",
+    "new-key": "node scripts/new-api-key.js"
   }
 }

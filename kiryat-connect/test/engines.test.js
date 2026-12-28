@@ -9,7 +9,7 @@ import { createStore } from '../src/registry/store.js';
 import { createRegistryService } from '../src/registry/service.js';
 import { createApp } from '../src/api/server.js';
 import { UPGRADEABLE_LOADER, decodeMintExtensions } from '../src/solana/layouts.js';
-import { addressToBytes } from '../src/solana/keys.js';
+import { addressToBytes, maskAddress } from '../src/solana/keys.js';
 import { PROGRAM, addr, fakeRpc, issuerPoolToken, mintAccount, tokenAccount, vaultToken } from './fixtures.js';
 
 const E9 = 1_000_000_000n;
@@ -308,12 +308,12 @@ test('API de segurança: autoridades e regras como estão na rede, nos dois cami
     assert.ok(sec.meta.unavailable.some((u) => u.field === 'contract.upgradeable'));
     assert.equal(sec.data.score, undefined, 'não há nota de risco');
     const au = (await s.call(v.mint + '/authorities')).body.data;
-    assert.deepEqual([au.mint, au.pool, au.programUpgradeable], [addr('emite'), { hasAdmin: true, adminTransferPending: false }, null]);
+    assert.deepEqual([au.mint, au.pool, au.programUpgradeable], [addr('emite'), { hasAdmin: true, admin: maskAddress(addr('vault-authority')), adminTransferPending: false }, null]);
   } finally { await s.close(); }
   const p = issuerPoolToken('p8'), s2 = await api(p);
   try {
     const sec = (await s2.call(p.mint + '/security')).body.data;
-    assert.deepEqual(sec.authorities.pool, { hasPauseAuthority: true, hasFeeAuthority: true, feeAuthorityTransferPending: false });
+    assert.deepEqual(sec.authorities.pool, { hasPauseAuthority: true, pauseAuthority: maskAddress(addr('pause-authority')), hasFeeAuthority: true, feeAuthority: maskAddress(addr('fee-authority')), feeAuthorityTransferPending: false });
     assert.deepEqual([sec.token.standard, sec.rules.buyFeeBps, sec.rules.sellFeeBps, sec.authorities.pool.pause], ['token-2022', 100, 0, undefined]);
     const liq = (await s2.call(p.mint + '/liquidity')).body.data.issuance;
     assert.deepEqual([liq.model, liq.buy.feeBps, liq.sellBack.feeBps], ['issuer_pool', 100, 0]);
@@ -334,7 +334,7 @@ test('API de dados: mint desconhecido não gera chamada de rede; escrita é recu
   } finally { await s.close(); }
 });
 
-test('API: endereço de carteira administradora não aparece em nenhuma rota; o fato de existir, sim', async () => {
+test('API: carteira administradora só aparece mascarada (6 caracteres do meio); o endereço completo em nenhuma rota', async () => {
   const dataAddr = addr('programdata-oculto'), upgrade = addr('carteira-de-atualizacao');
   for (const tok of [vaultToken('h1'), issuerPoolToken('h2')]) {
     const s = await api(tok);
@@ -350,7 +350,9 @@ test('API: endereço de carteira administradora não aparece em nenhuma rota; o 
       for (const h of hidden) assert.ok(texts.every((t) => !t.includes(h)), 'endereço administrador vazou');
       const sec = (await s.call(tok.mint + '/security')).body.data;
       assert.equal(sec.contract.upgradeable, true, 'o fato de o programa ser atualizável continua publicado');
-      assert.equal(sec.contract.upgradeAuthority, undefined);
+      assert.equal(sec.contract.upgradeAuthority, maskAddress(upgrade));
+      assert.match(sec.contract.upgradeAuthority, /^\*\*\*[1-9A-HJ-NP-Za-km-z]{6}\*\*\*$/);
+      assert.ok(!upgrade.startsWith(sec.contract.upgradeAuthority.slice(3, 9)) && !upgrade.endsWith(sec.contract.upgradeAuthority.slice(3, 9)), 'nem o começo nem o fim');
       assert.equal(Object.values(sec.authorities.pool).some((v) => v === true), true);
       assert.equal((await s.call(tok.mint + '/authorities')).body.data.programUpgradeable, true);
     } finally { await s.close(); }

@@ -8,6 +8,26 @@
 
 ---
 
+## 2026-12-28 — Carteira administradora mascarada (Ident e Global Connect)
+- **Pedido do responsável:** deixar a carteira com letras do meio visíveis, no máximo 6, ocultando o início e o fim; depois commit e Fase 6.
+- **Ident (código alterado por pedido expresso):** novo `kiryat-identity-trust/src/core/mask.js`; `src/api/http.js` aplica a máscara em toda resposta de rota pública, sobre uma cópia (o armazenamento não é tocado); `src/manifest.js` grava a forma mascarada nos manifestos novos; `test/api.test.js` com teste novo; `docs/KIRYAT_PUBLIC_API.md`.
+- **Global Connect:** `src/solana/keys.js` (`maskAddress`), `src/engines/data.js` (`security`, `authorities`), `src/api/openapi.js`, `docs/openapi.json`, `test/engines.test.js`, `README.md`.
+- **Onde o endereço aparecia no Ident (conferido por HTTP em produção):** rota do token (7 campos: `issuerAddress`, histórico de autoridades, verificação de contrato), `identity`, `issuers/{id}` e o manifesto assinado da TRC.
+- **Limite da máscara:** manifestos já publicados não são alterados na saída, porque isso invalidaria a assinatura. O manifesto atual da TRC continua com o endereço completo até ser publicado um novo.
+- **Testes executados:** Ident `node --test test/*.test.js` → 219/219 depois da mudança; `test/api.test.js` com o teste novo → 28/28. Global Connect → 50/50.
+- **Scan em produção:** o responsável informou que atualizou; a conferência por HTTP mostrou `global-price` ainda sem `reserveAmount` e `reserveUsd` 4,900000. Causa provável: o `git pull` na VPS foi feito enquanto o push da correção ainda estava travado nesta máquina (só chegou ao GitHub depois). Repetir o `git pull` e o reinício.
+- **Não verificado:** produção do Ident (depende de `git pull` e reinício na VPS).
+
+## 2026-12-28 — Kiryat Global Connect: Fase 5 (Public API)
+- **Autorização:** o responsável pediu commit e push da Fase 4 e das correções (`c6e0678`) e autorizou a Fase 5.
+- **Arquivos novos:** `kiryat-connect/src/api/limits.js` (limite, chaves, IP do cliente), `src/api/openapi.js` (tabela de rotas, OpenAPI, página de documentação), `src/engines/history.js`, `scripts/export-openapi.js`, `scripts/new-api-key.js`, `docs/openapi.json`, `test/public.test.js`.
+- **Arquivos alterados:** `kiryat-connect/src/api/server.js` (reescrito: limite, chaves, rotas novas, registro de acesso, tempos-limite do servidor), `src/engines/data.js` (identidade, histórico, lote, visão geral), `src/engines/onchain.js` (`readMany`: vários tokens num pedido), `src/config.js`, `src/main.js`, `package.json`, `README.md`; `deploy/vps/connect.env.example`, `deploy/vps/README.md`, `docs/06-CONFIGURACOES.md`, `docs/09-TESTES.md`, `DOCUMENTACAO.md`, `CHANGELOG.md`.
+- **Decisões de implementação:** a chave de parceiro só muda o limite, porque a API inteira é pública e de leitura; chave inválida dá 401 em vez de cair para anônimo; atrás do proxy vale o último endereço de `x-forwarded-for`; o histórico só grava leitura real (dado antigo nunca vira ponto) e começa na data em que o serviço sobe; o lote não publica o valor declarado pelo emissor; `identity` repassa só campos públicos do emissor, sem endereços de carteira; a página de documentação não tem script nem recurso externo.
+- **Testes executados:** `node --test` com os quatro arquivos → 50/50 (na primeira rodada 48/50: um defeito real, a resposta em lote não marcava `stale` quando outro token estava indisponível, corrigido no código; e um teste que comparava caminhos no formato do Windows, corrigido no teste). Ao vivo, mainnet: `market/prices` (USDV e TRC), `market/overview` (6,86 USDC de reserva para 6,86 de recompra total), `price/history` (1 ponto gravado em arquivo), `identity`, `docs` e `openapi.json` responderam 200; com limite 12, o 13º pedido deu 429 com `Retry-After`; chave errada deu 401.
+- **Observado, sem alteração:** o Kiryat Ident publica, na rota pública de identidade, a carteira verificada do emissor ("Carteira do Contrato"), que é a mesma carteira administradora ocultada no Global Connect. O Global Connect não repassa esse campo; a rota do Ident continua mostrando.
+- **Não verificado / não feito:** chave válida ao vivo (só em teste automatizado); comportamento atrás do Traefik real (`KIRYAT_CONNECT_TRUST_PROXY`); carga; execução na VPS. A rota `GET /tokens/{mint}` continua devolvendo os dados de registro, sem agregar as demais rotas.
+- **Pendente:** autorização para a Fase 6 (matriz de integração com corretoras, agregadores e carteiras).
+
 ## 2026-12-28 — Correções após a Fase 4 (Scan, Global Connect, Ident)
 - **Pedido do responsável:** corrigir o texto de resgate do Ident; ocultar a carteira administradora; corrigir a regra do caminho emissor + pool; corrigir a diferença de reserva dentro do Scan.
 - **Scan (código alterado por pedido expresso):** `kiryat-scan/src/price/global-price.ts` (campo novo `reserveAmount`; `reserveUsd` só pela cotação, vinda de `UniversalApi.reserves`; no feed `reserveUsd` → `reserveAmount`), `scripts/app.ts` (ligação da cotação), `src/scan/ui/registry.js` (cartão), `src/scan/server.ts` (descrição), `docs/openapi.json` (regerado), `docs/API-UNIVERSAL.md`, `tests/global-price.test.ts` (ajustado + 1 teste novo). Falha na cotação não derruba a leitura da rede: `reserveUsd` fica `null`.

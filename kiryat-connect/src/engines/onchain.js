@@ -17,10 +17,13 @@ export function createOnchainEngine(o) {
   const cache = new Map(), inflight = new Map();
   let program = null;
 
+  const wantedOf = (t) => [t.contracts.pool, t.mint, t.contracts.lockedTokenVault, t.contracts.reserveVault, ...(t.contracts.feeVault ? [t.contracts.feeVault] : [])];
   async function load(t) {
+    const { slot, accounts } = await o.rpc.accounts(wantedOf(t));
+    return build(t, slot, accounts);
+  }
+  function build(t, slot, accounts) {
     const k = t.contracts;
-    const wanted = [k.pool, t.mint, k.lockedTokenVault, k.reserveVault, ...(k.feeVault ? [k.feeVault] : [])];
-    const { slot, accounts } = await o.rpc.accounts(wanted);
     const [poolAcc, mintAcc, lockedAcc, reserveAcc, feeAcc] = accounts;
     if (!poolAcc || poolAcc.owner !== o.program) throw fail('POOL_ACCOUNT_INVALID');
     const state = t.emissionPath === 'vault' ? decodeVaultPool(poolAcc.data) : decodePoolState(poolAcc.data);
@@ -80,6 +83,35 @@ export function createOnchainEngine(o) {
     }
   }
 
+  /**
+   * Vários tokens de uma vez: todas as contas que faltam vão num pedido só (em blocos de 100), no mesmo slot.
+   * Devolve, na ordem, o mesmo formato de `read`.
+   */
+  async function readMany(tokens) {
+    const t0 = now().getTime();
+    const need = tokens.filter((t) => { const hit = cache.get(t.mint); return !hit || t0 - hit.at >= ttlMs; });
+    let failure = null;
+    if (need.length) {
+      try {
+        const lists = need.map(wantedOf);
+        const { slot, accounts } = await o.rpc.accounts(lists.flat());
+        let i = 0;
+        for (const [n, t] of need.entries()) {
+          const slice = accounts.slice(i, i + lists[n].length); i += lists[n].length;
+          try { cache.set(t.mint, { snapshot: build(t, slot, slice), at: now().getTime() }); }
+          catch (err) { cache.delete(t.mint); (failure ??= new Map()).set(t.mint, err?.code ?? 'ONCHAIN_READ_FAILED'); }
+        }
+      } catch (err) { failure = err?.code ?? 'ONCHAIN_READ_FAILED'; }
+    }
+    return tokens.map((t) => {
+      const hit = cache.get(t.mint), age = hit ? now().getTime() - hit.at : Infinity;
+      if (hit && age < ttlMs) return { state: 'ok', snapshot: hit.snapshot };
+      const reason = failure instanceof Map ? failure.get(t.mint) : failure;
+      if (hit && typeof failure === 'string' && age < staleMs) return { state: 'stale', snapshot: hit.snapshot, reason };
+      return { state: 'unavailable', snapshot: null, reason: reason ?? 'ONCHAIN_READ_FAILED' };
+    });
+  }
+
   /** Quem pode atualizar o programa da plataforma. { state, upgradeable, upgradeAuthority, lastDeploySlot } */
   async function programInfo() {
     if (program && now().getTime() - program.at < programTtlMs) return program.value;
@@ -104,5 +136,5 @@ export function createOnchainEngine(o) {
     }
   }
 
-  return { read, programInfo };
+  return { read, readMany, programInfo };
 }

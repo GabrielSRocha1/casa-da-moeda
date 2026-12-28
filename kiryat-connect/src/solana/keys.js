@@ -83,3 +83,14 @@ export function findProgramAddress(seeds, programId) {
   }
   throw new Error('nenhum bump válido');
 }
+
+/**
+ * Forma pública de uma carteira administradora (decisão do responsável, 2026-12-28): no máximo 6 caracteres do MEIO
+ * do endereço, com o começo e o fim ocultos. Mesma regra do Kiryat Ident. null continua null.
+ */
+export function maskAddress(address) {
+  if (address == null) return null;
+  if (typeof address !== 'string' || address.length < 14) return '***';
+  const mid = Math.floor(address.length / 2);
+  return '***' + address.slice(mid - 3, mid + 3) + '***';
+}

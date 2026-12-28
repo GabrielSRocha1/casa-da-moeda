@@ -1,0 +1,2942 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kiryat Global Connect",
+    "version": "1",
+    "description": "API pública, somente de leitura, dos dados oficiais dos tokens emitidos pela Kiryat Bit na Solana: registro, identidade, preço de referência, supply, reservas, liquidez, atividade de mercado e segurança.\n\nSó aceita GET. Não assina transação, não recebe chave privada e não altera nenhum dado.\n\nTodo número foi lido na rede, calculado a partir dela, declarado pelo emissor ou observado em mercado, e a resposta diz qual. O que não pôde ser verificado vem null, com o motivo em `meta.unavailable`."
+  },
+  "servers": [
+    {
+      "url": "https://api.kiryatbit.com",
+      "description": "Solana mainnet-beta"
+    }
+  ],
+  "tags": [
+    {
+      "name": "registry",
+      "description": "Registro de tokens"
+    },
+    {
+      "name": "token",
+      "description": "Dados de um token"
+    },
+    {
+      "name": "price",
+      "description": "Preço de referência, resgate e cobertura"
+    },
+    {
+      "name": "supply",
+      "description": "Supply e circulação"
+    },
+    {
+      "name": "reserves",
+      "description": "Reservas"
+    },
+    {
+      "name": "market",
+      "description": "Liquidez e atividade de mercado"
+    },
+    {
+      "name": "security",
+      "description": "Segurança e autoridades"
+    },
+    {
+      "name": "system",
+      "description": "Serviço"
+    }
+  ],
+  "paths": {
+    "/v1/tokens": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Lista de tokens",
+        "description": "Tokens emitidos pelo programa da Kiryat Bit, detectados na rede. Qualquer pessoa pode criar um token pelo programa: use `verification=verified` para ficar só com os verificados no Kiryat Ident.",
+        "operationId": "getTokens",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho da página, 1 a 200 (padrão 50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Valor de `nextCursor` da página anterior.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Registro completo (JSON)",
+        "description": "Todos os tokens do registro num documento só.",
+        "operationId": "getRegistry",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry.csv": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Registro completo (CSV)",
+        "description": "O mesmo registro em CSV. Texto vindo da rede é neutralizado para não virar fórmula em planilha.",
+        "operationId": "getRegistryCsv",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry/mints.txt": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Lista de mints",
+        "description": "Um endereço de mint por linha.",
+        "operationId": "getRegistryMintsTxt",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}": {
+      "get": {
+        "tags": [
+          "token"
+        ],
+        "summary": "Token",
+        "description": "Dados de registro de um token: padrão, casas decimais, caminho de emissão, moeda de reserva, preço de emissão, taxas e verificação.",
+        "operationId": "getTokensMint",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/identity": {
+      "get": {
+        "tags": [
+          "token"
+        ],
+        "summary": "Identidade",
+        "description": "Nome, símbolo, logo e site declarados no Kiryat Ident, metadado gravado na rede e situação do emissor. Verificação técnica; não é certificação jurídica.",
+        "operationId": "getTokensMintIdentity",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/contracts": {
+      "get": {
+        "tags": [
+          "token"
+        ],
+        "summary": "Contratos",
+        "description": "Programa, conta do cofre, contas de tokens e de reserva, conferidas contra os endereços derivados do programa.",
+        "operationId": "getTokensMintContracts",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/price": {
+      "get": {
+        "tags": [
+          "price"
+        ],
+        "summary": "Preço",
+        "description": "Valor declarado pelo emissor (`issuer_reference_price`), valor líquido de resgate, preço que o contrato pratica, cobertura e preço de mercado. Saem sempre juntos; são grandezas diferentes e nenhuma garante as outras. Sem leitura da rede a rota responde 503.",
+        "operationId": "getTokensMintPrice",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/price/history": {
+      "get": {
+        "tags": [
+          "price"
+        ],
+        "summary": "Histórico de preço",
+        "description": "Leituras da rede guardadas por este serviço, da mais nova para a mais velha. Começa quando o serviço entrou no ar; nenhum ponto é estimado.",
+        "operationId": "getTokensMintPriceHistory",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Início (data e hora ISO 8601).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Fim (data e hora ISO 8601).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho da página, 1 a 1000 (padrão 200).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 200
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/market/prices": {
+      "get": {
+        "tags": [
+          "price"
+        ],
+        "summary": "Preços em lote",
+        "description": "Preço do contrato, resgate líquido, cobertura, circulante e reserva de vários tokens, numa leitura só da rede. Na moeda de reserva de cada token; não é preço de mercado.",
+        "operationId": "getMarketPrices",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho da página, 1 a 100 (padrão 50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Valor de `nextCursor` da página anterior.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/market/overview": {
+      "get": {
+        "tags": [
+          "price"
+        ],
+        "summary": "Visão geral",
+        "description": "Quantidade de tokens por verificação e caminho, tokens com cobertura abaixo de 100% e soma das reservas por moeda de reserva (sem conversão para dólar).",
+        "operationId": "getMarketOverview",
+        "parameters": [
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Só tokens neste estado de verificação no Kiryat Ident. Quem integra deve usar `verified`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified",
+                "unavailable"
+              ]
+            }
+          },
+          {
+            "name": "emissionPath",
+            "in": "query",
+            "description": "Só tokens deste caminho de emissão.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "vault",
+                "issuer_pool"
+              ]
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/supply": {
+      "get": {
+        "tags": [
+          "supply"
+        ],
+        "summary": "Supply",
+        "description": "Supply total, estoque guardado no contrato e circulante, lidos na rede, com conferência contra o Kiryat Scan.",
+        "operationId": "getTokensMintSupply",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/circulation": {
+      "get": {
+        "tags": [
+          "supply"
+        ],
+        "summary": "Circulante",
+        "description": "Só o circulante, com o método e as limitações.",
+        "operationId": "getTokensMintCirculation",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/reserves": {
+      "get": {
+        "tags": [
+          "reserves"
+        ],
+        "summary": "Reservas",
+        "description": "Saldo da conta de reserva na rede, cobertura e situação do relatório de reservas. Não inclui reserva fora da rede.",
+        "operationId": "getTokensMintReserves",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/proof-of-reserves": {
+      "get": {
+        "tags": [
+          "reserves"
+        ],
+        "summary": "Relatório de reservas",
+        "description": "Relatório publicado e assinado pelo emissor no Kiryat Ident. Sem relatório, `report` vem null.",
+        "operationId": "getTokensMintProofOfReserves",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/liquidity": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Liquidez",
+        "description": "Compra e recompra pelo contrato do emissor e liquidez de negociação em pools conferidos pelo Kiryat Scan. São coisas diferentes.",
+        "operationId": "getTokensMintLiquidity",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/pools": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Pools",
+        "description": "Pool de emissão (contrato) e pools de negociação conferidos pelo Kiryat Scan.",
+        "operationId": "getTokensMintPools",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/volume": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Volume",
+        "description": "Volume de 24 horas observado pelo Kiryat Scan. `null` com o motivo quando não há negociação conferida.",
+        "operationId": "getTokensMintVolume",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/transactions": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Transações",
+        "description": "Primeira página do índice de transações do Kiryat Scan. `available: false` quando o token não é indexado.",
+        "operationId": "getTokensMintTransactions",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/market-activity": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Atividade de mercado",
+        "description": "Estado do mercado, preço de mercado, volume e disponibilidade de negociações, num resumo.",
+        "operationId": "getTokensMintMarketActivity",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/security": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Segurança",
+        "description": "Fatos lidos na rede: autoridades do mint, extensões Token-2022, se o programa é atualizável, regras de taxa e pausa. Não é auditoria nem nota de risco. Carteiras administradoras aparecem mascaradas (6 caracteres do meio do endereço).",
+        "operationId": "getTokensMintSecurity",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tokens/{mint}/authorities": {
+      "get": {
+        "tags": [
+          "security"
+        ],
+        "summary": "Autoridades",
+        "description": "Autoridades de emissão e de congelamento do mint e presença de administradores do contrato.",
+        "operationId": "getTokensMintAuthorities",
+        "parameters": [
+          {
+            "name": "mint",
+            "in": "path",
+            "required": true,
+            "description": "Endereço do mint do token na Solana (base58).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Token fora do registro: não foi emitido pelo programa da Kiryat Bit nesta rede.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura da rede indisponível. Nenhum valor é publicado sem ela.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/system/status": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Estado do serviço",
+        "description": "Estado do registro, da última varredura e de cada fonte.",
+        "operationId": "getSystemStatus",
+        "parameters": [],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "OpenAPI",
+        "description": "Esta especificação.",
+        "operationId": "getOpenapiJson",
+        "parameters": [],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docs": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Documentação",
+        "description": "Página de documentação.",
+        "operationId": "getDocs",
+        "parameters": [],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Saúde",
+        "description": "O processo está no ar.",
+        "operationId": "getHealth",
+        "parameters": [],
+        "security": [
+          {},
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resposta.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Pedidos permitidos por minuto para este cliente.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Pedidos restantes na janela atual.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Segundos até a janela recomeçar.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave de API inválida. Sem chave o acesso é anônimo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido. Veja o cabeçalho Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Opcional. Nenhuma rota exige chave. Uma chave válida tem limite de uso próprio; uma chave inválida é recusada com 401."
+      }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Conteúdo da rota. Valores e quantidades em texto decimal. Campos com valor trazem `origin`: onchain, computed, declared, observed ou contract_source."
+          },
+          "token": {
+            "type": "object",
+            "properties": {
+              "network": {
+                "type": "string"
+              },
+              "cluster": {
+                "type": "string"
+              },
+              "mint": {
+                "type": "string"
+              },
+              "emissionPath": {
+                "type": "string",
+                "enum": [
+                  "vault",
+                  "issuer_pool"
+                ]
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "generatedAt",
+              "stale",
+              "sources"
+            ],
+            "properties": {
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "verification": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "unverified",
+                  "unavailable"
+                ]
+              },
+              "stale": {
+                "type": "boolean",
+                "description": "true quando alguma fonte respondeu com dado antigo."
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              },
+              "unavailable": {
+                "type": "array",
+                "description": "Campos que vieram null, com o motivo. Nenhum valor é inventado para preenchê-los.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "slot": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "stale",
+              "partial",
+              "unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}

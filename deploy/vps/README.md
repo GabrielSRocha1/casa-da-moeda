@@ -26,8 +26,8 @@ Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de 
 
 ## Kiryat Global Connect (api.kiryatbit.com)
 
-**Não executado.** Preparado em 2026-12-28 (Fase 3); a publicação é da Fase 8 e depende de autorização. Antes da
-Fase 5 o serviço não tem limite de uso: não expor na internet.
+**Não executado.** Preparado em 2026-12-28; a publicação é da Fase 8 e depende de autorização. Desde a Fase 5 o
+serviço tem limite de uso por IP e chaves de parceiro (`KIRYAT_CONNECT_TRUST_PROXY=1` atrás do Traefik).
 
 | Serviço | Porta local | Domínio | Dados |
 |---|---|---|---|
@@ -42,7 +42,7 @@ sudo -u kiryat test -r /var/lib/kiryat-connect/helius.key && echo legivel     # 
 cp /opt/kiryat/repo/deploy/vps/kiryat-connect.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now kiryat-connect
 curl -s http://127.0.0.1:8792/v1/system/status        # registry.state "ok", tokens 2
-cp /opt/kiryat/repo/deploy/vps/traefik-kiryat-connect.yml /docker/traefik/dynamic/   # só depois do DNS e da Fase 5
+cp /opt/kiryat/repo/deploy/vps/traefik-kiryat-connect.yml /docker/traefik/dynamic/   # só na Fase 8, com o DNS pronto
 ```
 
 O serviço é só de leitura e não usa chave privada. Se não subir: `journalctl -u kiryat-connect -n 30 --no-pager`.

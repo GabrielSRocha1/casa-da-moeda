@@ -1,6 +1,7 @@
 // Configuração por variáveis de ambiente. Só NOMES aparecem na documentação; nenhum valor é impresso.
 // O serviço não usa chave privada, seed nem credencial de escrita: o único segredo é a chave do provedor de RPC.
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { isAddress } from './solana/keys.js';
 
 export const CLUSTERS = {
@@ -41,6 +42,7 @@ export function loadConfig(env = process.env) {
     if (!Number.isInteger(v) || v < min || v > max) throw new Error(`${name} deve ser um inteiro de ${min} a ${max}`);
     return v;
   };
+  const flag = (name) => { const v = env[name] ?? '0'; if (v !== '0' && v !== '1') throw new Error(`${name} deve ser 0 ou 1`); return v === '1'; };
   const origin = (name) => (env[name] ? httpsOrLocal(name, env[name]).origin : null);
   return {
     cluster, program, genesis: known.genesis, endpoints,
@@ -48,5 +50,12 @@ export function loadConfig(env = process.env) {
     dataFile: env.KIRYAT_CONNECT_DATA_FILE ?? null,
     scanSeconds: int('KIRYAT_CONNECT_SCAN_SECONDS', 300, 30, 86_400),
     identUrl: origin('KIRYAT_CONNECT_IDENT_URL'), scanUrl: origin('KIRYAT_CONNECT_SCAN_URL'),
+    // histórico de preço: ao lado do registro, salvo indicação em contrário
+    historyFile: env.KIRYAT_CONNECT_HISTORY_FILE ?? (env.KIRYAT_CONNECT_DATA_FILE ? path.join(path.dirname(env.KIRYAT_CONNECT_DATA_FILE), 'price-history.jsonl') : null),
+    anonymousLimit: int('KIRYAT_CONNECT_RATE_LIMIT', 60, 1, 100_000), keyLimit: int('KIRYAT_CONNECT_KEY_RATE_LIMIT', 600, 1, 100_000),
+    apiKeysFile: env.KIRYAT_CONNECT_API_KEYS_FILE ?? null,
+    // só ligar atrás do proxy: faz o serviço confiar no último endereço de x-forwarded-for
+    trustProxy: flag('KIRYAT_CONNECT_TRUST_PROXY'),
+    publicUrl: origin('KIRYAT_CONNECT_PUBLIC_URL') ?? 'https://api.kiryatbit.com',
   };
 }

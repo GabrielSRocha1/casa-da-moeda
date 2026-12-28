@@ -3,8 +3,8 @@
 API pública, **só de leitura**, dos dados oficiais dos tokens emitidos pela Kiryat Bit, para corretoras, agregadores e
 carteiras. Desenho: [docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md](../docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md).
 
-> Estado em 2026-12-28: **Fases 3 (registro de tokens) e 4 (motores de dados) implementadas e testadas localmente.
-> Não publicado.** Limite de uso, chaves de parceiro, OpenAPI, histórico de preço e rotas em lote são da Fase 5.
+> Estado em 2026-12-28: **Fases 3 (registro), 4 (motores de dados) e 5 (API pública) implementadas e testadas
+> localmente. Não publicado.** A publicação na VPS é da Fase 8 e depende de autorização.
 
 ## O que o serviço faz hoje
 
@@ -37,6 +37,11 @@ O cliente de rede recusa qualquer método que não seja de leitura. O único seg
 | `GET /tokens/{mint}/liquidity`, `/pools` | compra e recompra pelo contrato; pools de negociação conferidos pelo Scan |
 | `GET /tokens/{mint}/volume`, `/transactions`, `/market-activity` | o que o Scan observou; `null` com o motivo quando não há |
 | `GET /tokens/{mint}/security`, `/authorities` | autoridades do mint, extensões Token-2022, se o programa é atualizável, regras de taxa e pausa |
+| `GET /tokens/{mint}/identity` | nome, símbolo, logo e site declarados no Ident, metadado da rede e situação do emissor |
+| `GET /tokens/{mint}/price/history` | leituras guardadas pelo serviço (`from`, `to`, `limit`); começa quando o serviço entra no ar |
+| `GET /market/prices` | preço do contrato, resgate, cobertura, circulante e reserva de vários tokens, numa leitura só |
+| `GET /market/overview` | contagem de tokens, cobertura abaixo de 100% e soma das reservas por moeda |
+| `GET /openapi.json`, `GET /docs` | especificação OpenAPI 3.1 e página de documentação (HTML estático, sem script) |
 | `GET /registry` | registro completo em JSON |
 | `GET /registry.csv` | o mesmo em CSV |
 | `GET /registry/mints.txt` | um mint por linha |
@@ -45,6 +50,18 @@ O cliente de rede recusa qualquer método que não seja de leitura. O único seg
 
 Toda resposta JSON traz `meta` com o horário, a origem do dado, o slot da leitura e `stale: true` quando a última
 varredura passou da validade. Só `GET`, `HEAD` e `OPTIONS` são aceitos.
+
+### Acesso e limite de uso
+
+- Só `GET`, `HEAD` e `OPTIONS`. Nenhuma rota exige chave.
+- **Anônimo:** limite por IP (padrão 60 pedidos por minuto). Os cabeçalhos `RateLimit-Limit`, `RateLimit-Remaining` e
+  `RateLimit-Reset` mostram o saldo; acima do limite a resposta é `429` com `Retry-After`.
+- **Parceiro:** cabeçalho `x-api-key`. A chave só muda o limite (padrão 600 por minuto, ou o `limit` da chave); não
+  abre nenhum dado a mais. Chave inválida é recusada com `401`, nunca tratada como anônimo.
+- **Criar chave:** `node scripts/new-api-key.js <id> [limite]`. A chave aparece uma vez, para entregar ao parceiro; no
+  servidor fica só o SHA-256, dentro do arquivo de `KIRYAT_CONNECT_API_KEYS_FILE`. Revogar = apagar a entrada e reiniciar.
+- **Registro de acesso:** só pedidos com erro, com caminho, status e id do parceiro. Sem IP, sem chave, sem parâmetros.
+- O limite é por processo e vive na memória: reiniciar o serviço zera as janelas.
 
 ### Como ler as rotas de dados
 
@@ -75,16 +92,18 @@ varredura passou da validade. Só `GET`, `HEAD` e `OPTIONS` são aceitos.
 - **`reserve` e `issuancePrice`** são lidos de cada cofre. O serviço não presume USDC nem 1,00.
 - **`terms.sellFeeBps`**: 200 no cofre (2% fixos no contrato); 0 no caminho `issuer_pool`, onde a taxa é só na compra.
 - **`authorities.mint` / `freeze`** `null` = a autoridade não existe na rede.
-- **Carteiras administradoras:** o endereço de quem administra o contrato e de quem pode atualizar o programa não é
-  publicado por esta API (decisão do responsável, 2026-12-28). A API publica o fato: `contract.upgradeable`,
-  `authorities.pool.hasAdmin`. Esses endereços continuam públicos na própria rede.
+- **Carteiras administradoras:** quem administra o contrato e quem pode atualizar o programa aparecem mascarados:
+  no máximo 6 caracteres do meio do endereço, com o começo e o fim ocultos (decisão do responsável, 2026-12-28; mesma
+  regra do Kiryat Ident). O fato é sempre publicado (`contract.upgradeable`, `authorities.pool.hasAdmin`). Os endereços
+  completos continuam públicos na própria rede.
 
 ## Rodar
 
 Sem dependências. Node 20 ou mais novo.
 
 ```bash
-npm test                                   # 38 testes, sem rede
+npm test                                   # 50 testes, sem rede
+npm run openapi                            # regrava docs/openapi.json (obrigatório ao mudar rotas; um teste confere)
 KIRYAT_CONNECT_RPC_URLS=https://api.mainnet-beta.solana.com \
 KIRYAT_CONNECT_IDENT_URL=https://ident.kiryatbit.com \
   node scripts/discover.js --csv           # uma varredura real, sem servidor e sem gravar
@@ -105,6 +124,12 @@ PowerShell: `$env:KIRYAT_CONNECT_RPC_URLS='https://api.mainnet-beta.solana.com';
 | `KIRYAT_CONNECT_IDENT_URL` | endereço do Kiryat Ident. Sem ele todo token fica `unavailable` |
 | `KIRYAT_CONNECT_SCAN_URL` | endereço do Kiryat Scan, usado só nos links |
 | `KIRYAT_CONNECT_PROGRAM` | programa da plataforma (padrão: o da rede escolhida) |
+| `KIRYAT_CONNECT_RATE_LIMIT` | pedidos por minuto por IP sem chave (padrão 60) |
+| `KIRYAT_CONNECT_KEY_RATE_LIMIT` | padrão para chave sem limite próprio (600) |
+| `KIRYAT_CONNECT_API_KEYS_FILE` | lista JSON de chaves de parceiro (`id`, `sha256`, `limit`) |
+| `KIRYAT_CONNECT_TRUST_PROXY` | `1` atrás do Traefik: usa o último endereço de `x-forwarded-for` como IP do cliente |
+| `KIRYAT_CONNECT_HISTORY_FILE` | arquivo do histórico de preço (padrão: ao lado do registro) |
+| `KIRYAT_CONNECT_PUBLIC_URL` | endereço público que aparece no OpenAPI |
 | `HOST`, `PORT` | padrão `127.0.0.1:8792` |
 
 ## Estrutura
@@ -116,7 +141,8 @@ src/solana/rpc.js       cliente JSON-RPC, só leitura, com endpoints de reserva
 src/registry/           descoberta, registro local, consulta ao Ident, ciclo
 src/engines/            contas do contrato, leitura por token, rotas de dados
 src/sources/            leitor das APIs públicas do Scan e do Ident (só GET)
-src/api/                rotas e formato público
+src/api/                rotas, formato público, limite de uso e chaves, OpenAPI e página de documentação
+docs/openapi.json       especificação publicada (gerada por `npm run openapi`)
 ```
 
 As regras de preço e taxa vêm de `vault/math.rs` e `pool/math.rs`. Os layouts foram copiados de `backed-token-factory/programs/verum_protocol/src/vault/state.rs` e `pool/state.rs`. Se o
@@ -130,4 +156,6 @@ contrato mudar o layout, a conta deixa de ser reconhecida e é rejeitada; nenhum
 - Token-2022 com metadado dentro do próprio mint não tem o nome lido; só o metadado Metaplex é lido.
 - `/transactions` repassa só a primeira página do Scan.
 - A cotação em dólar depende do Scan; sem ele os valores saem só na moeda de reserva.
-- Limite de uso por IP, chaves de parceiro e OpenAPI são da Fase 5. Não expor na internet antes disso.
+- O histórico de preço guarda um ponto por token a cada varredura (padrão 5 minutos), até 9000 pontos por token.
+- `/market/overview` soma no máximo 1000 tokens.
+- Com `KIRYAT_CONNECT_TRUST_PROXY=1` o serviço confia no proxy da frente; ligado sem proxy, o limite por IP pode ser burlado.

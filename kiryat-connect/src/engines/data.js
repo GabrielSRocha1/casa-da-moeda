@@ -3,6 +3,8 @@
 // pelo emissor nunca aparece sem o valor de resgate e a cobertura ao lado.
 import { percent } from './economics.js';
 import { units } from '../solana/layouts.js';
+import { maskAddress } from '../solana/keys.js';
+import { verificationOf } from '../registry/identity.js';
 
 const DEC = /^-?\d{1,40}(\.\d{1,40})?$/;
 /** Texto decimal vindo de outra fonte: só passa se for mesmo um número em texto. */
@@ -16,7 +18,7 @@ export class DataError extends Error {
 }
 
 /**
- * @param {{ onchain: object, scan?: object|null, ident?: object|null }} o
+ * @param {{ onchain: object, scan?: object|null, ident?: object|null, history?: object|null }} o
  *   `scan` e `ident` são leitores criados por createUpstream; sem eles os campos correspondentes vêm null.
  */
 export function createDataService(o) {
@@ -44,6 +46,7 @@ export function createDataService(o) {
   const scanRoute = (t, c, name) => up(o.scan, 'kiryat-scan', `/api/v1/tokens/{mint}/${name}`, t.mint, c).then((b) => (b?.data && typeof b.data === 'object' ? b.data : null));
   const identRoute = (t, c, name) => up(o.ident, 'kiryat-ident', `/api/v1/tokens/solana/{mint}/${name}`, t.mint, c);
 
+  const anyStale = (reads, r) => ({ ...r, stale: r.stale || reads.some((x) => x.state === 'stale') });
   const unitOf = (t) => t.reserveAsset ?? t.contracts.reserveMint;
   const price = (scaled, s) => units(scaled, 9 + s.reserveDecimals);
   const coverage = (t, s) => ({
@@ -204,18 +207,18 @@ export function createDataService(o) {
     async security(t, only) {
       const c = context(), s = await chain(t, c);
       const a = s.authorities;
-      // Decisão do responsável (2026-12-28): o endereço das carteiras administradoras não é publicado por esta API.
-      // O que se publica é o FATO (existe administrador, o programa é atualizável), nunca escondido.
+      // Decisão do responsável (2026-12-28): carteiras administradoras saem mascaradas (6 caracteres do meio).
+      // O FATO (existe administrador, o programa é atualizável) é sempre publicado.
       const authorities = {
         mint: a.mint, freeze: a.freeze,
-        pool: s.path === 'vault' ? { hasAdmin: a.vault !== null, adminTransferPending: a.vaultPending !== null } : { hasPauseAuthority: a.pause !== null, hasFeeAuthority: a.fee !== null, feeAuthorityTransferPending: a.feePending !== null },
-        origin: 'onchain', note: 'mint e freeze: null = a autoridade não existe na rede. O endereço das carteiras administradoras do contrato não é publicado por esta API.',
+        pool: s.path === 'vault' ? { hasAdmin: a.vault !== null, admin: maskAddress(a.vault), adminTransferPending: a.vaultPending !== null } : { hasPauseAuthority: a.pause !== null, pauseAuthority: maskAddress(a.pause), hasFeeAuthority: a.fee !== null, feeAuthority: maskAddress(a.fee), feeAuthorityTransferPending: a.feePending !== null },
+        origin: 'onchain', note: 'mint e freeze: null = a autoridade não existe na rede. Carteiras administradoras do contrato aparecem mascaradas: só 6 caracteres do meio do endereço.',
       };
       const prog = await o.onchain.programInfo();
       c.sources.push({ id: 'solana-rpc', route: null, what: 'conta do programa da plataforma', asOf: null, slot: null, state: prog.state, ...(prog.reason ? { reason: prog.reason } : {}) });
-      const contract = { program: t.contracts.program, upgradeable: prog.upgradeable, lastDeploySlot: prog.lastDeploySlot, origin: prog.state === 'unavailable' ? null : 'onchain' };
+      const contract = { program: t.contracts.program, upgradeable: prog.upgradeable, upgradeAuthority: maskAddress(prog.upgradeAuthority), lastDeploySlot: prog.lastDeploySlot, origin: prog.state === 'unavailable' ? null : 'onchain' };
       if (prog.state === 'unavailable') c.miss('contract.upgradeable', prog.reason);
-      if (only === 'authorities') return done(c, { ...authorities, programUpgradeable: contract.upgradeable });
+      if (only === 'authorities') return done(c, { ...authorities, programUpgradeable: contract.upgradeable, programUpgradeAuthority: contract.upgradeAuthority });
       const ext = s.extensions, has = (name) => (ext ? ext.some((e) => e.name === name) : null);
       if (!ext) c.miss('token.extensions', 'EXTENSIONS_NOT_READABLE');
       return done(c, {
@@ -233,6 +236,78 @@ export function createDataService(o) {
         },
         note: 'Fatos lidos na rede. Não é auditoria nem nota de risco.',
       });
+    },
+
+    async identity(t) {
+      const c = context();
+      const id = await identRoute(t, c, 'identity');
+      const reg = t.identity?.state === 'registered' ? t.identity : null, meta = t.onchainMetadata;
+      const issuer = id?.issuer && typeof id.issuer === 'object' ? id.issuer : null;
+      if (!id) c.miss('issuer', 'IDENT_UNAVAILABLE');
+      return done(c, {
+        mint: t.mint, decimals: t.decimals, standard: t.standard, emissionPath: t.emissionPath, verification: verificationOf(t),
+        declared: reg ? { name: txt(reg.name, 120), symbol: txt(reg.symbol, 40), logo: reg.logo ?? null, website: reg.website ?? null, tokenId: txt(reg.tokenId, 60), status: txt(reg.status, 40), origin: 'declared', source: 'kiryat-ident' } : null,
+        onchainMetadata: meta ? { name: meta.name, symbol: meta.symbol, uri: meta.uri, origin: 'declared', note: 'Gravado na rede pelo criador do token. Não é prova de identidade.' } : null,
+        // só campos públicos de identidade do emissor; endereços de carteira do emissor não são repassados
+        issuer: issuer ? {
+          name: txt(issuer.name, 120), verification: { status: txt(issuer.verification?.status, 40), level: txt(issuer.verification?.level, 40), notice: txt(issuer.verification?.notice) },
+          legalCertification: txt(issuer.legalCertification?.status, 40),
+          officialDomains: list(issuer.officialDomains, 10).map((x) => ({ domain: txt(x?.domain, 120), status: txt(x?.verification?.status, 40) })).filter((x) => x.domain),
+          origin: 'declared', source: 'kiryat-ident',
+        } : null,
+        note: 'Verificação é do Kiryat Ident (técnica: domínio e endereços). Não é certificação jurídica nem aval regulatório.',
+      });
+    },
+
+    async priceHistory(t, q) {
+      const c = context();
+      const r = o.history ? o.history.query(t.mint, q) : { points: [], firstAt: null, total: 0 };
+      c.sources.push({ id: 'kiryat-connect-history', route: null, what: 'leituras da rede guardadas por este serviço', asOf: r.points[0]?.at ?? null, slot: r.points[0]?.slot ?? null, state: o.history ? 'ok' : 'unavailable', ...(o.history ? {} : { reason: 'HISTORY_NOT_CONFIGURED' }) });
+      if (!r.total) c.miss('points', o.history ? 'NO_HISTORY_YET' : 'HISTORY_NOT_CONFIGURED');
+      return done(c, {
+        points: r.points, count: r.points.length, order: 'newest_first', historyStartsAt: r.firstAt, origin: 'computed',
+        fields: { price: 'preço do contrato na moeda de reserva (unit)', netRedemption: 'preço menos a taxa de venda', coveragePercent: 'reserva ÷ (circulante × preço)' },
+        note: 'O histórico começa quando este serviço entrou no ar. Não há série anterior e nenhum ponto é estimado ou preenchido.',
+      });
+    },
+
+    /** Lote: preço do contrato, resgate e cobertura de vários tokens, num pedido só à rede. */
+    async marketPrices(tokens) {
+      const c = context();
+      const reads = await o.onchain.readMany(tokens);
+      const worst = reads.some((r) => r.state === 'unavailable') ? (reads.every((r) => r.state === 'unavailable') ? 'unavailable' : 'partial') : reads.some((r) => r.state === 'stale') ? 'stale' : 'ok';
+      c.sources.push({ id: 'solana-rpc', route: null, what: 'contas dos tokens lidas direto na rede', asOf: reads.find((r) => r.snapshot)?.snapshot.readAt ?? null, slot: reads.find((r) => r.snapshot)?.snapshot.slot ?? null, state: tokens.length ? worst : 'ok' });
+      const items = tokens.map((t, i) => {
+        const r = reads[i], s = r.snapshot, unit = unitOf(t);
+        const id = t.identity?.state === 'registered' ? t.identity : null;
+        const head = { mint: t.mint, symbol: txt(id?.symbol, 40) ?? t.onchainMetadata?.symbol ?? null, verification: verificationOf(t), emissionPath: t.emissionPath, state: r.state };
+        if (!s) { c.miss(t.mint, r.reason); return { ...head, vaultPrice: null, netRedemptionValue: null, coveragePercent: null, circulating: null, reserve: null, unit, slot: null, asOf: null }; }
+        return { ...head, vaultPrice: price(s.priceScaled, s), netRedemptionValue: price(s.netRedemptionScaled, s), coveragePercent: percent(s.coverageBps), circulating: units(s.circulating, s.decimals), reserve: units(s.reserve, s.reserveDecimals), unit, slot: s.slot, asOf: s.readAt };
+      });
+      // dado antigo de qualquer token marca a resposta inteira, mesmo com outro token indisponível
+      return anyStale(reads, done(c, { items, note: 'Preço do contrato na moeda de reserva de cada token (unit). Não é preço de mercado. O valor declarado pelo emissor está em /tokens/{mint}/price.' }));
+    },
+
+    async marketOverview(tokens) {
+      const c = context();
+      const reads = await o.onchain.readMany(tokens);
+      c.sources.push({ id: 'solana-rpc', route: null, what: 'contas dos tokens lidas direto na rede', asOf: reads.find((r) => r.snapshot)?.snapshot.readAt ?? null, slot: reads.find((r) => r.snapshot)?.snapshot.slot ?? null, state: reads.some((r) => !r.snapshot) ? 'partial' : reads.some((r) => r.state === 'stale') ? 'stale' : 'ok' });
+      const count = (f) => tokens.filter(f).length, by = new Map();
+      let undercovered = 0, unread = 0;
+      tokens.forEach((t, i) => {
+        const s = reads[i].snapshot;
+        if (!s) { unread++; return; }
+        if (s.coverageBps !== null && s.coverageBps < 10_000n) undercovered++;
+        const k = t.contracts.reserveMint, e = by.get(k) ?? { reserveMint: k, asset: t.reserveAsset, decimals: s.reserveDecimals, tokens: 0, reserve: 0n, required: 0n };
+        e.tokens++; e.reserve += s.reserve; e.required += s.requiredReserve; by.set(k, e);
+      });
+      if (unread) c.miss('reserves', `${unread}_TOKENS_NOT_READ`);
+      return anyStale(reads, done(c, {
+        tokens: { total: tokens.length, verified: count((t) => verificationOf(t) === 'verified'), unverified: count((t) => verificationOf(t) === 'unverified'), vault: count((t) => t.emissionPath === 'vault'), issuerPool: count((t) => t.emissionPath === 'issuer_pool') },
+        coverage: { read: tokens.length - unread, below100Percent: undercovered, origin: 'computed' },
+        reserves: [...by.values()].sort((a, b) => a.reserveMint.localeCompare(b.reserveMint)).map((e) => ({ reserveMint: e.reserveMint, asset: e.asset, tokens: e.tokens, reserve: units(e.reserve, e.decimals), requiredForFullBuyback: units(e.required, e.decimals), origin: 'onchain' })),
+        note: 'Somas por moeda de reserva, sem conversão para dólar. Tokens presentes no registro que entraram no filtro pedido.',
+      }));
     },
   };
 }

@@ -184,3 +184,12 @@ Na Vercel, `TRUST_PROXY=true` é obrigatório quando o TLS é exigido (a configu
 | `KIRYAT_PRICE_UPDATER_SECRET_KEY` | backend (Sensitive) | chave que **só paga taxa** das transações `update`; sem ela o serviço só lê |
 | `KIRYAT_GLOBAL_PRICE_PROGRAM` | Kiryat Scan | endereço do `kiryat_price` na rede do Scan (hoje não existe na mainnet) |
 | `KIRYAT_VAULT_PROGRAM` | Kiryat Scan | programa do cofre (padrão: `verum_protocol` da mainnet) |
+
+## Kiryat Global Connect (`kiryat-connect/`, Fase 3 — não publicado)
+
+Arquivo na VPS: `/etc/kiryat/connect.env` (modelo em `deploy/vps/connect.env.example`). Só nomes; nenhum valor é segredo,
+exceto o conteúdo do arquivo apontado por `KIRYAT_CONNECT_HELIUS_KEY_FILE`.
+
+`KIRYAT_CONNECT_CLUSTER` · `KIRYAT_CONNECT_HELIUS_KEY_FILE` · `KIRYAT_CONNECT_RPC_URLS` · `KIRYAT_CONNECT_DATA_FILE` ·
+`KIRYAT_CONNECT_SCAN_SECONDS` · `KIRYAT_CONNECT_IDENT_URL` · `KIRYAT_CONNECT_SCAN_URL` · `KIRYAT_CONNECT_PROGRAM` · `HOST` · `PORT`.
+Descrição de cada uma em [kiryat-connect/README.md](../kiryat-connect/README.md).

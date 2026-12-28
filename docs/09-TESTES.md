@@ -130,3 +130,12 @@ Os testes de unidade usam contas com o layout binário real e uma fonte on-chain
 | Mainnet, só leitura (2026-12-28) | `integracao/kiryat-price-mainnet.mts` (sem `--enviar`) | 9 verificações ok (rede, cofre e 2 mints); simulação e envio não exercitados: o programa não existe na mainnet |
 
 O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md) §3 e §5.
+
+## Kiryat Global Connect (2026-12-28, Fase 3)
+
+| Suíte | Comando | Resultado em 2026-12-28 |
+|---|---|---|
+| Registro e API | `cd kiryat-connect && npm test` (executado como `node --test test/registry.test.js test/api.test.js`) | 19/19 |
+| Varredura real, mainnet | `node scripts/discover.js --csv` com RPC público e Ident de produção | 2 tokens (USDV, TRC), 0 rejeitados, ambos `verified` |
+| Varredura real, devnet | idem, `KIRYAT_CONNECT_CLUSTER=devnet` | 8 tokens (7 do cofre, 1 do caminho emissor + pool), 1 conta antiga rejeitada |
+| Serviço de ponta a ponta | `node src/main.js` local contra a mainnet, 7 chamadas HTTP | respostas 200/404/405 como esperado |

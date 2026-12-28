@@ -24,6 +24,29 @@ Backup obrigatório: `/var/lib/kiryat-ident` (registro e chaves de assinatura).
 Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de `/etc/kiryat/ident.env` carregadas):
 `node scripts/add-service-client.js kiryat-scan "Kiryat Scan" tokens:read,verification:read /var/lib/kiryat-scan/ident-client.pem.pub`
 
+## Kiryat Global Connect (api.kiryatbit.com)
+
+**Não executado.** Preparado em 2026-12-28 (Fase 3); a publicação é da Fase 8 e depende de autorização. Antes da
+Fase 5 o serviço não tem limite de uso: não expor na internet.
+
+| Serviço | Porta local | Domínio | Dados |
+|---|---|---|---|
+| Kiryat Global Connect | 127.0.0.1:8792 | api.kiryatbit.com | /var/lib/kiryat-connect |
+
+```bash
+install -d -o kiryat -g kiryat -m 750 /var/lib/kiryat-connect
+install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-connect/helius.key
+nano /var/lib/kiryat-connect/helius.key        # chave PRÓPRIA deste serviço, não a do Scan
+install -m 640 -g kiryat /opt/kiryat/repo/deploy/vps/connect.env.example /etc/kiryat/connect.env
+sudo -u kiryat test -r /var/lib/kiryat-connect/helius.key && echo legivel     # conferir ANTES de ligar
+cp /opt/kiryat/repo/deploy/vps/kiryat-connect.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now kiryat-connect
+curl -s http://127.0.0.1:8792/v1/system/status        # registry.state "ok", tokens 2
+cp /opt/kiryat/repo/deploy/vps/traefik-kiryat-connect.yml /docker/traefik/dynamic/   # só depois do DNS e da Fase 5
+```
+
+O serviço é só de leitura e não usa chave privada. Se não subir: `journalctl -u kiryat-connect -n 30 --no-pager`.
+
 ## RPC da Helius no Scan
 
 A chave fica num arquivo lido pelo próprio serviço (usuário `kiryat`), por isso vai em `/var/lib/kiryat-scan/`, não em

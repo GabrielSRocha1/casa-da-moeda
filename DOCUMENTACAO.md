@@ -51,6 +51,7 @@ docs/
   PLANO_ROLLBACK.md                Como desfazer cada passo da liberação
   KIRYAT_GLOBAL_PRICE_ANALISE.md   Análise inicial e bloqueio original do Kiryat Global Price & Supply (histórico; ver KIRYAT_GLOBAL_PRICE.md)
   KIRYAT_GLOBAL_PRICE.md           Kiryat Global Price & Supply: entregas, testes, revisão de segurança e limitações (programa kiryat_price em devnet)
+  KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md  Kiryat Global Connect, Fase 2: decisões do responsável, componentes, contratos de resposta, fontes por endpoint e fases seguintes (sem código)
   KIRYAT_GLOBAL_CONNECT_AUDITORIA.md  Kiryat Global Connect, Fase 1: auditoria do que já existe contra o prompt mestre, conflitos e decisões pendentes (sem código)
   KIRYAT_PRICE_MAINNET.md          kiryat_price na mainnet: decisões, revisão interna, conferência já feita e passo a passo (preparado, não publicado)
   VERUM_WALLET_GLOBAL_PRICE.md     Guia para a Verum Wallet ler o valor pela Kiryat (NÃO implementado na carteira)
@@ -61,6 +62,7 @@ docs/
   PENDENCIAS.md                (histórico da fase inicial — parcialmente superado pelo 03)
 AUDIT.md / DECISIONS.md        Registros da fase inicial (contexto histórico)
 kiryat-identity-trust/README.md  Kiryat Identity & Trust (registro oficial de tokens; servidor residente)
+kiryat-connect/README.md       Kiryat Global Connect (API pública só de leitura; Fase 3: registro de tokens; não publicado)
 kiryat-scan/README.md          Kiryat Scan (explorador somente leitura; projeto Vercel separado)
 backend/README.md · mastter-factory/README.md · backed-token-factory/README.md
 ```

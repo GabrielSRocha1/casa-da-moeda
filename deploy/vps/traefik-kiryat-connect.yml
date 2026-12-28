@@ -1,0 +1,14 @@
+http:
+  routers:
+    kiryat-connect:
+      rule: "Host(`api.kiryatbit.com`)"
+      entryPoints:
+        - websecure
+      service: kiryat-connect
+      tls:
+        certResolver: letsencrypt
+  services:
+    kiryat-connect:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:8792"

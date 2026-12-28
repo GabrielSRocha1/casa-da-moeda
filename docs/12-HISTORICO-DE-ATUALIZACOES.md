@@ -8,6 +8,26 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Connect: Fase 3 (Token Registry)
+- **Autorização:** o responsável autorizou a Fase 3 e informou que está criando o registro DNS de `api.kiryatbit.com`.
+- **Arquivos novos:** `kiryat-connect/` (`package.json`, `README.md`, `src/solana/{keys,layouts,rpc}.js`, `src/registry/{discovery,store,identity,service}.js`, `src/api/{server,views}.js`, `src/config.js`, `src/main.js`, `scripts/discover.js`, `test/{fixtures,registry.test,api.test}.js`); `deploy/vps/kiryat-connect.service`, `traefik-kiryat-connect.yml`, `connect.env.example`.
+- **Arquivos alterados (só texto):** `deploy/vps/README.md`, `docs/06-CONFIGURACOES.md`, `docs/09-TESTES.md`, `DOCUMENTACAO.md`, `CHANGELOG.md`. Nenhum código de Scan, Ident, backend, frontend ou contrato foi tocado.
+- **Decisões de implementação:** JavaScript puro sem dependências (padrão do Ident), para não exigir instalação nem build; base58, teste de curva ed25519 e endereços derivados escritos no próprio módulo e conferidos contra os endereços reais do cofre do USDV; cliente RPC com lista fechada de métodos de leitura; chave do provedor só em cabeçalho; gravação atômica do registro; texto vindo da rede neutralizado no CSV.
+- **Testes executados:** `node --test test/registry.test.js test/api.test.js` → 19/19 (endereços, descoberta nos dois caminhos, 11 casos de conta falsa, registro idempotente e persistente, três estados do Ident, falha de RPC, RPC sem vazamento de URL/chave, configuração, API com filtros/paginação/CSV/métodos de escrita/dado velho). `scripts/discover.js` contra a mainnet: 2 tokens, 0 rejeitados, slot 487145802. Contra a devnet: 8 tokens (7 `vault`, 1 `issuer_pool` em Token-2022), 1 conta `Pool` de layout antigo rejeitada. `src/main.js` local contra a mainnet, 7 chamadas HTTP: 200 nas rotas, 404 para mint desconhecido, 405 para POST.
+- **Problema encontrado durante os testes:** um teste falhou por erro da própria conta sintética (dois pools compartilhando a mesma conta de tokens); corrigido no arquivo de apoio do teste, sem afrouxar a verificação.
+- **Achado de segurança:** `vault_initialize_pool` não restringe quem cria; o registro lista todo token criado pelo programa. A API marca `verification` a partir do Ident e a documentação orienta filtrar por `verified`.
+- **Não verificado / não feito:** execução na VPS; comandos de `deploy/vps/README.md`; limite de uso, chaves de parceiro e OpenAPI (Fase 5); regra de taxa na venda do caminho emissor + pool; nome de Token-2022 com metadado no próprio mint; comportamento com a Helius (testado só com RPC público).
+- **Pendente:** autorização para a Fase 4 (preço, supply, reservas, liquidez, volume e segurança).
+
+## 2026-12-28 — Kiryat Global Connect: Fase 2 (arquitetura)
+- **Entrada:** respostas do responsável às seis decisões da auditoria (registradas na seção 1 do documento novo).
+- **Entrega:** `docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md` (novo). Alterados só para registro: `CHANGELOG.md`, `DOCUMENTACAO.md` e este arquivo. Nenhum código, nenhuma mudança em produção.
+- **Desenho:** serviço `kiryat-connect/` na VPS (`127.0.0.1:8792`, `api.kiryatbit.com` via Traefik), só leitura, sem chave privada, sem dependências; repassa Scan e Ident com envelope único e origem por campo; código próprio só para enumerar tokens na rede, ler o caminho emissor + pool e guardar histórico.
+- **Verificado na rede:** `getProgramAccounts` com filtro pelo discriminador Anchor, RPC público, 2026-12-28. Mainnet `DDR4r…`: `Pool` 2, `PoolState` 0, `GlobalConfig` 0, `Config` 0. Devnet `2E4Dw…`: `Pool` 8, `PoolState` 1, `GlobalConfig` 1, `Config` 1.
+- **Leitura de código:** `verum_protocol/src/pool/state.rs`, `issuer/state.rs`, `deploy/vps/`, `package.json` do Scan e do Ident.
+- **Não verificado:** formato campo a campo das respostas a repassar; chamadas pela porta local; DNS e IP da VPS; regra de taxa na venda do caminho emissor + pool.
+- **Pendente:** autorização para a Fase 3 (Token Registry); registro DNS de `api.kiryatbit.com`, a cargo do responsável.
+
 ## 2026-12-28 — Kiryat Global Connect: Fase 1 (auditoria técnica)
 - **Pedido do responsável:** executar a Fase 1 do prompt mestre "Kiryat Global Connect" (`APIs.docx`): auditoria antes de qualquer código.
 - **Entrega:** `docs/KIRYAT_GLOBAL_CONNECT_AUDITORIA.md` (novo). Alterados só para registro: `CHANGELOG.md`, `DOCUMENTACAO.md` e este arquivo. Nenhum código, nenhuma mudança em produção.

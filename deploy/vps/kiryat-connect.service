@@ -1,0 +1,22 @@
+[Unit]
+Description=Kiryat Global Connect (API publica, so leitura)
+After=network-online.target kiryat-ident.service kiryat-scan.service
+Wants=network-online.target
+
+[Service]
+User=kiryat
+Group=kiryat
+WorkingDirectory=/opt/kiryat/repo/kiryat-connect
+EnvironmentFile=/etc/kiryat/connect.env
+ExecStart=/usr/bin/node src/main.js
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/kiryat-connect
+
+[Install]
+WantedBy=multi-user.target

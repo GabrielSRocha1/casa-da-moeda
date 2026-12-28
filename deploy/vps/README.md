@@ -24,6 +24,25 @@ Backup obrigatório: `/var/lib/kiryat-ident` (registro e chaves de assinatura).
 Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de `/etc/kiryat/ident.env` carregadas):
 `node scripts/add-service-client.js kiryat-scan "Kiryat Scan" tokens:read,verification:read /var/lib/kiryat-scan/ident-client.pem.pub`
 
+## RPC da Helius no Scan
+
+A chave fica num arquivo lido pelo próprio serviço (usuário `kiryat`), por isso vai em `/var/lib/kiryat-scan/`, não em
+`/etc/kiryat/` (lá o serviço recebeu `EACCES` e o Scan ficou em 502 — 2026-12-28). Executado na VPS em 2026-12-28.
+
+```bash
+install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-scan/helius.key
+nano /var/lib/kiryat-scan/helius.key      # só a chave
+echo 'KIRYAT_HELIUS_KEY_FILE=/var/lib/kiryat-scan/helius.key' >> /etc/kiryat/scan.env
+sudo -u kiryat test -r /var/lib/kiryat-scan/helius.key && echo legivel    # conferir ANTES de reiniciar
+systemctl restart kiryat-scan
+```
+
+Conferir: `curl -s https://scan.kiryatbit.com/api/v1/providers/external` → `helius` na lista de provedores com
+`"auth":"key-configured"` e fora de `notConfigured`. Se o Scan não subir: `journalctl -u kiryat-scan -n 30 --no-pager`.
+
+No Ident o RPC é `KIRYAT_RPC_SOLANA` em `/etc/kiryat/ident.env` (URLs separadas por vírgula, com fallback). Em 2026-12-28 o
+responsável confirmou que está na Helius; nenhuma rota pública mostra o RPC em uso, então conferir é ler o arquivo na VPS.
+
 ## Armazenamento dos metadados do Ident (dois destinos)
 
 O painel (Metadados → "Gerar e publicar logo + JSON") grava o logo e o JSON em dois destinos. Variáveis em

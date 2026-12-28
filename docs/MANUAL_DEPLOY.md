@@ -107,6 +107,6 @@ Segue o procedimento de [07-DEPLOY §5](07-DEPLOY.md). O que é específico da i
 - [ ] Staging provisionado e teste real da seção 4 completo, com evidência.
 - [ ] Achados de [RELATORIO_SEGURANCA.md](RELATORIO_SEGURANCA.md) tratados ou aceitos por escrito.
 - [ ] Backup do banco de produção feito e restauração conferida.
-- [ ] RPC dedicado contratado, ou limite do RPC público aceito.
+- [x] RPC dedicado contratado, ou limite do RPC público aceito. (Helius no Scan e no Ident desde 2026-12-28; Scan conferido por HTTP, Ident confirmado pelo responsável.)
 - [ ] Decisões pendentes do [RELATORIO_FINAL_KIRYAT.md](RELATORIO_FINAL_KIRYAT.md) respondidas.
 - [ ] Aprovação expressa do responsável.

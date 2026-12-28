@@ -11,7 +11,7 @@ Seis categorias **sempre separadas**; nenhuma é preenchida por padrão e **não
 
 **`displayPrice`** não é uma sétima grandeza: aponta qual das acima uma tela deve usar para avaliar um saldo — `marketPrice` quando existe; senão `vaultPrice` — sempre com o `kind` de origem (`market` ou `vault_policy`). Sem nenhuma das duas, é `null`. O preço do cofre nunca entra em `marketPrice`, `referencePrice` nem em `confidence`.
 
-Ligar em produção (hoje a rota responde `NO_SOURCES_CONFIGURED`): no ambiente do Ident, `KIRYAT_PRICE_SOURCES=kiryat-scan` e `KIRYAT_SCAN_URL=https://scan.kiryatbit.com`.
+Em produção: ligado desde 2026-12-24 com `KIRYAT_PRICE_SOURCES=kiryat-scan` e `KIRYAT_SCAN_URL=https://scan.kiryatbit.com` no ambiente do Ident (conferido por HTTP em 2026-12-28). Sem essas duas variáveis a rota responde `NO_SOURCES_CONFIGURED`.
 
 ## Agregação (`aggregateQuotes`)
 Descarta cotações: velhas (> 15 min), com liquidez < US$ 1.000, não-USD, do futuro, ou outliers (> 10% da mediana com ≥ 3 fontes). Cada cotação guarda fonte, horário, metodologia, pool e liquidez. Confiança: `none` / `low` / `medium` / `high`.

@@ -50,3 +50,7 @@ venda (`VAULT_SELL_FEE_BPS = 200`), então **nenhum feed de cofre fica `COVERED`
 3. Decidir `open_updates` (ver relatório, limitação 2).
 4. Revisão de segurança independente do programa.
 5. Autorização expressa do responsável para o deploy.
+
+Preparação feita em 2026-12-28 (decisões do responsável, revisão interna, conferência dos cofres na mainnet e passo a
+passo): [docs/KIRYAT_PRICE_MAINNET.md](../docs/KIRYAT_PRICE_MAINNET.md). Script: `integracao/kiryat-price-mainnet.mts`
+(sem `--enviar` só lê e simula).

@@ -8,6 +8,17 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Price: mainnet preparada (nada publicado)
+- **Pedido do responsável:** analisar a configuração do `kiryat_price` e fazer as etapas para a mainnet, frontend e backend.
+- **Estado encontrado (conferido):** programa `4eVCgn…63hc` executável na devnet e inexistente na mainnet (`getAccountInfo` → `null`); Scan em produção com `source: kiryat-scan-onchain`, `feed: null`, `feedProgramConfigured: false`; `www.kiryatbit.com/v1/tokens` → 404 (Global Data API desligada). Nenhuma página do frontend consome o feed.
+- **Bloqueios para publicar daqui:** a máquina usada não tem WSL, toolchain 4.4.2, chave do programa nem carteira com SOL. Deploy on-chain é do responsável (regra 17).
+- **Decisões do responsável:** só preparar; autoridade = carteira fria dele; revisão interna antes do deploy; sem atualizador por enquanto.
+- **Revisão de segurança (interna):** leitura integral de `lib.rs` e `compute.rs`. Nenhum achado que impeça. Riscos residuais registrados em `docs/KIRYAT_PRICE_MAINNET.md` §2 (programa do cofre imutável na configuração; upgrade authority controla o feed; layout e taxa do cofre são constantes; reserva = saldo inteiro da conta; `update` aberto; feed vence sem atualizador; programa imutável antes da configuração). `cargo test` e build **não executados** nesta data.
+- **Arquivos novos:** `integracao/kiryat-price-mainnet.mts`, `docs/KIRYAT_PRICE_MAINNET.md`. **Alterados (só texto):** `kiryat-price/README.md`, `DOCUMENTACAO.md`, `docs/09-TESTES.md`, `CHANGELOG.md`. Nenhum código de backend, Scan, frontend ou programa foi alterado.
+- **Testes executados:** `KIRYAT_MAINNET_RPC=https://api.mainnet-beta.solana.com KIRYAT_PRICE_PROGRAM_ID=4eVC… node --import tsx ../integracao/kiryat-price-mainnet.mts` (em `backend/`) → 9 verificações ok, saída 0; USDV: circulante 1960000, reserva 1960000, 100%, `UNVERIFIED`/`REDEMPTION_NOT_ONE_TO_ONE`; TRC: 4900000/4900000, idem. Com RPC da devnet o script recusa (saída 1). A parte que lê programa, configuração e feeds rodou contra a devnet numa cópia temporária (constantes trocadas, apagada depois): configuração e 2 feeds lidos, ok.
+- **Não executado:** simulação e envio na mainnet (o programa não existe lá); comandos de deploy do roteiro; suítes do backend e do Scan (nenhum código delas mudou).
+- **Pendente:** autorização e execução do deploy pelo responsável (etapas A a C do roteiro); atualizador; revisão independente; multisig.
+
 ## 2026-12-28 — Kiryat Scan: Helius ligada na VPS; Ident → Scan conferido
 - **Pedido do responsável:** conferir se `KIRYAT_SCAN_URL` já estava no Ident e se a RPC da Helius já estava cadastrada.
 - **Ident → Scan (já estava feito):** conferido por HTTP em `GET https://ident.kiryatbit.com/api/v1/tokens/solana/<mint>/price` para USDV e TRC: `sourcesQueried: ["kiryat-scan"]` e `vaultPrice` com `source: kiryat-scan`. `marketPrice` é `null` com `SCAN_PRICE_UNAVAILABLE`, porque o Scan responde `POOL_NOT_FOUND` (Raydium, DexScreener e Jupiter responderam; nenhum pool AMM existe). O arquivo `/etc/kiryat/ident.env` não foi lido; a conclusão vem do comportamento da rota.

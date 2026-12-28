@@ -127,5 +127,6 @@ Os testes de unidade usam contas com o layout binário real e uma fonte on-chain
 | SDK | `cd backend && npx vitest run --root ../sdk/kiryat-global-data` | 8/8 |
 | Scan | `node --test tests/global-price.test.ts` | 5/5 (suíte completa 650/650) |
 | Devnet ao vivo | `integracao/kiryat-price-devnet.mts` | 33 verificações ok |
+| Mainnet, só leitura (2026-12-28) | `integracao/kiryat-price-mainnet.mts` (sem `--enviar`) | 9 verificações ok (rede, cofre e 2 mints); simulação e envio não exercitados: o programa não existe na mainnet |
 
 O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_PRICE.md) §3 e §5.

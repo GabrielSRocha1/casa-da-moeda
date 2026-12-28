@@ -4,7 +4,7 @@ API pública, **só de leitura**, dos dados oficiais dos tokens emitidos pela Ki
 carteiras. Desenho: [docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md](../docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md).
 
 > Estado em 2026-12-28: **Fases 3 (registro), 4 (motores de dados) e 5 (API pública) implementadas e testadas
-> localmente. Não publicado.** Fase 6 (integrações externas): matriz em
+> localmente. Fase 7 (alertas e área administrativa) idem. Não publicado.** Fase 6 (integrações externas): matriz em
 > [docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md](../docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md); nenhuma submissão feita. A publicação na VPS é da Fase 8 e depende de autorização.
 
 ## O que o serviço faz hoje
@@ -65,6 +65,35 @@ varredura passou da validade. Só `GET`, `HEAD` e `OPTIONS` são aceitos.
 - **Registro de acesso:** só pedidos com erro, com caminho, status e id do parceiro. Sem IP, sem chave, sem parâmetros.
 - O limite é por processo e vive na memória: reiniciar o serviço zera as janelas.
 
+### Alertas e área administrativa (Fase 7)
+
+A cada varredura o serviço avalia o estado e mantém uma lista de alertas. Cada alerta abre quando a condição aparece,
+fica aberto enquanto ela durar e é resolvido quando some. Abertura e resolução vão para o log (`journalctl`) e para
+`alerts.jsonl`. **O serviço só observa: não corrige nada e não envia aviso para fora** (sem e-mail, sem webhook).
+
+| Alerta | Gravidade | Quando abre |
+|---|---|---|
+| `RESERVE_DIVERGENCE` | crítico | a reserva não cobre a recompra de todo o circulante; ou, no caminho emissor + pool, o saldo real é menor que o contabilizado pelo contrato |
+| `UNEXPECTED_BALANCE_CHANGE` | crítico | a reserva caiu entre duas leituras sem o circulante cair (não foi recompra). Fato pontual: fica aberto 24 h |
+| `SUPPLY_INCONSISTENT` | crítico | supply diferente de estoque + circulante (pool); ou supply que cresce depois da emissão encerrada (cofre) |
+| `CONTRACT_READ_FAILED` | atenção | a leitura das contas do token falhou |
+| `PRICE_STALE` | atenção | a última leitura boa do token passou da validade (3 varreduras) |
+| `INDEXING_FAILED` | atenção | a varredura do registro falhou ou está atrasada |
+| `API_UNAVAILABLE` | atenção | Scan ou Ident não respondem à consulta de saúde |
+
+A área administrativa mostra: tokens registrados e verificados, fontes funcionando, quantidade de consultas (por rota e
+por parceiro, desde o último reinício), situação da indexação, submissões externas, última atualização, falhas de
+sincronização, integridade das reservas e os alertas.
+
+- **Só leitura.** Não há nenhuma ação: `GET /admin/v1/overview`, `/admin/v1/alerts`, `/admin/v1/tokens` e a página `/admin`.
+- **Porta própria, sempre em `127.0.0.1`**, fora do proxy público. Acesso por túnel SSH.
+- **Chave obrigatória** no cabeçalho `x-admin-key`; no servidor fica só o SHA-256. Chave errada: 10 tentativas por minuto.
+- **Acesso registrado** no log com o id da chave e o caminho.
+- **Submissões externas** vêm de um arquivo mantido à mão (`KIRYAT_CONNECT_INTEGRATIONS_FILE`). Estado sem prova é
+  recusado ao subir. "Integrada" só conta com preço ou selo publicado pela plataforma; constar no índice não conta.
+- Quem está fora do ar não avisa: se o próprio serviço cair, nenhum alerta sai dele. A disponibilidade de
+  `api.kiryatbit.com` precisa de um monitor externo (Fase 8).
+
 ### Como ler as rotas de dados
 
 - **`meta.sources`** lista cada fonte usada, com horário, slot e estado (`ok`, `stale`, `unavailable`).
@@ -104,7 +133,7 @@ varredura passou da validade. Só `GET`, `HEAD` e `OPTIONS` são aceitos.
 Sem dependências. Node 20 ou mais novo.
 
 ```bash
-npm test                                   # 51 testes, sem rede
+npm test                                   # 65 testes, sem rede
 node scripts/external-recognition.js USDV=<mint>   # Fase 6: o que as APIs públicas de fora respondem hoje (só consulta)
 npm run openapi                            # regrava docs/openapi.json (obrigatório ao mudar rotas; um teste confere)
 KIRYAT_CONNECT_RPC_URLS=https://api.mainnet-beta.solana.com \
@@ -133,6 +162,9 @@ PowerShell: `$env:KIRYAT_CONNECT_RPC_URLS='https://api.mainnet-beta.solana.com';
 | `KIRYAT_CONNECT_TRUST_PROXY` | `1` atrás do Traefik: usa o último endereço de `x-forwarded-for` como IP do cliente |
 | `KIRYAT_CONNECT_HISTORY_FILE` | arquivo do histórico de preço (padrão: ao lado do registro) |
 | `KIRYAT_CONNECT_PUBLIC_URL` | endereço público que aparece no OpenAPI |
+| `KIRYAT_CONNECT_ADMIN_PORT`, `KIRYAT_CONNECT_ADMIN_KEYS_FILE` | área administrativa; só liga com as duas |
+| `KIRYAT_CONNECT_ALERTS_FILE` | eventos de alerta (padrão: ao lado do registro) |
+| `KIRYAT_CONNECT_INTEGRATIONS_FILE` | situação das submissões externas, mantida à mão |
 | `HOST`, `PORT` | padrão `127.0.0.1:8792` |
 
 ## Estrutura
@@ -144,6 +176,8 @@ src/solana/rpc.js       cliente JSON-RPC, só leitura, com endpoints de reserva
 src/registry/           descoberta, registro local, consulta ao Ident, ciclo
 src/engines/            contas do contrato, leitura por token, rotas de dados
 src/sources/            leitor das APIs públicas do Scan e do Ident (só GET)
+src/monitor/            alertas, contadores de consultas e situação das submissões externas
+src/admin/              área administrativa (servidor próprio em 127.0.0.1 e página estática)
 src/api/                rotas, formato público, limite de uso e chaves, OpenAPI e página de documentação
 docs/openapi.json       especificação publicada (gerada por `npm run openapi`)
 ```

@@ -44,6 +44,7 @@ export function loadConfig(env = process.env) {
   };
   const flag = (name) => { const v = env[name] ?? '0'; if (v !== '0' && v !== '1') throw new Error(`${name} deve ser 0 ou 1`); return v === '1'; };
   const origin = (name) => (env[name] ? httpsOrLocal(name, env[name]).origin : null);
+  if (!!env.KIRYAT_CONNECT_ADMIN_PORT !== !!env.KIRYAT_CONNECT_ADMIN_KEYS_FILE) throw new Error('KIRYAT_CONNECT_ADMIN_PORT e KIRYAT_CONNECT_ADMIN_KEYS_FILE devem ser definidos juntos');
   return {
     cluster, program, genesis: known.genesis, endpoints,
     host: env.HOST ?? '127.0.0.1', port: int('PORT', 8792, 1, 65535),
@@ -57,5 +58,10 @@ export function loadConfig(env = process.env) {
     // só ligar atrás do proxy: faz o serviço confiar no último endereço de x-forwarded-for
     trustProxy: flag('KIRYAT_CONNECT_TRUST_PROXY'),
     publicUrl: origin('KIRYAT_CONNECT_PUBLIC_URL') ?? 'https://api.kiryatbit.com',
+    // Fase 7. Área administrativa: só liga com porta E arquivo de chaves; escuta sempre em 127.0.0.1.
+    adminPort: env.KIRYAT_CONNECT_ADMIN_PORT ? int('KIRYAT_CONNECT_ADMIN_PORT', 0, 1, 65535) : null,
+    adminKeysFile: env.KIRYAT_CONNECT_ADMIN_KEYS_FILE ?? null,
+    alertsFile: env.KIRYAT_CONNECT_ALERTS_FILE ?? (env.KIRYAT_CONNECT_DATA_FILE ? path.join(path.dirname(env.KIRYAT_CONNECT_DATA_FILE), 'alerts.jsonl') : null),
+    integrationsFile: env.KIRYAT_CONNECT_INTEGRATIONS_FILE ?? null,
   };
 }

@@ -24,7 +24,7 @@ const bad = (message, code = 'INVALID_PARAMETER') => ({ status: 400, body: { err
 /**
  * @param {{ store: object, registry: object, rpc?: object, data?: object, upstreams?: object[], cluster: string, program: string, scanUrl?: string|null, identUrl?: string|null,
  *           maxAgeMs?: number, clock?: () => Date, anonymousLimit?: number, keyLimit?: number, apiKeys?: object[], trustProxy?: boolean, serverUrl?: string,
- *           log?: (entry: object) => void }} o
+ *           log?: (entry: object) => void, metrics?: { hit: Function } }} o
  *   `anonymousLimit`: pedidos por minuto por IP sem chave. `keyLimit`: padrão para chave sem limite próprio.
  */
 export function createApp(o) {
@@ -198,7 +198,9 @@ export function createApp(o) {
       res.destroy();
     } finally {
       // registro de acesso: sem IP, sem chave, sem parâmetros (só o caminho e quem é o parceiro, pelo id)
-      o.log?.({ event: 'request', method: req.method, path: (req.url ?? '').split('?')[0].slice(0, 200), status, ms: Date.now() - started, key: keyId });
+      const path = (req.url ?? '').split('?')[0].slice(0, 200);
+      o.metrics?.hit({ path, status, key: keyId });
+      o.log?.({ event: 'request', method: req.method, path, status, ms: Date.now() - started, key: keyId });
     }
   }
 

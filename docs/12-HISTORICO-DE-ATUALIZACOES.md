@@ -8,6 +8,16 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Connect: Fase 7 (Dashboard)
+- **Autorização:** o responsável pediu commit e push da Fase 6 (`1e2563e`, no GitHub) e autorizou a Fase 7.
+- **Arquivos novos:** `kiryat-connect/src/monitor/alerts.js`, `src/monitor/metrics.js`, `src/monitor/integrations.js`, `src/admin/server.js`, `src/admin/ui.js`, `test/monitor.test.js`; `deploy/vps/integrations.example.json`.
+- **Arquivos alterados:** `kiryat-connect/src/main.js` (monitor a cada ciclo, servidor administrativo), `src/config.js` (quatro variáveis), `src/api/server.js` (contador por pedido), `README.md`; `deploy/vps/connect.env.example`, `docs/06-CONFIGURACOES.md`, `docs/09-TESTES.md`, `DOCUMENTACAO.md`, `CHANGELOG.md`.
+- **Decisões de implementação:** a área administrativa não tem nenhuma ação (o serviço inteiro é só leitura), por isso há um único papel e não foi criado controle por função sem função a distinguir; ela fica em servidor próprio preso a `127.0.0.1`, fora do Traefik, com acesso por túnel SSH; os alertas não são enviados para fora, porque isso exigiria o serviço fazer chamadas de escrita a terceiros; a situação das submissões vem de arquivo mantido pelo responsável, e estado sem prova impede o serviço de subir; os contadores não guardam IP, chave nem endereço consultado; a página segue as cores e a tipografia do Kiryat Scan, sem tocar no painel da Kiryat Bit.
+- **Testes executados:** `node --test` com cinco arquivos → 65/65 (14 novos, cada alerta com a falha provocada: reserva reduzida, RPC fora, fonte fora, supply alterado, arquivo truncado). Teste de mutação: três defeitos injetados (limite de cobertura, condição da alteração de saldo, autenticação desligada) → 5 testes falharam; código restaurado. Ao vivo, mainnet, serviço local: sem chave 401, com chave 200, área administrativa inexistente na porta pública (404); USDV e TRC lidos com cobertura 100,00%; RPC, Scan e Ident funcionando; 0 alertas; acessos registrados com o id da chave.
+- **Página administrativa:** o navegador de automação não estava conectado; o script da página foi executado num DOM mínimo contra o serviço local e desenhou os seis indicadores e as cinco tabelas com os dados reais. Nessa conferência apareceu um defeito (a coluna "Último erro" mostrava o nome do ponto de acesso mesmo sem erro), corrigido.
+- **Não verificado / não feito:** a aparência da página num navegador de verdade; alerta real em produção; execução na VPS; aviso externo dos alertas; monitor externo de disponibilidade.
+- **Pendente:** autorização para a Fase 8 (testes e produção).
+
 ## 2026-12-28 — Kiryat Global Connect: Fase 6 (Exchange Integration)
 - **Autorização:** o responsável pediu o commit da Fase 5 (`77e363c`, sem push) e autorizou a Fase 6.
 - **Arquivos novos:** `docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md` (matriz, adaptadores, processos de submissão, decisões), `kiryat-connect/scripts/external-recognition.js` (levantamento só de consulta, com o USDC como controle), `integracao/evidencias/reconhecimento-externo-global-connect-2026-12-28.json`.

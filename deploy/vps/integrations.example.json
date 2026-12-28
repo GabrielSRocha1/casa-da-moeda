@@ -1,0 +1,18 @@
+[
+  {
+    "platform": "jupiter",
+    "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+    "state": "INDEXED",
+    "evidence": "integracao/evidencias/reconhecimento-externo-global-connect-2026-12-28.json",
+    "checkedAt": "2026-12-28T22:50:00Z",
+    "note": "Consta na Token API, sem preço e sem selo. Nenhuma submissão feita."
+  },
+  {
+    "platform": "jupiter",
+    "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+    "state": "INDEXED",
+    "evidence": "integracao/evidencias/reconhecimento-externo-global-connect-2026-12-28.json",
+    "checkedAt": "2026-12-28T22:50:00Z",
+    "note": "Consta na Token API, sem preço e sem selo. Nenhuma submissão feita."
+  }
+]

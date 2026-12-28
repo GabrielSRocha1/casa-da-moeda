@@ -56,7 +56,7 @@ test('API: token, contratos e estado do sistema', async () => {
     assert.equal(one.body.data.mint, a.mint); assert.deepEqual(one.body.meta.token, { network: 'solana', cluster: 'mainnet-beta', mint: a.mint });
     const k = (await s.call(`/v1/tokens/${a.mint}/contracts`)).body.data;
     assert.deepEqual([k.program, k.pool, k.lockedTokenVault, k.reserveVault, k.reserveMint], [PROGRAM, a.pool, a.lockedTokenVault, a.reserveVault, USDC]);
-    assert.deepEqual([k.authorities.mint, k.authorities.freeze], [null, null]); assert.equal(k.origin, 'onchain');
+    assert.deepEqual(k.authorities, { mint: null, freeze: null }); assert.equal(k.origin, 'onchain');
     const st = (await s.call('/v1/system/status')).body.data;
     assert.equal(st.readOnly, true); assert.equal(st.registry.tokens, 1); assert.equal(st.registry.state, 'ok');
     assert.equal((await s.call('/health')).body.status, 'ok');

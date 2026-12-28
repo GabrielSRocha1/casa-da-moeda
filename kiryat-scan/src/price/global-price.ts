@@ -40,7 +40,8 @@ export interface GlobalPriceFeed {
   totalSupply: string;
   lockedInPool: string;
   circulating: string;
-  reserveUsd: string | null;
+  /** Reserva gravada no feed, em unidades do ativo de reserva (USDC/USDT). Não é convertida para dólar. */
+  reserveAmount: string | null;
   coveragePercent: string | null;
   redemptionValueUsd: string | null;
   slot: number;
@@ -65,6 +66,9 @@ export interface GlobalPriceReport {
   /** Disponível para venda: travado e não congelado (zero com o cofre pausado). */
   availableForSale: string | null;
   circulating: string | null;
+  /** Saldo da conta de reserva, em unidades do ativo de reserva (`reserveAsset`). Lido na rede. */
+  reserveAmount: string | null;
+  /** O mesmo saldo em dólar, pela cotação do ativo de reserva (a mesma de /reserves). null sem cotação: nenhum ativo é presumido igual a US$ 1. */
   reserveUsd: string | null;
   reserveAsset: 'USDC' | 'USDT' | null;
   coveragePercent: string | null;
@@ -87,10 +91,12 @@ export interface GlobalPriceOptions {
   /** Mints acompanhados por este servidor: fora da lista não há consulta à rede. */
   tracked: () => string[];
   usdMints?: Record<string, 'USDC' | 'USDT'>;
+  /** Valor em dólar da reserva do cofre deste mint, pela cotação do ativo de reserva. Sem isto, `reserveUsd` fica null. */
+  reserveUsd?: (mint: string) => Promise<string | null>;
   network?: string;
 }
 
-const NOTICE = 'Valores lidos pelo Kiryat Scan direto das contas do cofre na rede. O valor de resgate só aparece com cobertura de 100% ou mais e resgate de 1 token por 1 dólar; a venda no cofre desconta taxa.';
+const NOTICE = 'Valores lidos pelo Kiryat Scan direto das contas do cofre na rede. A reserva e a cobertura são contadas no ativo de reserva; reserveUsd usa a cotação desse ativo e vem null sem cotação. O valor de resgate só aparece com cobertura de 100% ou mais e resgate de 1 token por 1 dólar; a venda no cofre desconta taxa.';
 
 export class GlobalPrice {
   private readonly o: GlobalPriceOptions;
@@ -108,7 +114,7 @@ export class GlobalPrice {
     const feedAddr = this.o.priceProgram ? pda(['feed', Buffer.from(raw)], this.o.priceProgram) : null;
     const base: GlobalPriceReport = {
       network, mint, source: 'kiryat-scan-onchain', hasVault: false, status: 'UNVERIFIED', statusReason: null, decimals: null, totalSupply: null, lockedInPool: null, availableForSale: null, circulating: null,
-      reserveUsd: null, reserveAsset: null, coveragePercent: null, redemptionValueUsd: null, sellFeeBps: null, slot: null,
+      reserveAmount: null, reserveUsd: null, reserveAsset: null, coveragePercent: null, redemptionValueUsd: null, sellFeeBps: null, slot: null,
       accounts: { mint, vault: pool, lockedTokens: tokenVault, reserve: quoteVault, reserveMint: null, vaultProgram: program, feed: feedAddr }, feed: null, feedProgramConfigured: !!this.o.priceProgram, notice: NOTICE,
     };
     if (!pool || !tokenVault || !quoteVault) return { ...base, statusReason: 'VAULT_ADDRESS_NOT_DERIVABLE' };
@@ -152,7 +158,7 @@ export class GlobalPrice {
 
     const out: GlobalPriceReport = {
       ...base, hasVault: true, slot, decimals: dec, sellFeeBps, totalSupply: units(total, dec), lockedInPool: units(lockedN, dec), availableForSale: units(frozen || paused ? 0n : lockedN, dec), circulating: units(circulating, dec),
-      accounts: { ...base.accounts, reserveMint: quoteMint }, reserveAsset: asset, reserveUsd: asset ? units(reserveN, quoteDecimals) : null,
+      accounts: { ...base.accounts, reserveMint: quoteMint }, reserveAsset: asset, reserveAmount: asset ? units(reserveN, quoteDecimals) : null,
     };
     let coverageBps: bigint | null = null;
     if (!asset) { out.status = 'UNVERIFIED'; out.statusReason = 'RESERVE_NOT_OFFICIAL_USD'; }
@@ -179,12 +185,14 @@ export class GlobalPrice {
       out.feed = {
         account: feedAddr, program: this.o.priceProgram!, status, statusReason: stale ? 'DATA_OLDER_THAN_MAX_AGE' : FEED_REASON[f[171]!] ?? null,
         totalSupply: units(u(174), f[168]!), lockedInPool: units(u(182), f[168]!), circulating: units(u(198), f[168]!),
-        reserveUsd: notUsd ? null : units(u(206), f[169]!), coveragePercent: f[173] === 1 ? units(u(214), 2) : null,
+        reserveAmount: notUsd ? null : units(u(206), f[169]!), coveragePercent: f[173] === 1 ? units(u(214), 2) : null,
         redemptionValueUsd: status === 'COVERED' && u(222) > 0n ? units(u(222) / 10_000n, 2) : null,
         slot: feedSlot, updatedAt: new Date(Number(f.readBigInt64LE(238)) * 1000).toISOString(), ageSlots: Math.max(0, slot - feedSlot), maxAgeSlots: maxAge,
         matchesScanReading: u(174) === total && u(182) === lockedN && u(198) === circulating && (notUsd || !asset || u(206) === reserveN),
       };
     }
+    // dólar: só com cotação do ativo de reserva. Falha na cotação não derruba a leitura da rede.
+    if (asset && this.o.reserveUsd) out.reserveUsd = await this.o.reserveUsd(mint).then((v) => (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v) ? v : null), () => null);
     return out;
   }
 }

@@ -68,12 +68,12 @@ test('descoberta: mint com autoridades ativas aparece como está na rede', async
   assert.deepEqual([t.authorities.mint, t.authorities.freeze], [addr('m'), addr('f')]);
 });
 
-test('descoberta: caminho emissor + pool (Token-2022) é reconhecido; taxa de venda fica sem valor', async () => {
+test('descoberta: caminho emissor + pool (Token-2022) é reconhecido; taxa só na compra', async () => {
   const p = issuerPoolToken('e', { feeBps: 250 });
   const t = (await scan(p.accounts)).tokens[0];
   assert.equal(t.emissionPath, 'issuer_pool'); assert.equal(t.standard, 'token-2022');
   assert.equal(t.contracts.feeVault, p.feeVault); assert.equal(t.issuancePrice, '1');
-  assert.deepEqual([t.terms.buyFeeBps, t.terms.sellFeeBps], [250, null]);
+  assert.deepEqual([t.terms.buyFeeBps, t.terms.sellFeeBps], [250, 0]);
 });
 
 test('descoberta: conta falsa ou incoerente é rejeitada, nunca listada', async () => {

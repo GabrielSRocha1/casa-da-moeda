@@ -2,7 +2,15 @@
 import { createServer } from 'node:http';
 import { isAddress } from '../solana/keys.js';
 import { verificationOf } from '../registry/identity.js';
+import { DataError } from '../engines/data.js';
 import { contractsView, registryCsv, tokenView } from './views.js';
+
+/** Rotas de dados por token → função do serviço de dados. */
+const DATA_ROUTES = {
+  price: (d, t) => d.price(t), supply: (d, t) => d.supply(t), circulation: (d, t) => d.supply(t, 'circulation'), reserves: (d, t) => d.reserves(t),
+  'proof-of-reserves': (d, t) => d.proofOfReserves(t), liquidity: (d, t) => d.liquidity(t), pools: (d, t) => d.pools(t), volume: (d, t) => d.volume(t),
+  transactions: (d, t) => d.transactions(t), 'market-activity': (d, t) => d.marketActivity(t), security: (d, t) => d.security(t), authorities: (d, t) => d.security(t, 'authorities'),
+};
 
 const HEADERS = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'access-control-allow-origin': '*',
@@ -10,7 +18,7 @@ const HEADERS = {
 };
 
 /**
- * @param {{ store: object, registry: object, rpc?: object, cluster: string, program: string, scanUrl?: string|null, identUrl?: string|null,
+ * @param {{ store: object, registry: object, rpc?: object, data?: object, upstreams?: object[], cluster: string, program: string, scanUrl?: string|null, identUrl?: string|null,
  *           maxAgeMs?: number, clock?: () => Date }} o
  */
 export function createApp(o) {
@@ -30,7 +38,7 @@ export function createApp(o) {
   const envelope = (data, extra = {}) => ({ data, meta: { ...registryMeta(), ...extra } });
   const notFound = (message) => ({ status: 404, body: { error: { code: 'NOT_FOUND', message } } });
 
-  function route(method, url) {
+  async function route(method, url) {
     const p = url.pathname.replace(/\/+$/, '') || '/';
     if (p === '/health') return { body: { status: 'ok', time: now().toISOString() } };
     if (p === '/v1/system/status') {
@@ -44,6 +52,7 @@ export function createApp(o) {
             discovery: o.registry.status(),
           },
           rpc: o.rpc ? o.rpc.health() : [],
+          upstreams: (o.upstreams ?? []).map((u) => u.health()),
         }),
       };
     }
@@ -74,12 +83,25 @@ export function createApp(o) {
       if (!t) return notFound('Este mint não foi emitido pelo programa da Kiryat Bit nesta rede, ou ainda não foi detectado.');
       return { body: envelope(m[2] ? contractsView(t) : tokenView(t, ctx), { token: { network: 'solana', cluster: o.cluster, mint: t.mint } }) };
     }
+    const dm = /^\/v1\/tokens\/([^/]+)\/([a-z-]+)$/.exec(p);
+    if (dm && o.data && Object.hasOwn(DATA_ROUTES, dm[2])) {
+      if (!isAddress(dm[1])) return { status: 400, body: { error: { code: 'INVALID_MINT', message: 'Endereço de mint inválido.' } } };
+      const t = o.store.get(dm[1]);
+      if (!t) return notFound('Este mint não foi emitido pelo programa da Kiryat Bit nesta rede, ou ainda não foi detectado.');
+      try {
+        const r = await DATA_ROUTES[dm[2]](o.data, t);
+        return { body: { data: r.data, token: { network: 'solana', cluster: o.cluster, mint: t.mint, emissionPath: t.emissionPath }, meta: { generatedAt: now().toISOString(), verification: verificationOf(t), stale: r.stale, sources: r.sources, unavailable: r.unavailable } } };
+      } catch (err) {
+        if (err instanceof DataError) return { status: err.status, body: { error: { code: err.code, message: err.message, ...err.extra } } };
+        throw err;
+      }
+    }
     return notFound('Rota não encontrada.');
   }
 
-  function handle(req, res) {
+  async function handle(req, res) {
     const send = (status, type, text, extra = {}) => {
-      res.writeHead(status, { ...HEADERS, 'content-type': type, 'cache-control': status === 200 ? 'public, max-age=15' : 'no-store', ...extra });
+      res.writeHead(status, { ...HEADERS, 'content-type': type, 'cache-control': status === 200 ? 'public, max-age=10' : 'no-store', ...extra });
       res.end(req.method === 'HEAD' ? undefined : text);
     };
     const json = (status, body, extra) => send(status, 'application/json; charset=utf-8', JSON.stringify(body), extra);
@@ -87,7 +109,7 @@ export function createApp(o) {
       if (req.method === 'OPTIONS') return send(204, 'text/plain', '');
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Esta API é só de leitura (GET).' } }, { allow: 'GET, HEAD, OPTIONS' });
       if ((req.url ?? '').length > 512) return json(414, { error: { code: 'URI_TOO_LONG', message: 'Endereço longo demais.' } });
-      const r = route(req.method, new URL(req.url ?? '/', 'http://local'));
+      const r = await route(req.method, new URL(req.url ?? '/', 'http://local'));
       if (r.text !== undefined) return send(r.status ?? 200, r.type, r.text, r.headers);
       return json(r.status ?? 200, r.body);
     } catch {

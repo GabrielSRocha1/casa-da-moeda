@@ -130,7 +130,7 @@ Todo token traz `emissionPath`: `vault` ou `issuer_pool`. As diferenças que a A
 | Conta de estado | `["mf_pool", mint]` | `["lp_pool", mint, reserva]` |
 | Padrão do token | SPL clássico | Token-2022 |
 | Moeda de reserva | livre na criação | lista permitida na configuração |
-| Taxa | 2% fixos, compra e venda, paga na hora | taxa de compra definida por pool (até 5%), acumulada em conta própria; regra de venda a apurar na Fase 4 |
+| Taxa | 2% fixos, compra e venda, paga na hora | taxa de compra definida por pool (até 5%), acumulada em conta própria; **venda sem taxa e sem pausa** (apurado na Fase 4 em `pool/math.rs` e `pool/instructions/swaps.rs`) |
 | Quem lê hoje | Scan, Ident, backend, `kiryat_price` | **ninguém**: leitor novo no Global Connect |
 
 O leitor do segundo caminho será escrito a partir de `pool/state.rs`, validando dono, discriminador e endereço

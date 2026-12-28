@@ -47,7 +47,7 @@ export function decodePoolState(d) {
   if (d.length < POOL_STATE_SIZE || !startsWith(d, POOL_STATE_DISCRIMINATOR)) return null;
   return {
     tokenMint: key(d, 8), reserveMint: key(d, 40), lockedTokenVault: key(d, 72), reserveVault: key(d, 104), feeVault: key(d, 136),
-    tokenDecimals: d[168], reserveDecimals: d[169], totalSupply: u64(d, 170), initialPrice: u64(d, 202), buyFeeBps: u16(d, 210),
+    tokenDecimals: d[168], reserveDecimals: d[169], totalSupply: u64(d, 170), circulatingSupply: u64(d, 178), reserveBalance: u64(d, 186), feeBalance: u64(d, 194), initialPrice: u64(d, 202), buyFeeBps: u16(d, 210),
     buyPaused: d[212] === 1, pauseAuthority: key(d, 213), feeAuthority: key(d, 245), pendingFeeAuthority: optional(key(d, 277)),
     bump: d[309], reserveVaultBump: d[310], feeVaultBump: d[311],
   };
@@ -82,6 +82,37 @@ export function decodeMetadata(d, mint) {
     return { updateAuthority: key(d, 1), name: name || null, symbol: symbol || null, uri: uri || null };
   } catch { return null; }
 }
+
+/** Extensões de um mint Token-2022 (lista TLV depois dos 165 bytes de base). Mint clássico → []. null = ilegível. */
+export const MINT_EXTENSIONS = {
+  1: 'transfer_fee', 3: 'mint_close_authority', 4: 'confidential_transfer', 6: 'default_account_state', 9: 'non_transferable',
+  10: 'interest_bearing', 12: 'permanent_delegate', 14: 'transfer_hook', 16: 'confidential_transfer_fee', 18: 'metadata_pointer',
+  19: 'token_metadata', 20: 'group_pointer', 21: 'token_group', 22: 'group_member_pointer', 23: 'token_group_member',
+};
+export function decodeMintExtensions(d) {
+  if (d.length <= 82) return [];
+  if (d.length < 166 || d[165] !== 1) return null; // 1 = conta do tipo Mint
+  const out = [];
+  let o = 166;
+  while (o + 4 <= d.length) {
+    const type = u16(d, o), len = u16(d, o + 2);
+    if (type === 0) break; // não inicializado: fim da lista
+    if (o + 4 + len > d.length) return null;
+    const body = d.subarray(o + 4, o + 4 + len), ext = { type, name: MINT_EXTENSIONS[type] ?? `unknown_${type}` };
+    const at = (p) => (body.length >= p + 32 ? optional(key(body, p)) : null);
+    if (type === 3) ext.closeAuthority = at(0);
+    if (type === 12) ext.delegate = at(0);
+    if (type === 14) { ext.authority = at(0); ext.hookProgram = at(32); }
+    out.push(ext);
+    o += 4 + len;
+  }
+  return out;
+}
+
+/** Programa atualizável: a conta do programa aponta para a conta de dados, que guarda quem pode atualizar. */
+export const UPGRADEABLE_LOADER = 'BPFLoaderUpgradeab1e11111111111111111111111';
+export const decodeProgram = (d) => (d.length >= 36 && u32(d, 0) === 2 ? { programData: key(d, 4) } : null);
+export const decodeProgramData = (d) => (d.length >= 45 && u32(d, 0) === 3 ? { lastDeploySlot: u64(d, 4), upgradeAuthority: d[12] === 1 ? key(d, 13) : null } : null);
 
 /** Inteiro em unidades mínimas → texto decimal, sem float. */
 export function units(value, decimals) {

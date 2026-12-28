@@ -1609,7 +1609,7 @@
         "tags": [
           "tokens"
         ],
-        "description": "Issued, locked in the vault, available for sale, circulating (issued minus locked), USD reserve (official USDC/USDT held by the vault), coverage (reserve / circulating, rounded down) and redemption value, read by this server from the vault accounts at one finalized slot, with the account addresses. redemptionValueUsd is \"1.00\" only with coverage of 100% or more AND a 1 token = 1 dollar redemption; otherwise it is null and status explains why (UNDERCOVERED, NO_CIRCULATION, UNVERIFIED, STALE, UNAVAILABLE). When a kiryat_price program is configured, its on-chain feed is shown next to this reading, with matchesScanReading. A field without reliable information is null — never zero and never an artificial US$ 1.",
+        "description": "Issued, locked in the vault, available for sale, circulating (issued minus locked), reserve (official USDC/USDT held by the vault: reserveAmount in units of that asset, reserveUsd by its USD quote, null without a quote), coverage (reserve / circulating, rounded down) and redemption value, read by this server from the vault accounts at one finalized slot, with the account addresses. redemptionValueUsd is \"1.00\" only with coverage of 100% or more AND a 1 token = 1 dollar redemption; otherwise it is null and status explains why (UNDERCOVERED, NO_CIRCULATION, UNVERIFIED, STALE, UNAVAILABLE). When a kiryat_price program is configured, its on-chain feed is shown next to this reading, with matchesScanReading. A field without reliable information is null — never zero and never an artificial US$ 1.",
         "parameters": [
           {
             "name": "mint",

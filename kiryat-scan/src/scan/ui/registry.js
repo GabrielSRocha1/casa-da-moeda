@@ -132,7 +132,8 @@
         ['Travado no cofre', num(d.lockedInPool)],
         ['Disponível para venda', num(d.availableForSale)],
         ['Circulante (emitido − travado)', num(d.circulating)],
-        ['Reserva em dólar', d.reserveUsd === null ? null : 'US$ ' + ui.group(d.reserveUsd) + (d.reserveAsset ? ' (' + d.reserveAsset + ')' : '')],
+        ['Reserva no cofre', d.reserveAmount === null ? null : ui.group(d.reserveAmount) + (d.reserveAsset ? ' ' + d.reserveAsset : '')],
+        ['Reserva em dólar (pela cotação)', d.reserveUsd === null ? h('span', { class: 'muted' }, 'sem cotação') : 'US$ ' + ui.group(d.reserveUsd)],
         ['Cobertura (reserva ÷ circulante)', num(d.coveragePercent, '%')],
         ['Valor de resgate', d.redemptionValueUsd === null ? h('span', { class: 'muted' }, 'não publicado') : 'US$ ' + d.redemptionValueUsd],
         ['Slot da leitura', d.slot === null ? null : ui.group(String(d.slot))],
@@ -148,7 +149,7 @@
         card.append(ui.kv([
           ['Conta do feed', addr(f.account)],
           ['Circulante no feed', num(f.circulating)],
-          ['Reserva no feed', f.reserveUsd === null ? null : 'US$ ' + ui.group(f.reserveUsd)],
+          ['Reserva no feed', f.reserveAmount === null ? null : ui.group(f.reserveAmount) + (d.reserveAsset ? ' ' + d.reserveAsset : '')],
           ['Cobertura no feed', num(f.coveragePercent, '%')],
           ['Valor de resgate no feed', f.redemptionValueUsd === null ? h('span', { class: 'muted' }, 'não publicado') : 'US$ ' + f.redemptionValueUsd],
           ['Slot do feed', ui.group(String(f.slot)) + ' (há ' + f.ageSlots + ' slots; validade ' + f.maxAgeSlots + ')']

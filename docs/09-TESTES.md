@@ -136,6 +136,13 @@ O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_P
 | Suíte | Comando | Resultado em 2026-12-28 |
 |---|---|---|
 | Registro e API | `cd kiryat-connect && npm test` (executado como `node --test test/registry.test.js test/api.test.js`) | 19/19 |
+| Fase 4: registro, API e motores de dados | `node --test test/registry.test.js test/api.test.js test/engines.test.js` | 37/37 |
+| Fase 4: teste de mutação | 3 defeitos introduzidos de propósito (filtro de número, bloqueio sem rede, taxa de venda) | 5 testes falharam, como esperado; código restaurado, 37/37 |
+| Fase 4: 12 rotas de dados ao vivo, mainnet (USDV) | `node src/main.js` local + `curl` | 200 em todas; preço 1, resgate 0,98, circulante 1,96, reserva 1,96, cobertura 100,00%: iguais ao Scan e ao Ident |
+| Fase 4: rotas de dados ao vivo, devnet | idem, `KIRYAT_CONNECT_CLUSTER=devnet` | caminho emissor + pool (Token-2022) e cofre com preço 0,001: 200, contas coerentes |
 | Varredura real, mainnet | `node scripts/discover.js --csv` com RPC público e Ident de produção | 2 tokens (USDV, TRC), 0 rejeitados, ambos `verified` |
 | Varredura real, devnet | idem, `KIRYAT_CONNECT_CLUSTER=devnet` | 8 tokens (7 do cofre, 1 do caminho emissor + pool), 1 conta antiga rejeitada |
 | Serviço de ponta a ponta | `node src/main.js` local contra a mainnet, 7 chamadas HTTP | respostas 200/404/405 como esperado |
+| Correções pós-Fase 4: Global Connect | `node --test test/registry.test.js test/api.test.js test/engines.test.js` | 38/38 (teste novo: nenhum endereço administrador em nenhuma rota) |
+| Correções pós-Fase 4: Scan `global-price` | `node --test tests/global-price.test.ts` | 6/6 |
+| Correções pós-Fase 4: Scan, suíte completa | `node --test tests/*.test.ts` | 657/658; a única falha foi o teste que compara `docs/openapi.json` com o servidor, rodado antes de regerar o arquivo; depois de `scripts/export-openapi.ts`, o arquivo desse teste passou inteiro |

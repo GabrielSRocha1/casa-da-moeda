@@ -37,7 +37,8 @@ export function contractsView(t) {
     mint: t.mint, emissionPath: t.emissionPath, tokenProgram: t.tokenProgram,
     program: t.contracts.program, pool: t.contracts.pool, lockedTokenVault: t.contracts.lockedTokenVault, reserveVault: t.contracts.reserveVault,
     feeVault: t.contracts.feeVault, reserveMint: t.contracts.reserveMint, metadata: t.contracts.metadata, otherPools: t.otherPools ?? [],
-    authorities: t.authorities, origin: 'onchain', slot: t.lastSeenSlot,
+    // só as autoridades do token; o endereço das carteiras administradoras do contrato não é publicado (decisão do responsável)
+    authorities: { mint: t.authorities.mint, freeze: t.authorities.freeze }, origin: 'onchain', slot: t.lastSeenSlot,
     note: 'Endereços lidos na rede e conferidos contra os endereços derivados do programa. Autoridade null = não existe (revogada ou nunca definida).',
   };
 }

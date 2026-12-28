@@ -197,7 +197,7 @@ export function buildScan(env: Env, extra: Partial<ScanAppOptions> = {}): BuiltS
     ...(tokenFollower ? { index: new TokenIndexQuery(tokenFollower.store), indexers: () => { const s = tokenFollower!.status(); return { finalizedSlot: s.finalizedSlot, lastError: s.lastError !== null, mints: s.mints.length }; } } : {}),
   }) : undefined;
   // Kiryat Global Price: leitura própria do cofre (e do feed, se o programa existir nesta rede). Usa os mesmos mints acompanhados.
-  const globalPrice = poolDiscovery ? new GlobalPrice({ read: (m, p) => poolDiscovery!.read(m, p), vaultProgram: env.KIRYAT_VAULT_PROGRAM ?? 'DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn', tracked: () => poolDiscovery!.tracked(), ...(env.KIRYAT_GLOBAL_PRICE_PROGRAM ? { priceProgram: env.KIRYAT_GLOBAL_PRICE_PROGRAM } : {}) }) : undefined;
+  const globalPrice = poolDiscovery ? new GlobalPrice({ read: (m, p) => poolDiscovery!.read(m, p), vaultProgram: env.KIRYAT_VAULT_PROGRAM ?? 'DDR4rGVyqjJ9FnyCiXotAMqy7icCfdwvt9s2zZTHnwqn', tracked: () => poolDiscovery!.tracked(), ...(universal ? { reserveUsd: async (m: string) => { const v = (await universal!.reserves(m)).reserveValueUsd; return typeof v === 'string' ? v : null; } } : {}), ...(env.KIRYAT_GLOBAL_PRICE_PROGRAM ? { priceProgram: env.KIRYAT_GLOBAL_PRICE_PROGRAM } : {}) }) : undefined;
   let apiKeys: ApiKeyConfig[] = [];
   if (env.KIRYAT_API_KEYS_FILE) { const raw = JSON.parse(readFileSync(env.KIRYAT_API_KEYS_FILE, 'utf8')) as unknown; if (!Array.isArray(raw)) throw new Error('KIRYAT_API_KEYS_FILE precisa ser uma lista'); apiKeys = raw as ApiKeyConfig[]; }
   const poolSyncSeconds = Math.max(60, Number(env.KIRYAT_POOL_SYNC_SECONDS ?? 300) || 300);

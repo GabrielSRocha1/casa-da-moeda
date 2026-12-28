@@ -44,8 +44,8 @@ function issuerPoolCandidate(program, acc) {
     emissionPath: 'issuer_pool', mint: p.tokenMint, pool: acc.address, state: p, derived, feeVault: p.feeVault,
     // preço inicial: unidades mínimas da reserva por token inteiro (sem escala extra)
     issuancePrice: units(p.initialPrice, p.reserveDecimals),
-    // a regra de taxa na venda deste caminho ainda não foi apurada no contrato: fica sem valor, não presumida
-    terms: { model: 'issuer_pool', buyFeeBps: p.buyFeeBps, sellFeeBps: null, phase: null, buyPaused: p.buyPaused },
+    // pool/math.rs e swaps.rs: a taxa é cobrada só na compra; a venda paga reserva × tokens ÷ circulante, sem desconto
+    terms: { model: 'issuer_pool', buyFeeBps: p.buyFeeBps, sellFeeBps: 0, phase: null, buyPaused: p.buyPaused },
     authorities: { pause: p.pauseAuthority, fee: p.feeAuthority, feePending: p.pendingFeeAuthority },
   };
 }

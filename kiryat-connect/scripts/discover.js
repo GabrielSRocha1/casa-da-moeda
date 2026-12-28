@@ -17,9 +17,9 @@ const result = await registry.cycle();
 console.log('varredura:', JSON.stringify(result));
 const app = createApp({ store, registry, rpc, cluster: cfg.cluster, program: cfg.program, scanUrl: cfg.scanUrl, identUrl: cfg.identUrl });
 const get = (p) => app.route('GET', new URL(p, 'http://local'));
-for (const t of get('/v1/registry').body.data.tokens) {
+for (const t of (await get('/v1/registry')).body.data.tokens) {
   console.log(`${t.mint}  ${t.symbol.value ?? '?'}  ${t.emissionPath}  ${t.standard}  verificação=${t.verification}  reserva=${t.reserve.asset ?? t.reserve.mint}  preço de emissão=${t.issuancePrice.value}  taxa compra/venda=${t.terms.buyFeeBps}/${t.terms.sellFeeBps}`);
 }
 console.log('rejeitados:', JSON.stringify(store.lastScan().rejectedDetail));
-if (process.argv.includes('--csv')) process.stdout.write(get('/v1/registry.csv').text);
+if (process.argv.includes('--csv')) process.stdout.write((await get('/v1/registry.csv')).text);
 if (result.error) process.exit(1);

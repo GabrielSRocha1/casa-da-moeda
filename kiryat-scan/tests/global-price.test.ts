@@ -45,7 +45,7 @@ test('Global Price: cobertura de 100% com taxa de venda → sem valor de resgate
   assert.deepEqual(s.chain.calls, ['getMultipleAccounts']);
   assert.deepEqual({ ...g, accounts: undefined, notice: undefined }, {
     network: 'solana', mint: s.mint, source: 'kiryat-scan-onchain', hasVault: true, status: 'UNVERIFIED', statusReason: 'REDEMPTION_NOT_ONE_TO_ONE', decimals: 6,
-    totalSupply: '1000.000000', lockedInPool: '900.000000', availableForSale: '900.000000', circulating: '100.000000', reserveUsd: '100.000000', reserveAsset: 'USDC', coveragePercent: '100.00',
+    totalSupply: '1000.000000', lockedInPool: '900.000000', availableForSale: '900.000000', circulating: '100.000000', reserveAmount: '100.000000', reserveUsd: null, reserveAsset: 'USDC', coveragePercent: '100.00',
     redemptionValueUsd: null, sellFeeBps: 200, slot: 9000, accounts: undefined, feed: null, feedProgramConfigured: true, notice: undefined,
   });
   assert.deepEqual(g.accounts, { mint: s.mint, vault: s.pool, lockedTokens: s.tv, reserve: s.qv, reserveMint: USDC_MINT, vaultProgram: PLATFORM, feed: s.feedAddr });
@@ -57,7 +57,7 @@ test('Global Price: abaixo de 100% (sem arredondar para cima), zero circulante, 
   g = await (async (s) => s.gp.report(s.mint))(setup({ locked: 1_000_000_000n, reserve: 0n }));
   assert.deepEqual([g.status, g.circulating, g.coveragePercent, g.redemptionValueUsd], ['NO_CIRCULATION', '0.000000', null, null]);
   g = await (async (s) => s.gp.report(s.mint))(setup({ quote: addr() }));
-  assert.deepEqual([g.status, g.statusReason, g.reserveUsd, g.coveragePercent, g.circulating], ['UNVERIFIED', 'RESERVE_NOT_OFFICIAL_USD', null, null, '100.000000']);
+  assert.deepEqual([g.status, g.statusReason, g.reserveAmount, g.reserveUsd, g.coveragePercent, g.circulating], ['UNVERIFIED', 'RESERVE_NOT_OFFICIAL_USD', null, null, null, '100.000000']);
   g = await (async (s) => s.gp.report(s.mint))(setup({ paused: true }));
   assert.deepEqual([g.availableForSale, g.lockedInPool], ['0.000000', '900.000000']);
 });
@@ -65,7 +65,7 @@ test('Global Price: abaixo de 100% (sem arredondar para cima), zero circulante, 
 test('Global Price: conta falsa no lugar do cofre não é aceita', async () => {
   let s = setup({ owner: addr() });
   let g = await s.gp.report(s.mint);
-  assert.deepEqual([g.hasVault, g.statusReason, g.circulating, g.reserveUsd], [false, 'VAULT_WRONG_OWNER', null, null]);
+  assert.deepEqual([g.hasVault, g.statusReason, g.circulating, g.reserveAmount, g.reserveUsd], [false, 'VAULT_WRONG_OWNER', null, null, null]);
   s = setup(); s.chain.tokens.get(s.qv)!.owner = addr(); // reserva controlada por outra conta
   assert.equal((await s.gp.report(s.mint)).statusReason, 'RESERVE_VAULT_INVALID');
   s = setup(); s.chain.tokens.get(s.tv)!.mint = s.KT; // conta de tokens de outro mint
@@ -80,7 +80,7 @@ test('Global Price: conta falsa no lugar do cofre não é aceita', async () => {
 test('Global Price: feed on-chain ao lado da leitura — igual, divergente, vencido e falso', async () => {
   let s = setup({ feed: {} });
   let f = (await s.gp.report(s.mint)).feed!;
-  assert.deepEqual([f.account, f.status, f.statusReason, f.circulating, f.reserveUsd, f.coveragePercent, f.redemptionValueUsd, f.slot, f.ageSlots, f.matchesScanReading], [s.feedAddr, 'UNVERIFIED', 'REDEMPTION_NOT_ONE_TO_ONE', '100.000000', '100.000000', '100.00', null, 8990, 10, true]);
+  assert.deepEqual([f.account, f.status, f.statusReason, f.circulating, f.reserveAmount, f.coveragePercent, f.redemptionValueUsd, f.slot, f.ageSlots, f.matchesScanReading], [s.feedAddr, 'UNVERIFIED', 'REDEMPTION_NOT_ONE_TO_ONE', '100.000000', '100.000000', '100.00', null, 8990, 10, true]);
   s = setup({ feed: { locked: 950_000_000n } }); // feed parado antes de uma venda
   assert.equal((await s.gp.report(s.mint)).feed!.matchesScanReading, false);
   s = setup({ feed: { slot: 8000, status: 1, reason: 0, redemption: 1_000_000n } });
@@ -119,4 +119,20 @@ test('Global Price: mint não acompanhado não gera consulta; RPC fora vira erro
   const down = await get(`/tokens/${s.mint}/global-price?x=1`);
   assert.ok(down.res.status >= 500);
   assert.ok(!down.res.body!.includes('rpc-a.test'));
+});
+
+test('Global Price: reserva em dólar só pela cotação do ativo de reserva; sem cotação fica null', async () => {
+  const s = setup();
+  const build = (reserveUsd?: (m: string) => Promise<string | null>) => new GlobalPrice({ read: (m, p) => s.d.read(m, p), vaultProgram: PLATFORM, tracked: () => s.tracked, ...(reserveUsd ? { reserveUsd } : {}) });
+  // USDC cotado a 0,9999: o saldo continua 100 USDC, o valor em dólar acompanha a cotação
+  let g = await build(async () => '99.99').report(s.mint);
+  assert.deepEqual([g.reserveAmount, g.reserveAsset, g.reserveUsd, g.coveragePercent], ['100.000000', 'USDC', '99.99', '100.00']);
+  g = await build().report(s.mint);
+  assert.deepEqual([g.reserveAmount, g.reserveUsd], ['100.000000', null]);
+  g = await build(async () => null).report(s.mint);
+  assert.equal(g.reserveUsd, null);
+  g = await build(async () => { throw new Error('cotação fora do ar'); }).report(s.mint);
+  assert.deepEqual([g.reserveAmount, g.reserveUsd, g.status], ['100.000000', null, 'UNVERIFIED']);
+  g = await build(async () => 'NaN').report(s.mint);
+  assert.equal(g.reserveUsd, null);
 });

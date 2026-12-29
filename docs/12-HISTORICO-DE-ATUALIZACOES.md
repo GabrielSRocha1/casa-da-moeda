@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-29 — Kiryat Global Connect em produção
+- **Quem executou:** o responsável, na VPS, pelo roteiro de `deploy/vps/README.md` (commit `4ef0f48`). O agente passou os comandos e conferiu de fora.
+- **Ocorrência:** depois de ligar, `systemctl is-active` respondia `activating`. Causa, lida no `journalctl`: `admin-keys.json` gravado como `"id":...,"sha256":...`, sem chaves nem colchetes. Duas tentativas de correção com comandos longos falharam porque o terminal partiu a linha colada; resolvido com `sed -i '1s/^/[{/; $s/$/}]/'` e conferência com `python3 -m json.tool`. O serviço ainda não estava exposto.
+- **Conferência de fora (só consultas):** saúde, certificado Let's Encrypt (até 29/03/2027), redirecionamento de http, documentação, 46 pedidos nas rotas documentadas (todos 200, nenhuma com o endereço completo da carteira administradora), área administrativa 404 no endereço público, `POST`/`DELETE` 405, estado do sistema (Helius em uso, Scan e Ident respondendo) e consistência 12 de 12 contra o endereço público.
+- **Arquivos alterados depois da implantação:** `kiryat-connect/src/api/limits.js` e `src/monitor/integrations.js` (mensagem de erro sem conteúdo do arquivo), `test/release.test.js` (teste do caso real), `deploy/vps/README.md` (conferência do arquivo de chaves antes de ligar e a ocorrência), `docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md` (seção 7), `kiryat-connect/README.md`, `CHANGELOG.md`, `docs/09-TESTES.md`; evidência `integracao/evidencias/consistencia-global-connect-producao-2026-12-29.json`.
+- **Testes executados:** `npm test` em `kiryat-connect` → 71/71.
+- **Não verificado:** área administrativa pelo túnel SSH; limite por IP com dois endereços; a correção do log ainda não está na VPS.
+- **Pendente (responsável):** manifesto novo da TRC e texto de resgate no painel do Ident; monitor externo de disponibilidade; canal para os alertas; `git pull` e reinício para a correção do log.
+
 ## 2026-12-28 — Kiryat Global Connect: Fase 8 (Testes e produção)
 - **Autorização:** o responsável pediu commit e push da Fase 7 (`5f40ac1`, no GitHub) e autorizou a Fase 8.
 - **Arquivos novos:** `kiryat-connect/test/release.test.js`, `kiryat-connect/scripts/consistency-check.js`, `docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md`, `integracao/evidencias/consistencia-global-connect-2026-12-28.json`.

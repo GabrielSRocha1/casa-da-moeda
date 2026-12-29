@@ -17,6 +17,10 @@ import { createApp } from '../src/api/server.js';
 import { createMonitor } from '../src/monitor/alerts.js';
 import { createRpc } from '../src/solana/rpc.js';
 import { ROUTES } from '../src/api/openapi.js';
+import { loadApiKeys } from '../src/api/limits.js';
+import { loadIntegrations } from '../src/monitor/integrations.js';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { PROGRAM, addr, fakeRpc, vaultToken, issuerPoolToken } from './fixtures.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -151,4 +155,24 @@ test('RPC: o cliente só expõe leitura e só conhece quatro métodos, todos de 
   assert.deepEqual([...new Set(sent)].sort(), ['getGenesisHash', 'getMultipleAccounts', 'getProgramAccounts', 'getSlot']);
   const allow = /READ_METHODS = new Set\(\[([^\]]+)\]\)/.exec(readFileSync(path.join(ROOT, 'src/solana/rpc.js'), 'utf8'))[1];
   assert.deepEqual(allow.replace(/['\s]/g, '').split(',').sort(), ['getGenesisHash', 'getMultipleAccounts', 'getProgramAccounts', 'getSlot']);
+});
+
+test('arquivo de chaves fora do formato: a mensagem de erro não repete o conteúdo do arquivo (caso real da implantação)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kc-keys-')), file = path.join(dir, 'k.json');
+  try {
+    // exatamente o que foi gravado na VPS em 29/12/2026: a linha sem chaves nem colchetes
+    const content = '"id":"operador","sha256":"' + 'ab'.repeat(32) + '"';
+    for (const load of [loadApiKeys, loadIntegrations]) {
+      writeFileSync(file, content);
+      let err; try { load(file); } catch (e) { err = e; }
+      assert.ok(err, 'arquivo inválido impede a subida');
+      const shown = String(err.stack ?? err.message);
+      assert.ok(!shown.includes('abab') && !shown.includes('operador'), 'nenhum trecho do arquivo na mensagem');
+      assert.match(err.message, /não é JSON válido/);
+      let missing; try { load(path.join(dir, 'nao-existe.json')); } catch (e) { missing = e; }
+      assert.match(missing.message, /não foi possível ler \(ENOENT\)/);
+    }
+    writeFileSync(file, '{"id":"operador","sha256":"' + 'ab'.repeat(32) + '"}');
+    assert.throws(() => loadApiKeys(file), /entre colchetes/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

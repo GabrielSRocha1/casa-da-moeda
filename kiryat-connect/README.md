@@ -5,7 +5,7 @@ carteiras. Desenho: [docs/KIRYAT_GLOBAL_CONNECT_ARQUITETURA.md](../docs/KIRYAT_G
 
 > Estado em 2026-12-28: **Fases 3 (registro), 4 (motores de dados) e 5 (API pública) implementadas e testadas
 > localmente. Fase 7 (alertas e área administrativa) idem. Fase 8: testes de liberação feitos
-> ([relatório](../docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md)). **Não publicado: falta implantar na VPS.** Fase 6 (integrações externas): matriz em
+> ([relatório](../docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md)). **Em produção desde 29/12/2026 (UTC): `https://api.kiryatbit.com`.** Fase 6 (integrações externas): matriz em
 > [docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md](../docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md); nenhuma submissão feita. A publicação na VPS é da Fase 8 e depende de autorização.
 
 ## O que o serviço faz hoje
@@ -134,7 +134,7 @@ sincronização, integridade das reservas e os alertas.
 Sem dependências. Node 20 ou mais novo.
 
 ```bash
-npm test                                   # 70 testes, sem rede
+npm test                                   # 71 testes, sem rede
 node scripts/consistency-check.js          # Fase 8: compara com o Scan e o Ident (só consulta); sai com 0 se tudo bate
 node scripts/external-recognition.js USDV=<mint>   # Fase 6: o que as APIs públicas de fora respondem hoje (só consulta)
 npm run openapi                            # regrava docs/openapi.json (obrigatório ao mudar rotas; um teste confere)

@@ -1,8 +1,7 @@
 # Kiryat Global Connect — Fase 8: testes e liberação
 
 - **Data:** 28/12/2026.
-- **Situação:** testado e pronto para implantar. **Não implantado.** A implantação na VPS é executada pelo responsável,
-  pelo roteiro em [deploy/vps/README.md](../deploy/vps/README.md#kiryat-global-connect-apikiryatbitcom).
+- **Situação:** **implantado em 29/12/2026 (UTC)** pelo responsável e conferido de fora (seção 7). Roteiro em [deploy/vps/README.md](../deploy/vps/README.md#kiryat-global-connect-apikiryatbitcom).
 - Tudo o que está aqui como "ao vivo" rodou num serviço local, nesta máquina, lendo a mainnet e os serviços de produção
   do Scan e do Ident. Nada rodou na VPS.
 
@@ -101,7 +100,7 @@ completo, porque foi assinado antes; some quando for publicado um manifesto novo
 | Documentação suficiente para integração | atendido: OpenAPI 3.1, página `/v1/docs`, README. **Nenhuma plataforma externa confirmou integração** (Fase 6) |
 | Sem cadastro manual por token | atendido |
 | Nenhum contrato ou módulo existente quebrado | suítes do Scan e do Ident passando; contratos não tocados |
-| **Em produção** | **não atendido: falta implantar na VPS** |
+| **Em produção** | atendido em 29/12/2026: `https://api.kiryatbit.com` (seção 7) |
 
 ## 6. Depois de implantar
 
@@ -109,3 +108,30 @@ completo, porque foi assinado antes; some quando for publicado um manifesto novo
 2. Conferir `https://api.kiryatbit.com/v1/system/status` e `/v1/docs`.
 3. Abrir a área administrativa pelo túnel e confirmar 0 alertas.
 4. Decidir o monitor externo de disponibilidade e o canal dos alertas.
+
+## 7. Implantação e conferência em produção (29/12/2026, UTC)
+
+Executada pelo responsável na VPS. Conferida de fora, desta máquina, só com consultas.
+
+| Conferência | Resultado |
+|---|---|
+| `https://api.kiryatbit.com/health` | `{"status":"ok"}` |
+| Certificado | Let's Encrypt, válido até 29/03/2027 |
+| `http://` (sem TLS) | 301 para `https://` |
+| `/v1/docs` e `/v1/openapi.json` | 200 |
+| Área administrativa pelo endereço público (`/admin`, `/admin/v1/overview`) | 404: não é pública |
+| `POST` e `DELETE` em `/v1/tokens` | 405 |
+| `/.env` | 404 |
+| Todas as rotas documentadas, para USDV e TRC | 46 pedidos, todos 200 |
+| Carteira administradora nas 46 respostas | endereço completo em nenhuma; aparece `***8W8UVz***` |
+| Limite de uso | cabeçalhos `RateLimit-*` presentes, 60 por minuto |
+| Estado | registro `ok`, 2 tokens, 2 verificados; RPC da Helius em uso, sem falhas; Scan e Ident respondendo |
+| Consistência com Scan e Ident, contra o endereço público | 12 comparações, 12 iguais ([evidência](../integracao/evidencias/consistencia-global-connect-producao-2026-12-29.json)) |
+
+**Ocorrência na implantação:** o serviço ficou cerca de 25 minutos reiniciando sem subir, antes de ser exposto, porque
+`admin-keys.json` foi gravado sem as chaves e os colchetes. Nenhum serviço público foi afetado. A mensagem de erro
+repetiu no log o conteúdo do arquivo (só o SHA-256, não a chave): corrigido no código, com teste, para a mensagem nunca
+trazer conteúdo do arquivo. **Essa correção ainda não está na VPS** (entra no próximo `git pull` e reinício).
+
+**Não conferido:** a área administrativa pelo túnel SSH; o limite por IP com dois endereços diferentes; o comportamento
+depois de dias no ar.

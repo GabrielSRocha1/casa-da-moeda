@@ -9,8 +9,10 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 /** Lê e valida o arquivo de chaves. Lança se o formato estiver errado (melhor não subir do que subir sem limite certo). */
 export function loadApiKeys(file) {
-  const raw = JSON.parse(readFileSync(file, 'utf8'));
-  if (!Array.isArray(raw)) throw new Error('arquivo de chaves: precisa ser uma lista');
+  // O erro do JSON.parse traz um trecho do arquivo: nunca deixá-lo chegar ao log.
+  let raw;
+  try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (err) { throw new Error(err?.code === 'ENOENT' || err?.code === 'EACCES' ? `arquivo de chaves: não foi possível ler (${err.code})` : 'arquivo de chaves: não é JSON válido; o formato é [{"id":"...","sha256":"..."}]'); }
+  if (!Array.isArray(raw)) throw new Error('arquivo de chaves: precisa ser uma lista, entre colchetes: [{"id":"...","sha256":"..."}]');
   const ids = new Set();
   return raw.map((k) => {
     if (!k || typeof k.id !== 'string' || !/^[a-zA-Z0-9_.-]{1,64}$/.test(k.id) || ids.has(k.id)) throw new Error('arquivo de chaves: id inválido ou repetido');

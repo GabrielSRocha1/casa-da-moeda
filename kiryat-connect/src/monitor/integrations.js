@@ -16,7 +16,8 @@ const INTEGRATED = new Set(['PRICE_AVAILABLE', 'VERIFIED_BY_PROVIDER']);
  * Lança se o arquivo existir e estiver fora do formato: um estado sem prova não entra em silêncio.
  */
 export function loadIntegrations(file) {
-  const raw = JSON.parse(readFileSync(file, 'utf8'));
+  let raw;
+  try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (err) { throw new Error(err?.code === 'ENOENT' || err?.code === 'EACCES' ? `arquivo de integrações: não foi possível ler (${err.code})` : 'arquivo de integrações: não é JSON válido'); }
   if (!Array.isArray(raw)) throw new Error('arquivo de integrações: precisa ser uma lista');
   const seen = new Set();
   return raw.map((e, i) => {

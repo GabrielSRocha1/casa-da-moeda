@@ -1,0 +1,105 @@
+{
+  "schema": "kiryat.connect.consistency/1",
+  "takenAt": "2026-12-29T01:12:13.617Z",
+  "connect": "https://api.kiryatbit.com",
+  "scan": "https://scan.kiryatbit.com",
+  "ident": "https://ident.kiryatbit.com",
+  "readOnly": true,
+  "tokens": [
+    {
+      "mint": "DHSNvLabxdNCio9FatjA3fR9FfeHioYZ8yhf1FeaPBMK",
+      "errors": {},
+      "checks": [
+        {
+          "field": "totalSupplyRaw",
+          "connect": "18000000000000000000",
+          "scan": "18000000000000000000",
+          "ident": "18000000000000000000",
+          "result": "MATCH"
+        },
+        {
+          "field": "circulatingRaw",
+          "connect": "4900000",
+          "scan": "4900000",
+          "ident": "4900000",
+          "result": "MATCH"
+        },
+        {
+          "field": "reserveAmount",
+          "connect": "4.9",
+          "scan": "4.9",
+          "result": "MATCH"
+        },
+        {
+          "field": "coveragePercent",
+          "connect": "100",
+          "scan": "100",
+          "result": "MATCH"
+        },
+        {
+          "field": "netRedemptionValue",
+          "connect": "0.98",
+          "ident": "0.98",
+          "result": "MATCH"
+        },
+        {
+          "field": "verification",
+          "connect": "verified",
+          "ident": "verified",
+          "result": "MATCH"
+        }
+      ]
+    },
+    {
+      "mint": "tPsdSUwE37dJvtK7bjgbsFPxK5MeYmxyKzwvKXHJDAC",
+      "errors": {},
+      "checks": [
+        {
+          "field": "totalSupplyRaw",
+          "connect": "18000000000000000000",
+          "scan": "18000000000000000000",
+          "ident": "18000000000000000000",
+          "result": "MATCH"
+        },
+        {
+          "field": "circulatingRaw",
+          "connect": "1960000",
+          "scan": "1960000",
+          "ident": "1960000",
+          "result": "MATCH"
+        },
+        {
+          "field": "reserveAmount",
+          "connect": "1.96",
+          "scan": "1.96",
+          "result": "MATCH"
+        },
+        {
+          "field": "coveragePercent",
+          "connect": "100",
+          "scan": "100",
+          "result": "MATCH"
+        },
+        {
+          "field": "netRedemptionValue",
+          "connect": "0.98",
+          "ident": "0.98",
+          "result": "MATCH"
+        },
+        {
+          "field": "verification",
+          "connect": "verified",
+          "ident": "verified",
+          "result": "MATCH"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "tokens": 2,
+    "match": 12,
+    "partial": 0,
+    "divergent": 0,
+    "connectUnavailable": 0
+  }
+}

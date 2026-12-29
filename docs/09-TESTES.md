@@ -160,3 +160,7 @@ O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_P
 | Fase 8: Kiryat Ident, suíte completa | `cd kiryat-identity-trust && npm test` | 220/220 |
 | Fase 8: todas as rotas ao vivo, mainnet | serviço local, rotas do OpenAPI para USDV e TRC | 46 pedidos, todos 200 |
 | Fase 8: consistência com Scan e Ident | `node scripts/consistency-check.js` | 12 comparações, 12 iguais |
+| Produção (29/12/2026): rotas documentadas em `api.kiryatbit.com` | 46 pedidos, USDV e TRC | todos 200; carteira administradora só mascarada |
+| Produção: proteções | `/admin`, `POST`, `DELETE`, `/.env`, `http://` | 404, 405, 405, 404, 301 |
+| Produção: consistência com Scan e Ident | `node scripts/consistency-check.js --connect https://api.kiryatbit.com` | 12 comparações, 12 iguais |
+| Depois da correção do log | `cd kiryat-connect && npm test` | 71/71 |

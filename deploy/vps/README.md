@@ -26,8 +26,8 @@ Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de 
 
 ## Kiryat Global Connect (api.kiryatbit.com)
 
-**Não executado.** Roteiro da Fase 8, preparado em 2026-12-28. O DNS de `api.kiryatbit.com` já aponta para a VPS
-(conferido em 2026-12-28). Quem executa é o responsável, como `root`. O serviço é só de leitura e não usa chave privada.
+**Executado pelo responsável em 2026-12-29 (UTC); conferido de fora por HTTP no mesmo dia.** Roteiro da Fase 8.
+Quem executa é o responsável, como `root`. O serviço é só de leitura e não usa chave privada.
 Relatório de liberação: [docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md](../../docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md).
 
 | Serviço | Porta local | Domínio | Dados |
@@ -62,7 +62,8 @@ install -m 640 -g kiryat /opt/kiryat/repo/deploy/vps/connect.env.example /etc/ki
 sudo -u kiryat node /opt/kiryat/repo/kiryat-connect/scripts/new-api-key.js operador
 # o comando mostra a chave UMA vez (guardar num gerenciador de senhas) e a linha {"id":"operador","sha256":"..."}
 install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-connect/admin-keys.json
-nano /var/lib/kiryat-connect/admin-keys.json   # colar a linha entre colchetes: [ {"id":"operador","sha256":"..."} ]
+nano /var/lib/kiryat-connect/admin-keys.json   # colar a linha INTEIRA, com as chaves { }, entre colchetes: [ {"id":"operador","sha256":"..."} ]
+python3 -m json.tool /var/lib/kiryat-connect/admin-keys.json   # conferir ANTES de ligar: sem erro = formato certo
 nano /etc/kiryat/connect.env                   # tirar o # de KIRYAT_CONNECT_ADMIN_PORT e de KIRYAT_CONNECT_ADMIN_KEYS_FILE
 ```
 
@@ -76,7 +77,9 @@ curl -s http://127.0.0.1:8792/v1/system/status | head -c 400       # registry.st
 cd /opt/kiryat/repo/kiryat-connect && sudo -u kiryat node scripts/consistency-check.js; echo "saida=$?"   # saida=0: igual ao Scan e ao Ident
 ```
 
-Se não subir: `journalctl -u kiryat-connect -n 30 --no-pager`. **Não seguir para o passo 6 com `saida` diferente de 0.**
+Se `is-active` responder `activating`, o serviço está caindo e reiniciando: `journalctl -u kiryat-connect -n 30 --no-pager`.
+Na implantação de 2026-12-29 isso aconteceu porque `admin-keys.json` foi gravado sem as chaves `{ }` e sem os colchetes.
+No terminal, colar comandos curtos: linhas longas coladas quebraram em duas. **Não seguir para o passo 6 com `saida` diferente de 0.**
 
 **Passo 6 — expor**
 

@@ -26,26 +26,79 @@ Cadastrar o Scan como cliente do Ident (serviço do Ident PARADO, variáveis de 
 
 ## Kiryat Global Connect (api.kiryatbit.com)
 
-**Não executado.** Preparado em 2026-12-28; a publicação é da Fase 8 e depende de autorização. Desde a Fase 5 o
-serviço tem limite de uso por IP e chaves de parceiro (`KIRYAT_CONNECT_TRUST_PROXY=1` atrás do Traefik).
+**Não executado.** Roteiro da Fase 8, preparado em 2026-12-28. O DNS de `api.kiryatbit.com` já aponta para a VPS
+(conferido em 2026-12-28). Quem executa é o responsável, como `root`. O serviço é só de leitura e não usa chave privada.
+Relatório de liberação: [docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md](../../docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md).
 
 | Serviço | Porta local | Domínio | Dados |
 |---|---|---|---|
-| Kiryat Global Connect | 127.0.0.1:8792 | api.kiryatbit.com | /var/lib/kiryat-connect |
+| Kiryat Global Connect (API pública) | 127.0.0.1:8792 | api.kiryatbit.com | /var/lib/kiryat-connect |
+| Área administrativa (opcional) | 127.0.0.1:8793 | nenhum: só por túnel SSH | — |
+
+**Passo 1 — código e pasta de dados**
 
 ```bash
+sudo -u kiryat git -C /opt/kiryat/repo pull
 install -d -o kiryat -g kiryat -m 750 /var/lib/kiryat-connect
-install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-connect/helius.key
-nano /var/lib/kiryat-connect/helius.key        # chave PRÓPRIA deste serviço, não a do Scan
-install -m 640 -g kiryat /opt/kiryat/repo/deploy/vps/connect.env.example /etc/kiryat/connect.env
-sudo -u kiryat test -r /var/lib/kiryat-connect/helius.key && echo legivel     # conferir ANTES de ligar
-cp /opt/kiryat/repo/deploy/vps/kiryat-connect.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now kiryat-connect
-curl -s http://127.0.0.1:8792/v1/system/status        # registry.state "ok", tokens 2
-cp /opt/kiryat/repo/deploy/vps/traefik-kiryat-connect.yml /docker/traefik/dynamic/   # só na Fase 8, com o DNS pronto
 ```
 
-O serviço é só de leitura e não usa chave privada. Se não subir: `journalctl -u kiryat-connect -n 30 --no-pager`.
+**Passo 2 — chave do RPC (própria deste serviço, não a do Scan)**
+
+```bash
+install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-connect/helius.key
+nano /var/lib/kiryat-connect/helius.key        # só a chave
+sudo -u kiryat test -r /var/lib/kiryat-connect/helius.key && echo legivel     # conferir ANTES de ligar
+```
+
+**Passo 3 — configuração**
+
+```bash
+install -m 640 -g kiryat /opt/kiryat/repo/deploy/vps/connect.env.example /etc/kiryat/connect.env
+```
+
+**Passo 4 — área administrativa (opcional; pode ficar para depois)**
+
+```bash
+sudo -u kiryat node /opt/kiryat/repo/kiryat-connect/scripts/new-api-key.js operador
+# o comando mostra a chave UMA vez (guardar num gerenciador de senhas) e a linha {"id":"operador","sha256":"..."}
+install -o kiryat -g kiryat -m 600 /dev/null /var/lib/kiryat-connect/admin-keys.json
+nano /var/lib/kiryat-connect/admin-keys.json   # colar a linha entre colchetes: [ {"id":"operador","sha256":"..."} ]
+nano /etc/kiryat/connect.env                   # tirar o # de KIRYAT_CONNECT_ADMIN_PORT e de KIRYAT_CONNECT_ADMIN_KEYS_FILE
+```
+
+**Passo 5 — ligar e conferir por dentro, ainda sem expor**
+
+```bash
+cp /opt/kiryat/repo/deploy/vps/kiryat-connect.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now kiryat-connect
+sleep 20; systemctl is-active kiryat-connect                       # active
+curl -s http://127.0.0.1:8792/v1/system/status | head -c 400       # registry.state "ok", tokens 2
+cd /opt/kiryat/repo/kiryat-connect && sudo -u kiryat node scripts/consistency-check.js; echo "saida=$?"   # saida=0: igual ao Scan e ao Ident
+```
+
+Se não subir: `journalctl -u kiryat-connect -n 30 --no-pager`. **Não seguir para o passo 6 com `saida` diferente de 0.**
+
+**Passo 6 — expor**
+
+```bash
+cp /opt/kiryat/repo/deploy/vps/traefik-kiryat-connect.yml /docker/traefik/dynamic/
+sleep 30
+curl -s https://api.kiryatbit.com/health                            # {"status":"ok",...}
+curl -s -o /dev/null -w "%{http_code}\n" https://api.kiryatbit.com/v1/docs               # 200
+curl -s -o /dev/null -w "%{http_code}\n" https://api.kiryatbit.com/admin/v1/overview     # 404: a área administrativa não é pública
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://api.kiryatbit.com/v1/tokens     # 405: só leitura
+```
+
+**Área administrativa, do seu computador:** `ssh -L 8793:127.0.0.1:8793 usuario@vps` e abrir `http://127.0.0.1:8793/admin`.
+
+**Voltar atrás** (tira do ar sem tocar em Scan, Ident ou contratos; os dados ficam em `/var/lib/kiryat-connect`):
+
+```bash
+rm /docker/traefik/dynamic/traefik-kiryat-connect.yml      # deixa de ser público
+systemctl disable --now kiryat-connect                     # para o serviço
+```
+
+**Atualizar depois de um `git pull`:** `systemctl restart kiryat-connect`.
 
 ## RPC da Helius no Scan
 

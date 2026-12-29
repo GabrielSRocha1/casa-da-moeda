@@ -8,6 +8,15 @@
 
 ---
 
+## 2026-12-28 — Kiryat Global Connect: Fase 8 (Testes e produção)
+- **Autorização:** o responsável pediu commit e push da Fase 7 (`5f40ac1`, no GitHub) e autorizou a Fase 8.
+- **Arquivos novos:** `kiryat-connect/test/release.test.js`, `kiryat-connect/scripts/consistency-check.js`, `docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md`, `integracao/evidencias/consistencia-global-connect-2026-12-28.json`.
+- **Arquivos alterados:** `deploy/vps/README.md` (roteiro em seis passos, com conferência antes de expor e volta atrás), `kiryat-connect/README.md`, `DOCUMENTACAO.md`, `CHANGELOG.md`, `docs/09-TESTES.md`. Nenhum código do serviço mudou nesta fase.
+- **Testes executados:** Global Connect `npm test` → 70/70 (5 novos; na primeira rodada 4 falharam por erro dos próprios testes: nomes de campos errados, uma expressão que confundia texto em português com rastro de erro e a suposição de que o cliente de RPC tinha uma função genérica de chamada, que ele não tem). Scan → 658/658. Ident → 220/220. Ao vivo, mainnet, serviço local: todas as rotas documentadas para USDV e TRC, 46 pedidos, todos 200; consistência com Scan e Ident, 12 de 12 iguais (na primeira execução a conferência acusou 6 campos sem valor por erro do script, que pedia uma página maior que o limite da rota; corrigido).
+- **Produção conferida por HTTP:** DNS de `api.kiryatbit.com` aponta para a VPS; Scan serve `reserveAmount` no `global-price`; Ident mascara a carteira administradora nas rotas públicas, exceto no manifesto assinado da TRC (anterior à mudança).
+- **Não feito:** implantação na VPS (é do responsável); criação de um token novo na rede; teste de carga; revisão por terceiros; monitor externo de disponibilidade; comparação do binário da mainnet com o código-fonte.
+- **Pendente:** o responsável executar o roteiro de `deploy/vps/README.md`; depois, conferência externa por HTTP.
+
 ## 2026-12-28 — Kiryat Global Connect: Fase 7 (Dashboard)
 - **Autorização:** o responsável pediu commit e push da Fase 6 (`1e2563e`, no GitHub) e autorizou a Fase 7.
 - **Arquivos novos:** `kiryat-connect/src/monitor/alerts.js`, `src/monitor/metrics.js`, `src/monitor/integrations.js`, `src/admin/server.js`, `src/admin/ui.js`, `test/monitor.test.js`; `deploy/vps/integrations.example.json`.

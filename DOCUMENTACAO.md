@@ -65,6 +65,7 @@ kiryat-identity-trust/README.md  Kiryat Identity & Trust (registro oficial de to
 kiryat-connect/README.md       Kiryat Global Connect (API pública só de leitura; fases 3 a 5; não publicado)
 kiryat-connect/docs/openapi.json   especificação OpenAPI 3.1 do Global Connect
 deploy/vps/integrations.example.json   modelo do arquivo de submissões externas do Global Connect (Fase 7)
+docs/KIRYAT_GLOBAL_CONNECT_LIBERACAO.md   Fase 8: testes de liberação, revisão de segurança e critérios de aceitação (não implantado)
 docs/KIRYAT_GLOBAL_CONNECT_INTEGRACOES.md   Fase 6: matriz de integração com corretoras, agregadores e carteiras (nenhuma submissão feita)
 kiryat-scan/README.md          Kiryat Scan (explorador somente leitura; projeto Vercel separado)
 backend/README.md · mastter-factory/README.md · backed-token-factory/README.md

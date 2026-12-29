@@ -155,3 +155,8 @@ O que não foi provado ao vivo está em [KIRYAT_GLOBAL_PRICE.md](KIRYAT_GLOBAL_P
 | Fase 6: levantamento externo | `node scripts/external-recognition.js USDV=… TRC=…` | controle (USDC) reconhecido nas 6 consultas; USDV e TRC só na Jupiter (`INDEXED`), sem preço |
 | Fase 7: suíte do Global Connect | `node --test` (5 arquivos) | 65/65; teste de mutação: 3 defeitos injetados → 5 falhas, código restaurado |
 | Fase 7: serviço ao vivo, mainnet | serviço local com área administrativa em porta própria | sem chave 401; com chave 200; área administrativa ausente da porta pública (404); 2 tokens lidos, cobertura 100,00% nos dois, 3 fontes funcionando, 0 alertas |
+| Fase 8: suíte do Global Connect | `cd kiryat-connect && npm test` | 70/70 |
+| Fase 8: Kiryat Scan, suíte completa | `cd kiryat-scan && npm test` | 658/658 |
+| Fase 8: Kiryat Ident, suíte completa | `cd kiryat-identity-trust && npm test` | 220/220 |
+| Fase 8: todas as rotas ao vivo, mainnet | serviço local, rotas do OpenAPI para USDV e TRC | 46 pedidos, todos 200 |
+| Fase 8: consistência com Scan e Ident | `node scripts/consistency-check.js` | 12 comparações, 12 iguais |
